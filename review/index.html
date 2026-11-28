@@ -265,11 +265,12 @@ textarea:focus, .datebox input:focus { outline: 2px solid var(--accent); outline
 .seg2 { display: inline-flex; background: var(--soft); border-radius: 999px; padding: 2px; }
 .seg2 button { min-height: 28px; padding: 3px 11px; border: 0; border-radius: 999px; background: none; font-size: 12.5px; font-weight: 700; color: var(--sub); cursor: pointer; }
 .seg2 button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .1); }
-.qdays, .wdays { display: flex; align-items: flex-end; gap: 3px; height: 76px; margin: 12px 0 6px; }
+.qdays, .wdays { display: flex; align-items: flex-end; gap: 3px; height: 92px; margin: 12px 0 6px; }
 .qdays div, .wdays div { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
 .qdays i, .wdays i { display: block; flex: none; min-height: 2px; width: 100%; background: color-mix(in srgb, var(--accent) 78%, transparent); border-radius: 3px 3px 0 0; }
 .qdays span, .wdays span { font-size: 10.5px; color: var(--sub); margin-top: 4px; white-space: nowrap; height: 14px; font-variant-numeric: tabular-nums; }
 .wdays { gap: 6px; }
+.qdays b, .wdays b { display: block; font-size: 11px; font-weight: 600; color: var(--ink); height: 14px; line-height: 14px; margin-bottom: 2px; white-space: nowrap; font-variant-numeric: tabular-nums; }   /* 11/28 用戶：柱子上直接看數字 */
 .qsteps { display: flex; align-items: stretch; gap: 2px; margin: 8px 0 6px; }
 .qs { flex: 1; min-width: 0; background: var(--soft); border-radius: 10px; padding: 9px 4px; text-align: center; }
 .qs b { display: block; font-size: 20px; font-weight: 800; line-height: 1.3; font-variant-numeric: tabular-nums; }
@@ -1129,7 +1130,7 @@ function renderStats() {
       ${wb.asOf ? `<div class="kpis"><div class="kpi"><b>${n(wb.users)}</b><span>人逛網站</span></div>
       <div class="kpi"><b>${n(wb.phone)}</b><span>按打電話</span></div>
       <div class="kpi"><b>${n(wb.line)}</b><span>按 LINE</span></div></div>
-      ${(wb.daily || []).length ? `<div class="wdays">${wb.daily.map((d) => `<div><i style="height:calc((100% - 18px) * ${(d[1] / wmx).toFixed(3)})"></i><span>${esc(d[0])}</span></div>`).join('')}</div>` : ''}
+      ${(wb.daily || []).length ? `<div class="wdays">${wb.daily.map((d) => `<div><b>${wb.daily.length <= 14 || d[1] === wmx ? n(d[1]) : ''}</b><i style="height:calc((100% - 34px) * ${(d[1] / wmx).toFixed(3)})"></i><span>${esc(d[0])}</span></div>`).join('')}</div>` : ''}
       ${(wb.sources || []).length ? `<div class="sub-h">從哪裡來</div>` + wb.sources.map((x) => `<div class="tp"><span>${esc(x[0])}</span><span class="v">${n(x[1])} 次</span></div>`).join('') : ''}
       <div class="sub-h">Google 搜尋${sc.range ? `（${esc(sc.range)}）` : ''}</div>
       ${sc.error ? `<div class="note2">Search Console 暫時讀不到</div>` : `<div class="tp"><span>出現在搜尋結果</span><span class="v">${n(sc.impressions)} 次</span></div><div class="tp"><span>點進網站</span><span class="v">${n(sc.clicks)} 次</span></div>
@@ -1226,7 +1227,7 @@ function renderStats() {
     const sub = (t, x) => `<div class="qh">${t}${x ? `<small>${x}</small>` : ''}</div>`;
     return `<div class="sc"><div class="sc-hd"><span class="sc-t"><span class="sc-ic">${ic('search')}</span>客人在查什麼</span><span class="seg2">${['7', '30'].map((k) => `<button type="button" data-qr="${k}" aria-pressed="${qr === k}">${k} 天</button>`).join('')}</span></div>
       <div class="sc-big"><b>${n(Q.view)}</b><i>次打開報價頁</i></div>
-      ${(Q.daily || []).length ? (() => { const dd = Q.daily, mx = Math.max(1, ...dd.map((x) => x[1])); return `<div class="qdays">${dd.map(([d, v], i) => `<div title="${esc(d)} ${v} 次"><i style="height:calc((100% - 18px) * ${(v / mx).toFixed(3)})"></i>${dd.length <= 7 || i === 0 || i === dd.length - 1 || i % 7 === 0 ? `<span>${esc(d)}</span>` : '<span></span>'}</div>`).join('')}</div>`; })() : ''}
+      ${(Q.daily || []).length ? (() => { const dd = Q.daily, mx = Math.max(1, ...dd.map((x) => x[1])); return `<div class="qdays">${dd.map(([d, v], i) => `<div title="${esc(d)} ${v} 次"><b>${dd.length <= 14 || v === mx || i === dd.length - 1 ? n(v) : ''}</b><i style="height:calc((100% - 34px) * ${(v / mx).toFixed(3)})"></i>${dd.length <= 7 || i === 0 || i === dd.length - 1 || i % 7 === 0 ? `<span>${esc(d)}</span>` : '<span></span>'}</div>`).join('')}</div>`; })() : ''}
       <div class="sc-desc qdesc">${(Q.funnel || [])[0] !== Q.view ? '下面的步驟從 11/4 開始記錄，所以第一格比較少' : '下面是一步步走到預約的人數'}</div>
       ${steps}
       ${(Q.cats || []).length ? sub('想修什麼', '客人加進報價的項目') + bars(Q.cats, ' 次') : ''}
@@ -1262,7 +1263,7 @@ function renderStats() {
     const mx = Math.max(1, ...d7.map(dv)), avg = d7.length ? d7.reduce((a, i) => a + dv(i), 0) / d7.length : 0;
     const est = String(lx.estUntil || ''), hasEst = est && d7.some((i) => dk(i) <= est);
     luxCard = card('bag', '精品報價頁', '今天', n(dv(0)), '台裝置進來看', first && dk(1) < first ? '' : delta(dv(0), dv(1)), '批發專區輸入通行碼進去的裝置數・跟昨天比',
-      `<div class="qdays">${d7.map((i) => `<div title="${esc(dk(i))} ${dv(i)} 台"><i style="height:calc((100% - 18px) * ${(dv(i) / mx).toFixed(3)})"></i><span>${esc(dk(i).slice(5).replace('-', '/'))}</span></div>`).join('')}</div>`
+      `<div class="qdays">${d7.map((i) => `<div title="${esc(dk(i))} ${dv(i)} 台"><b>${n(dv(i))}</b><i style="height:calc((100% - 34px) * ${(dv(i) / mx).toFixed(3)})"></i><span>${esc(dk(i).slice(5).replace('-', '/'))}</span></div>`).join('')}</div>`
       + row('平均一天', `近 ${d7.length} 天`, `${(Math.round(avg * 10) / 10)} 台`, '')
       + (lx.devices7 != null ? row('不同的裝置', '近 7 天總共', `${n(lx.devices7)} 台`, '') : ''),
       `精品批發的數字，跟維修無關・算裝置不算人，你自己看也算${hasEst ? `・${esc(est.slice(5).replace('-', '/'))} 以前是估的` : ''}・更新 ${esc(String(lx.asOf || '').slice(5).replace('-', '/'))}`);
