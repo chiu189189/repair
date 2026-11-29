@@ -1244,7 +1244,7 @@ function renderStats() {
     const sub = (t, x) => `<div class="qh">${t}${x ? `<small>${x}</small>` : ''}</div>`;
     return `<div class="sc"><div class="sc-hd"><span class="sc-t"><span class="sc-ic">${ic('search')}</span>客人在查什麼</span><span class="seg2">${['7', '30'].map((k) => `<button type="button" data-qr="${k}" aria-pressed="${qr === k}">${k} 天</button>`).join('')}</span></div>
       <div class="sc-big"><b>${n(Q.view)}</b><i>次打開報價頁</i></div>
-      ${(Q.daily || []).length ? (() => { const dd = Q.daily, mx = Math.max(1, ...dd.map((x) => x[1])); return `<div class="qdays">${dd.map(([d, v], i) => `<div title="${esc(d)} ${v} 次"><b>${dd.length <= 14 || v === mx || i === dd.length - 1 ? n(v) : ''}</b><i style="height:calc((100% - 34px) * ${(v / mx).toFixed(3)})"></i>${dd.length <= 7 || i === 0 || i === dd.length - 1 || i % 7 === 0 ? `<span>${esc(d)}</span>` : '<span></span>'}</div>`).join('')}</div>`; })() : ''}
+      ${(Q.daily || []).length ? (() => { const dd = Q.daily, mx = Math.max(1, ...dd.map((x) => x[1])); return `<div class="qdays">${dd.map(([d, v], i) => `<div title="${esc(d)} ${v} 次"><b>${dd.length <= 14 || v === mx || i === dd.length - 1 ? n(v) : ''}</b><i style="height:calc((100% - 34px) * ${(v / mx).toFixed(3)})"></i>${dd.length <= 7 || (dd.length - 1 - i) % 7 === 0 ? `<span>${esc(d)}</span>` : '<span></span>'}</div>`).join('')}</div>`; })() : ''}
       <div class="sc-desc qdesc">${(Q.funnel || [])[0] !== Q.view ? '下面的步驟從 11/4 開始記錄，所以第一格比較少' : '下面是一步步走到預約的人數'}</div>
       ${steps}
       ${(Q.cats || []).length ? sub('想修什麼', '客人加進報價的項目') + bars(Q.cats, ' 次') : ''}
