@@ -1143,11 +1143,21 @@ function renderStats() {
   const tv = (thr.posts || []).reduce((a, p) => a + (p.views || 0), 0);
   // 查路線用「上一個完整月份」比，避免月初拿 4 天跟整個月比
   const thisM = `${new Date().getFullYear()}-${pad(new Date().getMonth() + 1)}`;
-  const full = gm.filter((x) => x.m < thisM), curM = full[full.length - 1] || {}, preM = full[full.length - 2] || {};
+  const full = gm.filter((x) => x.m < thisM);
+  let curM = full[full.length - 1] || {}, preM = full[full.length - 2] || {}, monLbl = curM.m ? +curM.m.slice(5) + ' 月' : '上個月', monCmp = '跟上個月比';
+  // 11/29 用戶：月中也要看本月。本月已過 7 天以上 → 顯示本月至今，跟上個月「同樣天數」估算值比（上個月整月 × 天數 ÷ 上個月天數）
+  const gAs = /^(\d{4})-(\d{2})-(\d{2})/.exec(String((st.gbp || {}).asOf || '')), liveM = gm.find((x) => x.m === thisM);
+  if (liveM && gAs && `${gAs[1]}-${gAs[2]}` === thisM && +gAs[3] >= 7 && full.length) {
+    const lastF = full[full.length - 1], dIn = new Date(+lastF.m.slice(0, 4), +lastF.m.slice(5), 0).getDate(), dd = +gAs[3];
+    curM = liveM;
+    preM = { m: lastF.m, dirs: lastF.dirs == null ? null : Math.round(lastF.dirs * dd / dIn), calls: lastF.calls };
+    monLbl = `${+thisM.slice(5)} 月至今`;
+    monCmp = `到 ${+gAs[2]}/${dd}・跟 ${+lastF.m.slice(5)} 月同樣天數比（${+lastF.m.slice(5)} 月整月 ${n(lastF.dirs)} 次）`;
+  }
   const kp = [
     [wb.asOf ? n(wb.users) : '—', '人逛官網（7 天）', wb.asOf && wb.usersPrev ? dlt(wb.users, wb.usersPrev) : ''],
     [wb.asOf ? n((wb.phone || 0) + (wb.line || 0)) : '—', '按電話＋LINE（7 天）', wb.asOf ? dlt((wb.phone || 0) + (wb.line || 0), wb.contactPrev) : ''],
-    [n(curM.dirs), `Google 地圖查路線（${curM.m ? +curM.m.slice(5) + ' 月' : '本月'}）`, curM.m && preM.m ? dlt(curM.dirs, preM.dirs) : ''],
+    [n(curM.dirs), `Google 地圖查路線（${monLbl}）`, curM.m && preM.m ? dlt(curM.dirs, preM.dirs) : ''],
     [n(tv), 'Threads 觀看（7 天）', ''],
   ];
   const sum = `<div class="sum">${kp.map(([v, l, d]) => `<div class="kpi"><b>${v}${d}</b><span>${l.replace(/（(.+)）$/, '<small>$1</small>')}</span></div>`).join('')}</div><div class="note2 sum-n">↑↓ 跟上週比（查路線跟上個月比）・點卡片看細節</div>`;
@@ -1202,8 +1212,8 @@ function renderStats() {
   const row = (l, ls, v, vs2) => `<div class="sr"><div class="sl">${l}${ls ? `<small>${ls}</small>` : ''}</div><div class="sv">${v}${vs2 ? `<small>${vs2}</small>` : ''}</div></div>`;
   const card = (emo, title, ch, num, unit, dl, desc, body, foot) => `<div class="sc"><div class="sc-hd"><span class="sc-t"><span class="sc-ic">${ic(emo)}</span>${title}</span>${chip(ch)}</div>
     <div class="sc-big"><b>${num}</b>${unit ? `<i>${unit}</i>` : ''}${dl || ''}</div>${desc ? `<div class="sc-desc">${desc}</div>` : ''}${body || ''}${foot ? `<div class="sc-foot">${foot}</div>` : ''}</div>`;
-  const mon = curM.m ? +curM.m.slice(5) + ' 月' : '上個月';
-  const visitCard = card('pin', 'Google 地圖查路線', mon, n(curM.dirs), '次', curM.m && preM.m ? delta(curM.dirs, preM.dirs) : '', '想來店的人按「路線」的次數・跟上個月比',
+  const mon = monLbl;
+  const visitCard = card('pin', 'Google 地圖查路線', mon, n(curM.dirs), '次', curM.m && preM.m ? delta(curM.dirs, preM.dirs) : '', '想來店的人按「路線」的次數・' + monCmp,
     row('Google 商家打電話', mon, n(curM.calls), '') + row('官網按電話／LINE', '近 7 天', want == null ? '—' : n(want), ''));
   const adCard = ads.length ? card('mega', '廣告花費', '近 30 天', 'NT$' + n(st.ads.twd), '', '', `換到 ${n(st.ads.clicks)} 次點擊`,
     ads.map((a) => row(esc(a.name.replace('（Google 地圖）', '')), `${a.on ? '播到 ' + esc(a.end) : '已停'}・花 NT$${n(a.twd)}`, `${n(a.clicks)} 次點擊`, `每次 NT$${a.cpc_twd == null ? '—' : a.cpc_twd}`)).join('')
