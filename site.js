@@ -129,3 +129,16 @@ document.addEventListener("click", function(e){
   f.className = "map"; f.title = /^en/i.test(document.documentElement.lang) ? "Map of CHIU189 Phone Repair Center" : "CHIU189 手機維修中心地圖"; f.referrerPolicy = "no-referrer-when-downgrade";
   f.src = b.dataset.src; b.replaceWith(f);
 });
+/* 2026-11-29 手機版右下懸浮鈕（LINE／電話／導航）：滑動時變淡縮到旁邊、停下來恢復；滑到頁尾資訊區就收起來，不擋字 */
+(function(){
+  const bar = document.querySelector(".bar:not(#bar)"); if(!bar) return;
+  let t = 0;
+  addEventListener("scroll", function(){
+    document.body.classList.add("fab-move"); clearTimeout(t);
+    t = setTimeout(function(){ document.body.classList.remove("fab-move"); }, 700);
+  }, {passive:true});
+  const foot = document.getElementById("sitefoot") || document.querySelector("footer");
+  if(foot && "IntersectionObserver" in window){
+    new IntersectionObserver(function(es){ document.body.classList.toggle("fab-foot", es[0].isIntersecting); }).observe(foot);
+  }
+})();
