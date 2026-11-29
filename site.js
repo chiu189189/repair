@@ -129,6 +129,21 @@ document.addEventListener("click", function(e){
   f.className = "map"; f.title = /^en/i.test(document.documentElement.lang) ? "Map of CHIU189 Phone Repair Center" : "CHIU189 手機維修中心地圖"; f.referrerPolicy = "no-referrer-when-downgrade";
   f.src = b.dataset.src; b.replaceWith(f);
 });
+/* 2026-11-29 維修價目／舊機回收頁原本沒有 LINE・電話・導航，這裡自動補上（樣式在 top.css，跟其他頁一樣懸浮在右下） */
+(function(){
+  if(document.querySelector(".bar:not(#bar)") || !document.querySelector(".top .nav")) return;
+  const path = location.pathname, en = /^en/i.test(document.documentElement.lang);
+  const kind = /recycle/.test(path) ? "recycle" : /quote/.test(path) ? "quote" : ""; if(!kind) return;
+  const msg = en ? (kind==="recycle" ? "Hi, I'd like to ask about trading in my phone.\nModel:\nCondition:" : "Hi, I'd like to book a repair.\nModel:\nProblem:")
+                 : (kind==="recycle" ? "我想詢問舊機回收\n型號：\n狀況：" : "我想預約維修\n型號：\n問題：");
+  const bar = document.createElement("div"); bar.className = "bar fab";
+  bar.innerHTML = '<a class="line" href="#" data-line>' + (en ? "LINE" : "LINE 預約") + '</a>'
+    + '<a href="tel:' + (en ? "+886905584846" : "0905584846") + '">' + (en ? "Call" : "電話") + '</a>'
+    + '<a href="https://maps.app.goo.gl/GdYtfryHyToNYyn66" target="_blank" rel="noopener">' + (en ? "Map" : "導航") + '</a>';
+  bar.querySelector("[data-line]").onclick = function(e){ e.preventDefault();
+    location.href = (window.lineUrl||String)("https://line.me/R/oaMessage/" + encodeURIComponent("@891llnje") + "/?" + encodeURIComponent(msg)); };
+  document.body.appendChild(bar);
+})();
 /* 2026-11-29 手機版右下懸浮鈕（LINE／電話／導航）：滑動時變淡縮到旁邊、停下來恢復；滑到頁尾資訊區就收起來，不擋字 */
 (function(){
   const bar = document.querySelector(".bar:not(#bar)"); if(!bar) return;

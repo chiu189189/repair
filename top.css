@@ -16,6 +16,8 @@ body>.wrap{padding-top:0}
 }
 /* 2026-11-19 麵包屑（首頁 › 常見問題）不顯示：只有部分頁有，會讓標題位置跟其他頁不一樣；Google 用的麵包屑資料（BreadcrumbList）還在 */
 body>.wrap>.crumb{display:none}
+/* 價目／回收頁由 site.js 補上的懸浮鈕：電腦版不顯示，手機版才出現 */
+.bar.fab{display:none}
 /* 2026-11-29 手機版選單改「底部固定分頁」（像 App，滑到哪都看得到；客人常沒發現上面可以切換）。電腦版（900 以上）不變 */
 @media (max-width:899px){
   :root{--navh:62px;--sab:min(env(safe-area-inset-bottom),16px)}  /* iPhone 底部留白上限 16px：Safari 工具列收合時回報的留白忽大忽小，選單會一下貼底一下浮很高 */
@@ -50,5 +52,7 @@ body>.wrap>.crumb{display:none}
   body .bar:not(#bar),body.svc .bar{transition:opacity .25s,transform .25s}
   body.fab-move .bar:not(#bar){opacity:.3;transform:translateX(34px)}
   body.fab-foot .bar:not(#bar){opacity:0;transform:translateX(80px);pointer-events:none}
+  .bar.fab{display:flex;position:fixed;z-index:9;box-shadow:none;margin:0;max-width:none}
+  body:has(#bar.show:not(.away)) .bar:not(#bar){opacity:0;transform:translateX(80px);pointer-events:none}  /* 價目頁「已選幾項」條出現時先收起來，它自己有 LINE 預約 */
   body #bar{bottom:calc(var(--navh) + 10px + var(--sab));padding-bottom:12px}  /* 維修價目「已選幾項」浮動條 */
 }
