@@ -531,6 +531,13 @@ details.lxwrap[open] .lxtog::after { content: "收起 ▴"; }
 .lrv .mate { display: flex; gap: 8px; align-items: center; font-size: 13px; margin: 6px 0; padding: 6px; border-radius: 8px; background: #8881; }
 .lrv .mate img { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; flex: none; }
 body.nopin .tabs, body.nopin [id^="pane-"], body.nopin #today, body.nopin #upd { display: none !important; }   /* 2026-11-21 密碼錯／沒密碼：收起上次的舊資料 */
+/* 11/29 精品校正：點照片放大（左右滑看同一件的其他張） */
+.lxfix img, .lrv .ph img, .lrv .mate img { cursor: zoom-in; }
+.zbox { position: fixed; inset: 0; z-index: 9999; background: #000; display: flex; flex-direction: column; }
+.zbox .zs { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+.zbox .zs img { flex: none; width: 100vw; height: 100%; object-fit: contain; scroll-snap-align: center; touch-action: pinch-zoom pan-x; }
+.zbox .zt { display: flex; justify-content: space-between; align-items: center; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; color: #fff; font-size: 15px; }
+.zbox .zt button { background: #fff2; color: #fff; border: 0; border-radius: 99px; width: 40px; height: 40px; font-size: 20px; }
 </style>
 </head>
 <body>
@@ -728,7 +735,7 @@ function holdHtml(lh) {
         <label>品名<input class="lxn" value="${esc(x.name || '')}" placeholder="例：Mini Lindy 金棕 銀扣 TC 皮"></label>
         <label>港幣<input class="lxh" inputmode="numeric" value="${x.hkd || ''}" placeholder="例：64800"></label>
         <div class="lxbtn"><button type="button" class="ok" data-lx="上架">${x.listed ? '改好重上' : '上架'}</button>${x.listed ? '' : '<button type="button" data-lx="不上">不上</button>'}<span class="lxmsg"></span></div>`;
-      return `<div class="lxfix" data-uid="${esc(x.uid)}">${x.img ? `<img src="data:image/jpeg;base64,${x.img}" alt="">` : ''}<div class="lxb">
+      return `<div class="lxfix" data-uid="${esc(x.uid)}">${x.img ? `<img src="data:image/jpeg;base64,${x.img}" data-big="${esc((x.big || []).join(' '))}" alt="">` : ''}<div class="lxb">
         <div class="lxt">${esc(x.text).replace(/\n+/g, ' / ')}</div><small>${esc(x.t)}・${esc(x.r)}${x.n ? `・照片 ${x.n} 張` : ''}</small>
         ${sent ? `<div class="lxok">✓ 已送出「${esc(sent)}」，5 分鐘內處理</div><div class="lxbtn"><button type="button" data-lxedit="1">送錯了，改</button></div><div class="lxform" hidden>${form}</div>`
           : x.listed ? `<div class="lxok">✓ 已收好：${esc(x.name)}・港幣 ${nf(x.hkd)}・賣 NT$ ${nf(x.sell)}（LINE 打「商品」發出後公開）</div><div class="lxbtn"><button type="button" data-lxedit="1">價錢／品名打錯，改</button></div><div class="lxform" hidden>${form}</div>`
@@ -1581,6 +1588,29 @@ bell.addEventListener('click', async () => {
     await saveSub(sub); setBell(true); toast('已開啟！有新稿、排程結果會直接通知你 🔔');
   } catch (e) { toast(e.message === 'pin' ? '密碼不對，請再按一次 🔔' : e.message === 'nopin' ? '要輸入審稿密碼才能開通知' : '沒開成功，請再按一次 🔔'); }
 });
+</script>
+<script>
+// 11/29 精品校正：點照片放大；有大圖（R2 1080px）用大圖，沒有就放大原本的小圖；同一件的照片可左右滑
+document.addEventListener('click', (e) => {
+  const im = e.target.closest && e.target.closest('.lxfix img, .lrv .ph img, .lrv .mate img');
+  if (!im) return;
+  e.preventDefault(); e.stopPropagation();
+  let list = [], at = 0;
+  const big = (im.dataset.big || '').split(' ').filter(Boolean);
+  if (big.length) list = big;
+  else if (im.closest('.ph')) { const all = [...im.closest('.ph').querySelectorAll('img')]; list = all.map((x) => x.src); at = all.indexOf(im); }
+  else list = [im.src];
+  const box = document.createElement('div');
+  box.className = 'zbox';
+  box.innerHTML = `<div class="zt"><span class="zn"></span><button type="button" aria-label="關閉">✕</button></div><div class="zs">${list.map((u) => `<img src="${u.replace(/"/g, '&quot;')}" alt="">`).join('')}</div>`;
+  const zs = box.querySelector('.zs'), zn = box.querySelector('.zn');
+  const cnt = () => { zn.textContent = list.length > 1 ? `${Math.round(zs.scrollLeft / zs.clientWidth) + 1} / ${list.length}　左右滑看其他張` : ''; };
+  zs.addEventListener('scroll', cnt);
+  box.querySelector('button').addEventListener('click', () => box.remove());
+  box.addEventListener('click', (ev) => { if (ev.target === box || ev.target === zs) box.remove(); });
+  document.body.appendChild(box);
+  zs.scrollLeft = at * zs.clientWidth; cnt();
+}, true);
 </script>
 </body>
 </html>
