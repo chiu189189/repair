@@ -129,11 +129,11 @@ document.addEventListener("click", function(e){
   f.className = "map"; f.title = /^en/i.test(document.documentElement.lang) ? "Map of CHIU189 Phone Repair Center" : "CHIU189 手機維修中心地圖"; f.referrerPolicy = "no-referrer-when-downgrade";
   f.src = b.dataset.src; b.replaceWith(f);
 });
-/* 2026-11-29 維修價目／舊機回收頁原本沒有 LINE・電話・導航，這裡自動補上（樣式在 top.css，跟其他頁一樣懸浮在右下） */
+/* 2026-11-29 維修價目／舊機回收／關於本店頁原本沒有 LINE・電話・導航，這裡自動補上（樣式在 top.css，跟其他頁一樣懸浮在右下） */
 (function(){
   if(document.querySelector(".bar:not(#bar)") || !document.querySelector(".top .nav")) return;
   const path = location.pathname, en = /^en/i.test(document.documentElement.lang);
-  const kind = /recycle/.test(path) ? "recycle" : /quote/.test(path) ? "quote" : ""; if(!kind) return;
+  const kind = /recycle/.test(path) ? "recycle" : /quote|about/.test(path) ? "quote" : ""; if(!kind) return;
   const msg = en ? (kind==="recycle" ? "Hi, I'd like to ask about trading in my phone.\nModel:\nCondition:" : "Hi, I'd like to book a repair.\nModel:\nProblem:")
                  : (kind==="recycle" ? "我想詢問舊機回收\n型號：\n狀況：" : "我想預約維修\n型號：\n問題：");
   const bar = document.createElement("div"); bar.className = "bar fab";
