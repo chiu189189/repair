@@ -1222,8 +1222,8 @@ function renderStats() {
   const mon = monLbl;
   const visitCard = card('pin', 'Google 地圖查路線', mon, n(curM.dirs), '次', curM.m && preM.m ? delta(curM.dirs, preM.dirs) : '', '想來店的人按「路線」的次數・' + monCmp,
     row('Google 商家打電話', mon, n(curM.calls), '') + row('官網按電話／LINE', '近 7 天', want == null ? '—' : n(want), ''));
-  const adCard = ads.length ? card('mega', '廣告花費', '近 30 天', 'NT$' + n(st.ads.twd), '', '', `換到 ${n(st.ads.clicks)} 次點擊`,
-    ads.map((a) => row(esc(a.name.replace('（Google 地圖）', '')), `${a.on ? '播到 ' + esc(a.end) : '已停'}・花 NT$${n(a.twd)}`, `${n(a.clicks)} 次點擊`, `每次 NT$${a.cpc_twd == null ? '—' : a.cpc_twd}`)).join('')
+  const adCard = ads.length ? card('mega', '廣告花費', '近 30 天', 'NT$' + n(st.ads.twd), '', '', `換到 ${n(st.ads.clicks)} 次點擊${ads.some((a) => a.msgs != null) ? `・${n(st.ads.msgs || 0)} 人私訊` : ''}`,
+    ads.map((a) => row(esc(a.name.replace('（Google 地圖）', '')), `${a.on ? '播到 ' + esc(a.end) : '已停'}・花 NT$${n(a.twd)}`, ...(a.msgs != null ? [`${n(a.msgs)} 人私訊`, `每人 NT$${a.per_msg_twd == null ? '—' : n(a.per_msg_twd)}`] : [`${n(a.clicks)} 次點擊`, `每次 NT$${a.cpc_twd == null ? '—' : a.cpc_twd}`]))).join('')
     + (lf && lf.n ? row('LINE 好友', `${esc(String(lf.asOf || '').slice(5, 16).replace('-', '/'))} 的數字`, `${n(lf.n)} 人`, perFriend ? `每個約 NT$${perFriend}` : '') : ''),
     `更新 ${esc(String(st.ads.asOf).slice(11))}`) : '';
   const webCard = card('globe', '逛官網的人', '近 7 天', wb.asOf ? n(wb.users) : '—', '人', wb.asOf && wb.usersPrev ? delta(wb.users, wb.usersPrev) : '', wb.asOf && !wb.usersPrev ? '11/4 才開始記錄，下週起可以跟上週比' : '跟上週比',
