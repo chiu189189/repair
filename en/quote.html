@@ -70,7 +70,7 @@
   .tag.star{color:var(--accent-text);border-color:var(--accent);background:var(--accent-soft)}
   .item .price s{font-size:.78em;font-weight:500;color:var(--muted);margin-right:6px}  /* 活動價：原價劃線 */
   .item .price b{color:#e0281e}
-  .tag.hot{color:#fff;background:#e0281e;border-color:#e0281e;font-weight:700}
+  .tag.hot{color:#fff;background:#e0281e;border-color:#e0281e;font-weight:700;margin-left:8px;vertical-align:2px}
   @media (prefers-color-scheme: dark){ .item .price b{color:#ff5a4f} }
   .item .add{border:1px solid var(--accent);color:var(--accent-text);background:transparent;border-radius:8px;padding:5px 10px;font-size:13px;cursor:pointer;white-space:nowrap}
   .item .add.on{background:var(--accent);color:var(--accent-ink)}
@@ -459,9 +459,9 @@ function renderPanel(){
     const tags=row.querySelector(".tags");
     const tag=(t,c)=>{ const s=document.createElement("span"); s.className="tag "+(c||""); s.textContent=t; tags.append(s); };
     if(star) tag("★ Our speciality","star");
-    if(was) tag("🔥 "+SALE.TAG+" "+SALE.PRICE,"hot");
     if(time) tag("⏱ "+time);
     if(warranty) tag(warranty==="No warranty"?"No warranty":warranty+" warranty", warranty==="No warranty"?"no":"ok");
+    if(was){ const h=document.createElement("span"); h.className="tag hot"; h.textContent="🔥 "+SALE.TAG+" "+SALE.PRICE; row.querySelector(".ttl").append(h); }  // 活動標籤緊貼項目名稱
     const pe=row.querySelector(".price");
     if(was){ pe.innerHTML="<s></s><b></b>"; pe.firstChild.textContent=fmt(was); pe.lastChild.textContent=fmt(price); }
     else pe.textContent=fmt(price);
