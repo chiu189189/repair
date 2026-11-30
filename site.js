@@ -157,3 +157,65 @@ document.addEventListener("click", function(e){
     new IntersectionObserver(function(es){ document.body.classList.toggle("fab-foot", es[0].isIntersecting); }).observe(foot);
   }
 })();
+// 2026-12-01 頂端活動條（12 月換電池 999）：改 PROMO 就能換活動；START～END 以外自動不顯示；客人按 ✕ 這次瀏覽不再出現
+(function(){
+  const PROMO = {
+    ID: "battery999-202612",
+    START: "2026-12-01T00:00:00+08:00",
+    END: "2026-12-31T23:59:59+08:00",
+    LINK: "battery.html",               // 中英文版都有 battery.html
+    TAG: "12月限定", TAG_EN: "Dec only",
+    PRICE: "999",
+    TITLE: 'iPhone 11～15 <em>換電池</em>', TITLE_EN: 'iPhone 11–15 <em>battery</em>',
+    SUB: "數量有限，先傳 LINE 卡位", SUB_EN: "Limited stock — message us on LINE to reserve",   // 電腦版才顯示
+    CTA: "看活動詳情 ›", CTA_EN: "See details ›",                                            // 電腦版才顯示
+  };
+  const now = Date.now(), start = new Date(PROMO.START).getTime(), end = new Date(PROMO.END).getTime();
+  if (!(now >= start && now <= end)) return;   // 日期打錯（NaN）也不顯示
+  try { if (sessionStorage.getItem("promo_x_" + PROMO.ID)) return; } catch (e) {}
+  const en = /^en/i.test(document.documentElement.lang);
+  const st = document.createElement("style");
+  st.textContent = `
+  .pb{position:relative;line-height:1.35;color:#fff;background:linear-gradient(100deg,#0a1f3d 0%,#12345f 60%,#1a4a85 100%);font-family:system-ui,-apple-system,"PingFang TC",sans-serif;overflow:hidden}
+  .pb::after{content:"";position:absolute;right:-40px;top:-40px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,rgba(255,138,0,.28),transparent 70%);pointer-events:none}
+  .pb a.go{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none;max-width:820px;margin:0 auto;padding:10px 46px 10px 14px}
+  .pb .bd{flex:none;display:flex;flex-direction:column;align-items:center;background:linear-gradient(160deg,#ffa133,#ff7a00);border-radius:12px;padding:5px 10px 4px;box-shadow:0 3px 10px rgba(255,122,0,.35);line-height:1}
+  .pb .bd small{font-size:10px;font-weight:700;letter-spacing:.08em}
+  .pb .bd b{font-size:26px;font-weight:900;letter-spacing:-.02em;margin-top:2px}
+  .pb .bd b i{font-style:normal;font-size:14px;vertical-align:top;margin-right:1px;position:relative;top:3px}
+  .pb .tx{flex:1;min-width:0}
+  .pb .t1{display:block;font-size:15px;font-weight:800;letter-spacing:.02em}.pb .t1 em{font-style:normal;color:#ffb35c}
+  .pb .cd{display:flex;align-items:center;gap:4px;margin-top:5px;font-size:11px;color:#c9d6ea;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pb .cd span{background:rgba(255,255,255,.14);color:#fff;font-weight:800;font-size:13px;border-radius:5px;padding:2px 5px;min-width:22px;text-align:center}
+  .pb .ar{flex:none;font-size:22px;color:#ffb35c;font-weight:700}
+  .pb .x{position:absolute;right:6px;top:50%;transform:translateY(-50%);z-index:1;width:32px;height:32px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:14px;line-height:32px;padding:0;cursor:pointer}
+  .pb .sub,.pb .cta{display:none}
+  /* 電腦版：左邊對齊下面選單的 CHIU189、倒數和按鈕靠右，整條撐開 */
+  @media (min-width:900px){
+    .pb a.go{max-width:1200px;padding:14px 72px 14px 24px;gap:20px}
+    .pb .bd{padding:7px 14px 6px;border-radius:14px}.pb .bd small{font-size:12px}.pb .bd b{font-size:32px}
+    .pb .tx{display:flex;align-items:center;gap:28px}
+    .pb .t1{font-size:22px}.pb .sub{display:block;font-size:13px;font-weight:500;color:#c9d6ea;margin-top:3px;letter-spacing:0}
+    .pb .cd{margin:0 0 0 auto;font-size:14px}.pb .cd span{font-size:18px;padding:4px 9px;min-width:34px;border-radius:7px}
+    .pb .ar{display:none}
+    .pb .cta{display:block;flex:none;background:linear-gradient(160deg,#ffa133,#ff7a00);color:#fff;font-weight:800;font-size:15px;border-radius:99px;padding:10px 22px;box-shadow:0 3px 10px rgba(255,122,0,.35)}
+  }`;
+  document.head.appendChild(st);
+  const d = document.createElement("div");
+  d.className = "pb";
+  d.innerHTML = `<a class="go" href="${PROMO.LINK}"><span class="bd"><small>${en ? PROMO.TAG_EN : PROMO.TAG}</small><b><i>$</i>${PROMO.PRICE}</b></span>`
+    + `<span class="tx"><span><span class="t1">${en ? PROMO.TITLE_EN : PROMO.TITLE}</span><span class="sub">${en ? PROMO.SUB_EN : PROMO.SUB}</span></span><span class="cd"></span></span>`
+    + `<span class="ar">›</span><span class="cta">${en ? PROMO.CTA_EN : PROMO.CTA}</span></a>`
+    + `<button class="x" type="button" aria-label="${en ? "Close" : "關閉"}">✕</button>`;
+  document.body.prepend(d);
+  d.querySelector(".x").onclick = function(){ d.remove(); try { sessionStorage.setItem("promo_x_" + PROMO.ID, 1); } catch (e) {} };
+  const cd = d.querySelector(".cd"), p = n => String(n).padStart(2, "0");
+  (function tick(){
+    const ms = end - Date.now();
+    if (!d.isConnected) return;               // 客人按 ✕ 後停止倒數
+    if (ms <= 0) { d.remove(); return; }
+    const D = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60, s = Math.floor(ms / 1e3) % 60;
+    cd.innerHTML = (en ? "Ends in " : "倒數 ") + `<span>${D}</span>${en ? "d" : "天"} <span>${p(h)}</span>:<span>${p(m)}</span>:<span>${p(s)}</span>`;
+    setTimeout(tick, 1000 - (Date.now() % 1000));
+  })();
+})();
