@@ -67,6 +67,10 @@
   .tag.ok{color:#0a7d3e;border-color:#0a7d3e33;background:#0a7d3e12}
   .tag.no{color:#b3261e;border-color:#b3261e33;background:#b3261e10}
   .tag.star{color:var(--accent-text);border-color:var(--accent);background:var(--accent-soft)}
+  .item .price s{font-size:.78em;font-weight:500;color:var(--muted);margin-right:6px}  /* 活動價：原價劃線 */
+  .item .price b{color:#e0281e}
+  .tag.hot{color:#fff;background:#e0281e;border-color:#e0281e;font-weight:700}
+  @media (prefers-color-scheme: dark){ .item .price b{color:#ff5a4f} }
   .item .add{border:1px solid var(--accent);color:var(--accent-text);background:transparent;border-radius:8px;padding:5px 10px;font-size:13px;cursor:pointer;white-space:nowrap}
   .item .add.on{background:var(--accent);color:var(--accent-ink)}
   .terms{margin-top:22px;padding:16px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--muted)}
@@ -138,6 +142,7 @@
     .tags{gap:0;font-size:12.5px;align-items:center}
     .tag{border:0;background:none;padding:0;font-size:12.5px}
     .tag.ok,.tag.no{background:none}
+    .tag.hot{background:#e0281e;color:#fff;padding:1px 7px;border-radius:999px}
     .tag+.tag::before{content:"・";color:var(--muted)}
     .tag.star{border:1px solid var(--accent);background:var(--accent-soft);padding:1px 7px;margin-right:6px}
     .tag.star+.tag::before{content:""}
@@ -255,6 +260,10 @@ const CONFIG = {
   MAP_URL: "https://maps.app.goo.gl/GdYtfryHyToNYyn66",  // Google 商家「Chiu189 手機維修-東海店」
   HOURS: "營業時間 中午12:00-下午22:00（週一公休）",
 };
+// 活動價（2026-12）：iPhone 11～15 副廠電池 999，原價劃線＋紅字；START～END 以外自動回原價。換活動改這裡（頂端活動條在 site.js PROMO）
+const SALE={START:"2026-12-01T00:00:00+08:00", END:"2026-12-31T23:59:59+08:00", PRICE:"999", TAG:"12月限定",
+  match:(b,raw,item)=>b==="iPhone" && /^iPhone 1[1-5](?!\d)/.test(raw) && item==="副廠電池"};
+const SALE_ON=(n=>n>=new Date(SALE.START).getTime() && n<=new Date(SALE.END).getTime())(Date.now());
 
 // 試算表欄位：品牌,型號,維修項目,價格,維修時間,保固,備註（價格可填數字或「檢測後報價」）
 
@@ -297,10 +306,12 @@ function build(csv){
   parseCSV(csv).slice(1).forEach(r=>{
     const [b,raw,item,price,time,warranty,note]=r.map(x=>(x||"").trim());
     if(!b||!raw||!item||!price) return;
+    let was="", p=price;
+    if(SALE_ON && SALE.match(b,raw,item) && /^\d+$/.test(price) && +price>+SALE.PRICE){ was=price; p=SALE.PRICE; }
     let m=niceName(raw);
     if(used[b+"|"+m] && used[b+"|"+m]!==raw) m=raw;   // 換名後撞到別的型號就用原名
     used[b+"|"+m]=raw;
-    ((out[b]??={})[m]??=[]).push({item,price,time,warranty,note});
+    ((out[b]??={})[m]??=[]).push({item,price:p,was,time,warranty,note});
   });
   return out;
 }
@@ -398,7 +409,7 @@ function renderPanel(){
   const h=document.createElement("h2"); h.textContent=model;
   const hint=document.createElement("p"); hint.className="hint"; hint.textContent="按「＋加入」可帶入下方預約單";
   p.append(h,hint);
-  data[brand][model].forEach(({item,price,time,warranty,note})=>{
+  data[brand][model].forEach(({item,price,was,time,warranty,note})=>{
     const key=model+"｜"+item;
     const row=document.createElement("div"); row.className="item";
     row.innerHTML=`<span class="name"><span class="head"><span class="ttl"></span><span class="tags"></span></span><span class="note"></span></span><span class="price"></span><button class="add"></button>`;
@@ -407,9 +418,12 @@ function renderPanel(){
     const tags=row.querySelector(".tags");
     const tag=(t,c)=>{ const s=document.createElement("span"); s.className="tag "+(c||""); s.textContent=t; tags.append(s); };
     if(/晶片級/.test(item)) tag("★ 本店專長","star");
+    if(was) tag("🔥 "+SALE.TAG+" "+SALE.PRICE,"hot");
     if(time) tag("⏱ "+time);
     if(warranty) tag(warranty==="不含保固"?"不含保固":"保固 "+warranty, warranty==="不含保固"?"no":"ok");
-    row.querySelector(".price").textContent=fmt(price);
+    const pe=row.querySelector(".price");
+    if(was){ pe.innerHTML="<s></s><b></b>"; pe.firstChild.textContent=fmt(was); pe.lastChild.textContent=fmt(price); }
+    else pe.textContent=fmt(price);
     const add=row.querySelector(".add");
     const sync=()=>{ add.textContent=picked.has(key)?"✓ 已加入":"＋加入"; add.className="add"+(picked.has(key)?" on":""); };
     add.onclick=()=>{ if(picked.has(key)) picked.delete(key); else { picked.set(key,{model,item,price}); hit("item", model+"｜"+item); hit("s_add"); } sync(); syncPicked(); };
