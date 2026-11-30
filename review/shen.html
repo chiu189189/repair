@@ -26,6 +26,17 @@
   .card h3 { margin: 0 0 8px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
   .cnt { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--orange); color: #111; font-size: 12px; }
   .cnt[hidden] { display: none; }
+  .vhead .r { display: flex; align-items: center; gap: 8px; }
+  .vhead .r button { padding: 3px 10px; font-size: 12px; }
+  .swap { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, .6); display: flex; align-items: flex-start; justify-content: center; padding: 60px 12px; }
+  .swap[hidden] { display: none; }
+  .swap .box { width: 100%; max-width: 460px; max-height: 80vh; overflow: auto; background: var(--panel); border: 1px solid var(--lime2); border-radius: 14px; padding: 12px; }
+  .swap h3 { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; font-size: 15px; }
+  .swap a { display: flex; gap: 10px; align-items: center; padding: 8px; margin-top: 8px; border: 1px solid var(--line); border-radius: 10px; color: var(--fg); text-decoration: none; background: var(--panel2); }
+  .swap a.cur { border-color: var(--lime); }
+  .swap a img, .swap a .ph { width: 44px; height: 60px; object-fit: cover; border-radius: 4px; background: #000; flex: none; }
+  .swap .t1 { font-weight: 600; }
+  .swap .t2 { color: var(--muted); font-size: 12px; }
   .help { color: var(--muted); font-size: 12px; font-weight: 400; }
   .vhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; color: var(--muted); }
   .vhead b { color: var(--orange); font-weight: 600; }
@@ -122,6 +133,7 @@
 <body>
 <div class="app" id="app"></div>
 <div class="toast" id="toast" role="status"></div>
+<div class="swap" id="swap" hidden><div class="box"><h3>🎬 換影片<span class="sp"></span><button id="bSwapX" aria-label="關掉">✕</button></h3><div class="help">最近剪好的片（7 天內）；標記會各自留著，換回來還在。</div><div id="swapList"><div class="empty">讀取中…</div></div></div></div>
 <script>
 // 2026-11-30 審片小幫手（用戶：要跟 Threads 那支「小關」的審片小幫手一樣）：剪好的預覽 → 逐格留言／畫記、波形時間軸框選刪除、字幕校對
 //   → 「送給 Mac」＝分段送【審片意見】片名｜批號｜k/n｜內容（Apps Script 交代一則 500 字），Mac line_video.merge_shen 收齊合成一則【剪片修改】重剪
@@ -205,6 +217,16 @@ function buildMd(S, name, withImg) {
   var e = clean(S.extra, 300); if (e) out.push('', '## 💬 其他', '- ' + e);
   return out.length > 3 ? out.join('\n') + '\n' : '';
 }
+// 換影片（11/30 用戶：跟小關一樣有「換影片」）：讀審稿頁的剪片清單（行程資料 __schedule__.video.jobs），列出有播放連結的片
+function b64u(t) { return btoa(unescape(encodeURIComponent(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function swapItems(list, curJob) {
+  var sc = ((list && list.reviews) || []).find(function (r) { return r.id === '__schedule__'; }) || {};
+  var jobs = ((sc.video || {}).jobs || []).filter(function (j) { return j.play && jobOk(j.job) && /^https:\/\/[0-9a-f]{32}\.r2\.cloudflarestorage\.com\//.test(j.play); });
+  return jobs.sort(function (a, b) { return String(b.end || '').localeCompare(String(a.end || '')); }).map(function (j) {
+    return { job: j.job, title: j.title || j.job, ver: j.ver || 0, end: j.end || '', thumb: j.thumb || '', full: !!j.shen, cur: j.job === curJob,
+             href: 'shen.html#b=' + b64u(j.play) + '&j=' + b64u(j.job) + (j.shen ? '&d=' + b64u(j.shen) : '') };
+  });
+}
 function makeChunks(job, batch, text, limit) {
   limit = limit || 500;
   var chars = Array.from(text), head = function (k, n) { return '【審片意見】' + job + '｜' + batch + '｜' + k + '/' + n + '｜'; };
@@ -256,7 +278,7 @@ function start(job, url, durl) {
   $('#app').innerHTML =
     '<div class="frame"><div class="top"><div class="brand"><i>🎬</i>審片小幫手</div><div class="crumb"><span>CHIU189 剪片流程｜留言自帶時間碼 → 送給 Mac 改片　</span><a href="./">← 回審稿頁</a></div></div>' +
     '<div class="grid"><section>' +
-      '<div class="card vcard"><div class="vhead"><span>本輪審片版本：<b id="vname"></b></span><span id="vst">載入中…</span></div>' +
+      '<div class="card vcard"><div class="vhead"><span>本輪審片版本：<b id="vname"></b></span><span class="r"><span id="vst">載入中…</span><button id="bSwap">換影片</button></span></div>' +
       '<div class="stage" id="stage"><video id="v" playsinline webkit-playsinline preload="auto" muted></video><canvas id="ink"></canvas><div class="bigplay" id="bigplay">▶</div><div class="inkbar" id="inkbar"><span class="sw on" data-c="#ff3b30" style="background:#ff3b30"></span><span class="sw" data-c="#f5a524" style="background:#f5a524"></span><span class="sw" data-c="#ffd60a" style="background:#ffd60a"></span><span class="sw" data-c="#34c759" style="background:#34c759"></span><span class="sw" data-c="#ffffff" style="background:#fff"></span><button id="bUndo">↶ 復原</button><button id="bInkClr">清除</button><span class="hint">在畫面上圈出要改的地方</span><button class="ok" id="bInkOk">✓ 畫好了</button></div></div>' +
       '<div class="scrub" id="scrub"></div></div>' +
       '<div class="card"><div class="row"><b class="t">✂️ 剪輯時間軸</b><button id="bIn">[ 入點 I</button><button id="bOut">] 出點 O</button><button id="bDel" class="red">標記刪除 X</button><button id="bTry">▶ 試聽選取</button><button id="bClr">清除選取</button><span class="help" id="selv"></span>' +
@@ -710,6 +732,40 @@ function start(job, url, durl) {
       toast(e.message === 'pin' ? '密碼不對，再按一次送出' : e.message === 'locked' ? '密碼錯太多次，1 小時後再試' : e.message === 'nopin' ? '要輸入審稿密碼才送得出去' : '沒送出去，請再按一次（標記都還在）');
     }
   };
+
+  // ── 換影片
+  function renderSwap(L) {
+    $('#swapList').innerHTML = L.length ? L.map(function (x) {
+      return '<a href="' + x.href + '" class="' + (x.cur ? 'cur' : '') + '" data-swap="1">' + (x.thumb ? '<img src="' + esc(x.thumb) + '" alt="">' : '<span class="ph"></span>') +
+        '<span><span class="t1">' + esc(x.title) + (x.ver ? ' <span class="tag">v' + x.ver + '</span>' : '') + (x.cur ? ' <span class="tag">現在這支</span>' : '') + '</span><br>' +
+        '<span class="t2">' + esc(String(x.end).replace('T', ' ').slice(5)) + ' 剪好' + (x.full ? '' : '・舊版沒有波形字幕') + '</span></span></a>';
+    }).join('') : '<div class="empty">7 天內沒有其他剪好的片</div>';
+  }
+  $('#bSwap').onclick = async function () {
+    $('#swap').hidden = false;
+    var cache = null; try { cache = JSON.parse(localStorage.getItem('chiu189_cache') || 'null'); } catch (e) {}
+    if (cache) renderSwap(swapItems(cache, job));
+    try {
+      var pin = pinGet() || (prompt('請輸入審稿密碼（只要輸入一次）') || '').trim(); if (!pin) return;
+      pinSet(pin);
+      var body = { a: 'list', pin: pin }, dev = ''; try { dev = localStorage.getItem('chiu189_dev') || ''; } catch (e) {}
+      if (dev) body.dev = dev;
+      var j = await (await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })).json();
+      if (j && j.dev) try { localStorage.setItem('chiu189_dev', j.dev); } catch (e) {}
+      if (!j.ok) { if (j.error === 'pin') pinSet(''); throw new Error(j.error); }
+      try { localStorage.setItem('chiu189_cache', JSON.stringify(j)); } catch (e) {}
+      renderSwap(swapItems(j, job));
+    } catch (e) {
+      var m = e.message === 'pin' ? '密碼不對，關掉再按一次' : e.message === 'locked' ? '密碼錯太多次，1 小時後再試' : '讀不到最新清單，請稍後再試';
+      if (!cache) $('#swapList').innerHTML = '<div class="empty">' + m + '</div>'; else toast(m + '（現在顯示的是上次的清單）');   // Gemini 11/30：有舊清單也要講
+    }
+  };
+  $('#bSwapX').onclick = function () { $('#swap').hidden = true; };
+  $('#swap').addEventListener('click', function (e) {
+    if (e.target === this) { this.hidden = true; return; }
+    var a = e.target.closest('[data-swap]'); if (!a) return;
+    e.preventDefault(); save(); location.replace(a.getAttribute('href')); location.reload();   // 只換 # 後面不會重新載入，要自己 reload
+  });
 
   // ── 快捷鍵
   document.addEventListener('keydown', function (e) {
