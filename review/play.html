@@ -23,10 +23,12 @@
 <script>
 // 2026-11-21：剪片預覽的 R2 播放連結放在 # 後面（不會送到伺服器）；只接受 R2 網址
 // #b=<base64url>（新）或 #<encodeURIComponent>（舊）；iPhone 會不會先幫忙解碼 % 不一定，base64 不受影響
-(function () {
+// 2026-11-30：連結有片名（&j=）＝要審片 → 換到審片小幫手 shen.html（同一串 # 參數）
+if (/[#&]j=/.test(location.hash)) location.replace('shen.html' + location.hash);
+else (function () {
   var h = location.hash.slice(1), u = '';
   try {
-    if (h.indexOf('b=') === 0) { var s = h.slice(2).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; u = atob(s); }
+    if (h.indexOf('b=') === 0) { var s = h.slice(2).split('&')[0].replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; u = atob(s); }
     else u = decodeURIComponent(h);
   } catch (e) { u = ''; }
   var ok = /^https:\/\/[0-9a-f]{32}\.r2\.cloudflarestorage\.com\/[^\s"'<>]+$/.test(u);
