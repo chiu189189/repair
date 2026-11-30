@@ -69,6 +69,10 @@
   .tag.star{color:var(--accent-text);border-color:var(--accent);background:var(--accent-soft)}
   .item .price s{font-size:.78em;font-weight:500;color:var(--muted);margin-right:6px}  /* 活動價：原價劃線 */
   .item .price b{color:#e0281e}
+  @media (min-width:761px){  /* 電腦版：價格欄固定寬、NT$ 靠左對齊；活動價的劃線原價放在欄位左邊外面 */
+    .item .price{min-width:84px;position:relative}
+    .item .price s{position:absolute;right:100%;top:50%;transform:translateY(-50%);white-space:nowrap;margin-right:8px}
+  }
   .item .ttl:has(.hot){display:inline-flex;align-items:center}  /* 名稱和 999 標籤上下置中 */
   .tag.hot{color:#fff;background:#e0281e;border-color:#e0281e;font-weight:700;margin-left:8px;display:inline-flex;align-items:center;height:23px;box-sizing:border-box}
   @media (prefers-color-scheme: dark){ .item .price b{color:#ff5a4f} }
