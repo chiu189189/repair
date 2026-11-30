@@ -70,7 +70,8 @@
   .tag.star{color:var(--accent-text);border-color:var(--accent);background:var(--accent-soft)}
   .item .price s{font-size:.78em;font-weight:500;color:var(--muted);margin-right:6px}  /* 活動價：原價劃線 */
   .item .price b{color:#e0281e}
-  .tag.hot{color:#fff;background:#e0281e;border-color:#e0281e;font-weight:700;margin-left:8px;vertical-align:2px}
+  .item .ttl:has(.hot){display:inline-flex;align-items:center}  /* 名稱和 999 標籤上下置中 */
+  .tag.hot{color:#fff;background:#e0281e;border-color:#e0281e;font-weight:700;margin-left:8px;display:inline-flex;align-items:center;height:23px;box-sizing:border-box}
   @media (prefers-color-scheme: dark){ .item .price b{color:#ff5a4f} }
   .item .add{border:1px solid var(--accent);color:var(--accent-text);background:transparent;border-radius:8px;padding:5px 10px;font-size:13px;cursor:pointer;white-space:nowrap}
   .item .add.on{background:var(--accent);color:var(--accent-ink)}
@@ -143,7 +144,8 @@
     .tags{gap:0;font-size:12.5px;align-items:center}
     .tag{border:0;background:none;padding:0;font-size:12.5px}
     .tag.ok,.tag.no{background:none}
-    .tag.hot{background:#e0281e;color:#fff;padding:1px 7px;border-radius:999px}
+    .item .ttl:has(.hot){display:flex}
+    .tag.hot{background:#e0281e;color:#fff;padding:1px 7px;border-radius:999px;height:auto;line-height:1.5}
     .tag+.tag::before{content:"・";color:var(--muted)}
     .tag.star{border:1px solid var(--accent);background:var(--accent-soft);padding:1px 7px;margin-right:6px}
     .tag.star+.tag::before{content:""}
