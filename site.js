@@ -175,21 +175,35 @@ document.addEventListener("click", function(e){
   const en = /^en/i.test(document.documentElement.lang);
   // 2026-12-01：活動條「看活動詳情」和 Google 商家優惠貼文都連到 battery.html → 那頁標題上面放活動說明（跟活動條同時間消失；客人關掉活動條也照樣顯示）
   const DETAIL = {
-    H: "🔥 12 月限定 換電池 <b>NT$ 999</b>",
-    H_EN: "🔥 December battery deal <b>NT$ 999</b>",
-    LI: ["iPhone 11～15 全系列（含 mini、Plus、Pro、Pro Max）副廠電池，原價 NT$ 1,100～1,500", "活動期間 12/1～12/31", "現場更換約 30～90 分鐘，保固 3 個月", "副廠電池不顯示健康度", "電池數量有限，先傳 LINE 告訴我們型號，幫你先留電池"],
-    LI_EN: ["Aftermarket battery for every iPhone 11–15 model (incl. mini, Plus, Pro, Pro Max) — normally NT$ 1,100–1,500", "Dec 1 – Dec 31", "Replaced in shop in about 30–90 min, 3-month warranty", "Aftermarket batteries don’t show battery health", "Limited stock — send us your model on LINE and we’ll hold one for you"],
+    // 用戶 12/1 選 B 款（價格大字）：999 最醒目、原價劃線
+    TAG: "12 月限定", TAG_EN: "December only",
+    T: "iPhone 11～15 換電池", T_EN: "iPhone 11–15 battery",
+    WAS: "原價 1,100～1,500", WAS_EN: "Normally 1,100–1,500",
+    SUB: "全系列副廠電池（含 mini／Plus／Pro／Pro Max）", SUB_EN: "Aftermarket battery, every model (incl. mini / Plus / Pro / Pro Max)",
+    LI: ["📅 12/1～12/31", "⏱ 現場更換約 30～90 分鐘", "🛡 保固 3 個月"],
+    LI_EN: ["📅 Dec 1 – Dec 31", "⏱ About 30–90 min, in shop", "🛡 3-month warranty"],
+    NOTE: "副廠電池不顯示健康度・數量有限，先 LINE 留電池", NOTE_EN: "Aftermarket batteries don’t show battery health · Limited stock, hold one on LINE",
     MSG: "我想換 12 月 999 電池\n型號：", MSG_EN: "I'd like the December NT$999 battery\nModel:",
   };
   const host = /(^|\/)battery\.html$/.test(location.pathname) && document.querySelector(".wrap > header");
   if (host) {
     const s2 = document.createElement("style");
     s2.textContent = `.promo-card{border:2px solid #ff7a00 !important;background:linear-gradient(160deg,rgba(255,138,0,.10),transparent 60%),var(--card) !important}
-    .promo-card{margin:0 0 18px !important}.promo-card h2{font-size:clamp(17px,5vw,21px)}.promo-card h2 b{color:#e0281e;white-space:nowrap}.promo-card ul{padding-left:20px}`;
+    .promo-card{margin:0 0 18px !important}
+    .promo-card .ptag{display:inline-block;background:#ff7a00;color:#fff;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px}
+    .promo-card h2{margin:8px 0 0;font-size:19px}
+    .promo-card .pp{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
+    .promo-card .pp b{font-size:44px;font-weight:900;color:#e0281e;letter-spacing:-.02em;line-height:1.15}.promo-card .pp b small{font-size:20px;margin-right:2px}
+    .promo-card .pp s{color:var(--muted);font-size:14px;white-space:nowrap}
+    .promo-card .psub{font-size:13.5px !important;color:var(--muted);margin:2px 0 10px !important}
+    .promo-card ul{list-style:none;padding:0;margin:0;font-size:15px;line-height:1.9}.promo-card li{margin:0}
+    .promo-card .pn{font-size:13px !important;color:var(--muted);margin:8px 0 0 !important}`;
     document.head.appendChild(s2);
     const c = document.createElement("section");
     c.className = "card cta promo-card"; c.id = "promo";
-    c.innerHTML = `<h2>${en ? DETAIL.H_EN : DETAIL.H}</h2><ul>${(en ? DETAIL.LI_EN : DETAIL.LI).map(x => "<li>" + x + "</li>").join("")}</ul>`
+    const L = k => DETAIL[en ? k + "_EN" : k];
+    c.innerHTML = `<span class="ptag">${L("TAG")}</span><h2>${L("T")}</h2><div class="pp"><b><small>NT$</small>${PROMO.PRICE}</b><s>${L("WAS")}</s></div>`
+      + `<p class="psub">${L("SUB")}</p><ul>${L("LI").map(x => "<li>" + x + "</li>").join("")}</ul><p class="pn">${L("NOTE")}</p>`
       + `<div class="btns"><a class="ln" href="#" data-line>${en ? "💬 Hold a battery on LINE" : "💬 LINE 留電池"}</a><a class="pri" href="quote.html">${en ? "See prices →" : "查機型價目 →"}</a></div>`;
     host.before(c);
     // 頁面自己的 LINE 按鈕程式在 site.js 後面才跑、會蓋掉 onclick → 等它跑完再綁活動版訊息
