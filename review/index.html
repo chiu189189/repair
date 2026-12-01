@@ -1364,7 +1364,7 @@ function renderStats() {
   // 2026-12-01 Claude 用量：用戶說「交代幾句」沒用 → 5 小時／本週剩幾 %，跟電腦版設定裡同一份數字（claude_usage.py limits，讀 Claude Code 狀態列）。
   // 用戶又說兩行併成一排、註解不用 → 一行、點了不展開：右邊大字 5 小時、小字本週；左邊小字兩個重置時間
   const lim = (st.claude || {}).limits || null;
-  const limOne = (k) => {   // 剩多少都紅字（用戶 12/1），不再分 20% 以下
+  const limOne = (k) => {   // 12/1 試過一律紅字，用戶看了說改回：只有剩不到 20% 才紅
     const x = lim && lim[k];
     if (!x) return null;
     const past = x.reset && x.reset <= Date.now() / 1000;
@@ -1376,8 +1376,8 @@ function renderStats() {
   const l5 = limOne('five'), lw = limOne('week');
   const limRow = l5 || lw ? ['other', 'ai', '', 'bulb', 'Claude 剩多少',
     `重置 ${[l5 && '5 小時 ' + l5.when, lw && '本週 ' + lw.when].filter(Boolean).join('・')}`,
-    l5 ? `5 小時 <span style="color:var(--red)">${l5.left}%</span>` : '',   // 12/1 用戶：% 用紅色比較好一眼看到 → 數字一律紅
-    lw ? `本週 <span style="color:var(--red)">${lw.left}%</span>` : ''] : null;
+    l5 ? `<span${l5.red ? ' style="color:var(--red)"' : ''}>5 小時 ${l5.left}%</span>` : '',
+    lw ? `<span${lw.red ? ' style="color:var(--red)"' : ''}>本週 ${lw.left}%</span>` : ''] : null;
   // 2026-11-18 用戶選成效 A：最上面 4 格（點了展開明細），其他每項一行、點了才展開
   const lxAvg = (() => { const lx2 = st.luxury; if (!lx2 || !lx2.days) return null; const f = String(lx2.first || ''); const ks = [0, 1, 2, 3, 4, 5, 6].map((i) => dayKey(new Date(Date.now() - i * 864e5))).filter((k) => !f || k >= f); return ks.length ? Math.round(ks.reduce((a2, k) => a2 + (lx2.days[k] || 0), 0) / ks.length * 10) / 10 : null; })();
   const Q7 = ((st.site || {}).q || {})['7'];
