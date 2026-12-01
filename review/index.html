@@ -257,6 +257,21 @@ textarea:focus, .datebox input:focus { outline: 2px solid var(--accent); outline
 .sr.link .sl span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .rk { flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 6px; background: var(--soft); color: var(--gold); font-size: 12px; font-weight: 800; display: grid; place-items: center; }
 .sc-foot { font-size: 12px; color: var(--sub); padding: 9px 0 8px; border-top: 1px solid var(--line); }
+/* 2026-12-01 廣告卡 A＋B：一句話＋大數字＋預算條＋跟上次活動比 */
+.ad-say { background: color-mix(in srgb, var(--accent) 9%, var(--card)); border-radius: 12px; padding: 10px 12px; font-size: 14.5px; line-height: 1.55; margin: 10px 0 4px; }
+.ad-say b { color: var(--gold); }
+.ad-bar { height: 8px; border-radius: 99px; background: var(--soft); overflow: hidden; margin: 6px 0 2px; }
+.ad-bar i { display: block; height: 100%; min-width: 4px; background: var(--accent); border-radius: 99px; }
+.ad-vs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 12px; }
+.ad-vs > div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.ad-vs .now { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--card)); }
+.ad-vs h4 { margin: 0 0 4px; font-size: 12.5px; color: var(--sub); font-weight: 600; }
+.ad-vs b { display: block; font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ad-vs small { font-size: 12px; color: var(--sub); }
+.ad-vs p { margin: 6px 0 0; font-size: 13px; line-height: 1.5; }
+.ad-old summary { list-style: none; cursor: pointer; font-size: 13px; color: var(--sub); padding: 11px 0; border-top: 1px solid var(--line); }
+.ad-old summary::-webkit-details-marker { display: none; }
+.ad-old summary::after { content: ' ▸'; } .ad-old[open] summary::after { content: ' ▾'; }
 .sc.tips { background: color-mix(in srgb, var(--accent) 9%, var(--card)); border-color: color-mix(in srgb, var(--accent) 30%, var(--line)); padding-bottom: 12px; box-shadow: none; }
 .tip { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; line-height: 1.5; margin-top: 8px; }
 .tip .i { color: var(--gold); font-size: 16px; margin: 3px 7px 0; }
@@ -1211,7 +1226,7 @@ function renderStats() {
   // 11/8：不再比每次點擊（會誤導），改看加 LINE 廣告每個好友多少錢（好友數用戶告訴 Claude，review_sync.py friends N）
   const lf = st.lineFriends, lineAd = ads.find((a) => a.name === '加 LINE');
   const perFriend = lf && lf.n && lineAd ? Math.round(lineAd.twd / lf.n) : null;
-  if (perFriend) tips.push(['mega', `加 LINE 廣告：LINE 好友 ${lf.n} 人，每個約 NT$${perFriend}`]);
+  if (perFriend && lineAd.on) tips.push(['mega', `加 LINE 廣告：LINE 好友 ${lf.n} 人，每個約 NT$${perFriend}`]);
   if (ct && ct.by && ct.by.kind && ct.by.kind.IG) { const k = ct.by.kind.IG.filter((r) => r[2] >= 3).sort((a, b) => b[1] - a[1]); if (k.length >= 2 && k[0][1] >= k[k.length - 1][1] * 1.5) tips.push(['doc', `IG 上「${k[0][0]}」的觀看是「${k[k.length - 1][0]}」的 ${(k[0][1] / Math.max(1, k[k.length - 1][1])).toFixed(1)} 倍`]); }
   const tipBox = tips.length ? `<div class="sc tips"><div class="sc-hd"><span class="sc-t"><span class="sc-ic">${ic('bulb')}</span>這週建議</span></div>${tips.slice(0, 3).map(([i, t]) => `<div class="tip">${ic(i)}<span>${esc(t)}</span></div>`).join('')}</div>` : '';
   const chip = (t) => t ? `<span class="chip">${t}</span>` : '';
@@ -1222,10 +1237,33 @@ function renderStats() {
   const mon = monLbl;
   const visitCard = card('pin', 'Google 地圖查路線', mon, n(curM.dirs), '次', curM.m && preM.m ? delta(curM.dirs, preM.dirs) : '', '想來店的人按「路線」的次數・' + monCmp,
     row('Google 商家打電話', mon, n(curM.calls), '') + row('官網按電話／LINE', '近 7 天', want == null ? '—' : n(want), ''));
-  const adCard = ads.length ? card('mega', '廣告花費', '近 30 天', 'NT$' + n(st.ads.twd), '', '', `換到 ${n(st.ads.clicks)} 次點擊${ads.some((a) => a.msgs != null) ? `・${n(st.ads.msgs || 0)} 人私訊` : ''}`,
-    ads.map((a) => row(esc(a.name.replace('（Google 地圖）', '')), `${a.on ? '播到 ' + esc(a.end) : '已停'}・花 NT$${n(a.twd)}`, ...(a.msgs != null ? [`${n(a.msgs)} 人私訊`, `每人 NT$${a.per_msg_twd == null ? '—' : n(a.per_msg_twd)}`] : [`${n(a.clicks)} 次點擊`, `每次 NT$${a.cpc_twd == null ? '—' : a.cpc_twd}`]))).join('')
-    + (lf && lf.n ? row('LINE 好友', `${esc(String(lf.asOf || '').slice(5, 16).replace('-', '/'))} 的數字`, `${n(lf.n)} 人`, perFriend ? `每個約 NT$${perFriend}` : '') : ''),
-    `更新 ${esc(String(st.ads.asOf).slice(11))}`) : '';
+  // 2026-12-01 用戶：廣告區看不懂 → A＋B 款：只看正在跑的那則（一句話＋大數字＋已花／整檔預算）＋跟上次活動比；停掉的收到最下面
+  const AD_PROMO = [{ m: '999', promo: '12月 電池 999', base: { name: '雙11', how: '加 LINE', spend: 3200, asks: 19, visits: 14 } }];   // 換活動改這裡；base＝上次成績（記憶 project-dec-battery-ad）
+  const liveAd = ads.find((a) => a.on && a.msgs != null) || ads.find((a) => a.on);
+  const oldAds = ads.filter((a) => a !== liveAd);
+  const oldRow = (a) => row(esc(a.name.replace('（Google 地圖）', '')), `${a.on ? '播到 ' + esc(a.end) : '已停'}・花 NT$${n(a.twd)}`, ...(a.msgs != null ? [`${n(a.msgs)} 人私訊`, `每人 NT$${a.per_msg_twd == null ? '—' : n(a.per_msg_twd)}`] : [`${n(a.clicks)} 次點擊`, `每次 NT$${a.cpc_twd == null ? '—' : a.cpc_twd}`]));
+  const lfRow = lf && lf.n ? row('LINE 好友', `${esc(String(lf.asOf || '').slice(5, 16).replace('-', '/'))} 的數字`, `${n(lf.n)} 人`, perFriend ? `每個約 NT$${perFriend}` : '') : '';
+  let adCard = '', adTile = ['廣告花費', '近 30 天', st.ads ? 'NT$' + n(st.ads.twd) : '—', ''];
+  if (liveAd) {
+    const a = liveAd, cfg = AD_PROMO.find((c) => a.name.includes(c.m)), b = cfg && cfg.base;
+    const pr = cfg && ((st.shop || {}).promo || {})[cfg.promo], visits = pr ? pr.orders : 0;
+    const isMsg = a.msgs != null, got = isMsg ? a.msgs : a.clicks, per = isMsg ? a.per_msg_twd : a.cpc_twd;
+    const say = `花了 <b>NT$${n(a.twd)}</b>，有 <b>${n(got)} ${isMsg ? '人</b>私訊問' : '次</b>點進來'}${per != null ? `，<br>平均<b>每${isMsg ? '個人' : '次點擊'} NT$${n(per)}</b>` : ''}`;
+    const pct = a.budget_twd ? Math.min(100, a.twd / a.budget_twd * 100) : 0;
+    const budget = a.budget_twd ? `<div class="sr"><div class="sl">已花／整檔預算<div class="ad-bar"><i style="width:${pct.toFixed(1)}%"></i></div><small>預算約 NT$${n(a.budget_twd)}${a.daily_twd ? `（每天 NT$${n(a.daily_twd)}・共 ${a.days} 天）` : ''}</small></div><div class="sv">NT$${n(a.twd)}<small>剩 NT$${n(Math.max(0, a.budget_twd - a.twd))}</small></div></div>` : '';
+    const vs = b && isMsg ? `<div class="sub-h">跟上次${esc(b.name)}比</div><div class="ad-vs"><div class="now"><h4>這次（私訊）</h4><b>NT$${per == null ? '—' : n(per)}</b><small>每 1 人開口問</small><p>花 NT$${n(a.twd)}<br>${n(a.msgs)} 人私訊${visits ? `<br>${n(visits)} 人來店` : ''}</p></div>
+      <div><h4>上次${esc(b.name)}（${esc(b.how)}）</h4><b>NT$${n(Math.round(b.spend / b.asks))}</b><small>每 1 人開口問</small><p>花 NT$${n(b.spend)}<br>${n(b.asks)} 人問・${n(b.visits)} 人來店<br>每來店 NT$${n(Math.round(b.spend / b.visits))}</p></div></div>` : '';
+    const visitRow = cfg ? row('這次來店', `收銀「${esc(cfg.promo)}」結帳筆數`, visits ? `${n(visits)} 筆` : '還沒有', visits ? `每來店 NT$${n(Math.round(a.twd / visits))}${b ? `（上次 NT$${n(Math.round(b.spend / b.visits))}）` : ''}` : '有人結帳會自動算') : '';
+    const oldTw = oldAds.reduce((x, y) => x + (y.twd || 0), 0);
+    const old = oldAds.length || lfRow ? `<details class="ad-old"><summary>${oldAds.length ? `其他廣告：${oldAds.map((x) => esc(x.name.replace('（Google 地圖）', ''))).join('、')}（花 NT$${n(oldTw)}）` : 'LINE 好友'}</summary>${oldAds.map(oldRow).join('')}${lfRow}</details>` : '';
+    adCard = `<div class="sc"><div class="sc-hd"><span class="sc-t"><span class="sc-ic">${ic('mega')}</span>${esc(a.name)}</span>${chip(`${a.day ? `第 ${a.day} 天・` : ''}${a.review ? 'Meta 審核中' : a.end ? '播到 ' + esc(a.end) : '沒設結束日'}`)}</div>
+      <div class="ad-say">${say}</div>
+      <div class="sc-big"><b>${n(got)}</b><i>${isMsg ? '人私訊' : '次點擊'}</i></div><div class="sc-desc">${n(a.reach)} 人看到 → ${n(a.clicks)} 人點${isMsg ? ` → ${n(a.msgs)} 人傳訊息` : ''}</div>
+      ${budget}${vs}${visitRow}${old}<div class="sc-foot">更新 ${esc(String(st.ads.asOf).slice(11))}・約 2 小時一次</div></div>`;
+    adTile = ['正在跑的廣告', a.review ? 'Meta 審核中' : a.day ? `第 ${a.day} 天` : (a.end ? '播到 ' + a.end : ''), n(got) + (isMsg ? ' 人' : ' 次'), isMsg ? '私訊' : '點擊'];
+  } else if (ads.length) {
+    adCard = card('mega', '廣告花費', '近 30 天', 'NT$' + n(st.ads.twd), '', '', '現在沒有正在跑的廣告', ads.map(oldRow).join('') + lfRow, `更新 ${esc(String(st.ads.asOf).slice(11))}`);
+  }
   const webCard = card('globe', '逛官網的人', '近 7 天', wb.asOf ? n(wb.users) : '—', '人', wb.asOf && wb.usersPrev ? delta(wb.users, wb.usersPrev) : '', wb.asOf && !wb.usersPrev ? '11/4 才開始記錄，下週起可以跟上週比' : '跟上週比',
     row('按電話或 LINE', '', want == null ? '—' : n(want) + ' 人', ''));
   const thrCard = card('eye', 'Threads 一般一篇', '近 7 天', med == null ? '—' : n(med), '次觀看', '', `${views.length} 篇的中位數・粉絲 ${n(thr.followers)} 人`,
@@ -1292,7 +1330,7 @@ function renderStats() {
     ['shop', shopCard, '實際來店', '近 7 天', sh && sh.cur ? n(sh.cur.orders) : '—', '筆結帳', sh && sh.cur && sh.pre ? delta(sh.cur.orders, sh.pre.orders) : ''],
     ['q', qCard, '報價網站', '近 7 天', Q7 ? n(Q7.view) : '—', '次打開', ''],
     ['visit', visitCard, '地圖查路線', mon, n(curM.dirs), '次', curM.m && preM.m ? delta(curM.dirs, preM.dirs) : ''],
-    ['ad', adCard, '廣告花費', '近 30 天', st.ads ? 'NT$' + n(st.ads.twd) : '—', '', ''],
+    ['ad', adCard, adTile[0], adTile[1], adTile[2], adTile[3], ''],
   ];
   const tileHtml = `<div class="st-tiles">${tiles.map(([k, c, l, per, v, u, d]) => `<button type="button" class="st-tile${stOpen.tile === k ? ' on' : ''}" data-tile="${k}"${c ? '' : ' disabled'}><span class="l">${l}<small>${per}</small></span><span class="v"><b>${v}</b>${d}</span><span class="u">${[u, c ? '點看明細' : ''].filter(Boolean).join('・')}</span></button>`).join('')}</div>`
     + tiles.filter((x) => x[1]).map(([k, c]) => `<div class="st-panel" data-panel="${k}"${stOpen.tile === k ? '' : ' hidden'}>${c}</div>`).join('');
