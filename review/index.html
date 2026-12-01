@@ -79,8 +79,14 @@ b, strong { font-weight: 700; }
 #bell { position: relative; }
 #bell .dot { position: absolute; top: 6px; right: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--red); border: 2px solid var(--card); display: none; }
 #bell.unread .dot { display: block; }
-.nsheet { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.35); display: flex; justify-content: flex-end; flex-direction: column; }
-.nsheet .np { background: var(--bg); border-radius: 18px 18px 0 0; max-height: 82vh; display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -6px 24px rgba(0,0,0,.18); }
+.nsheet { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.35); display: flex; justify-content: flex-start; flex-direction: column; animation: nfade .2s ease-out; }
+/* 12/1 改成像 iPhone 通知中心：從上面滑下來 */
+.nsheet .np { background: var(--bg); border-radius: 0 0 18px 18px; max-height: 82vh; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); box-shadow: 0 6px 24px rgba(0,0,0,.18); animation: ndrop .28s cubic-bezier(.2,.8,.2,1); }
+.nsheet .np::after { content: ''; display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 8px; flex: none; }
+.nsheet.out { animation: nfade .2s ease-in reverse forwards; }
+.nsheet.out .np { animation: ndrop .2s ease-in reverse forwards; }
+@keyframes ndrop { from { transform: translateY(-100%); } to { transform: none; } }
+@keyframes nfade { from { opacity: 0; } to { opacity: 1; } }
 .nsheet .nh { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
 .nsheet .nh h2 { font-size: 17px; margin: 0; }
 .nsheet .nh button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--sub); font-size: 16px; }
@@ -92,7 +98,7 @@ b, strong { font-weight: 700; }
 .nsheet .ni .nb { font-size: 15px; line-height: 1.5; margin-top: 4px; white-space: pre-wrap; word-break: break-word; }
 .nsheet .ni a { display: inline-block; margin-top: 6px; font-size: 14px; color: var(--gold); font-weight: 700; text-decoration: none; }
 .nsheet .nempty { color: var(--sub); text-align: center; padding: 28px 10px; font-size: 15px; line-height: 1.6; }
-.nsheet .nf { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px 14px; border-top: 1px solid var(--line); font-size: 14px; color: var(--sub); }
+.nsheet .nf { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px 8px; border-top: 1px solid var(--line); font-size: 14px; color: var(--sub); }
 .nsheet .nf button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 99px; padding: 7px 14px; font-size: 14px; font-weight: 700; }
 #reload .i-ok { display: none; }
 #reload[data-s="load"] .i-re { animation: spin .9s linear infinite; }
@@ -1773,11 +1779,11 @@ async function openNotes() {
   localStorage.setItem('nseen', String(Date.now())); bell.classList.remove('unread');
   const box = document.createElement('div');
   box.className = 'nsheet';
-  const items = ns.map((n) => `<div class="ni${n.t > seen ? ' new' : ''}"><div class="nt"><b>${esc(n.title)}</b><span>${nTime(n.t)}</span></div><div class="nb">${esc(n.body)}</div>${n.url && n.url.indexOf(location.origin + '/') === 0 && n.url.split('#')[0] !== location.href.split('#')[0] ? `<a href="${esc(n.url)}">打開 ›</a>` : ''}</div>`).join('');
+  const items = ns.map((n) => `<div class="ni${n.t > seen ? ' new' : ''}"><div class="nt"><b>${n.title && n.title !== 'CHIU189 秘書' ? esc(n.title) : ''}</b><span>${nTime(n.t)}</span></div><div class="nb">${esc(n.body)}</div>${n.url && n.url.indexOf(location.origin + '/') === 0 && n.url.split('#')[0] !== location.href.split('#')[0] ? `<a href="${esc(n.url)}">打開 ›</a>` : ''}</div>`).join('');
   box.innerHTML = `<div class="np" role="dialog" aria-label="最近通知"><div class="nh"><h2>最近通知</h2><button type="button" aria-label="關閉">✕</button></div>
     <div class="nl">${items || '<div class="nempty">還沒有通知紀錄。<br>從今天起收到的手機通知都會存在這裡（最近 50 則）。</div>'}</div>
     <div class="nf"><span>手機通知：${on ? '開著' : '關著'}</span><button type="button" class="ntg">${on ? '關掉通知' : '打開通知'}</button></div></div>`;
-  const close = () => box.remove();
+  const close = () => { if (box.classList.contains('out')) return; box.classList.add('out'); setTimeout(() => box.remove(), 200); };
   box.querySelector('.nh button').addEventListener('click', close);
   box.addEventListener('click', (e) => { if (e.target === box) close(); });
   box.querySelector('.ntg').addEventListener('click', () => { close(); pushToggle(); });
