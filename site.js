@@ -172,8 +172,33 @@ document.addEventListener("click", function(e){
   };
   const now = Date.now(), start = new Date(PROMO.START).getTime(), end = new Date(PROMO.END).getTime();
   if (!(now >= start && now <= end)) return;   // 日期打錯（NaN）也不顯示
-  try { if (sessionStorage.getItem("promo_x_" + PROMO.ID)) return; } catch (e) {}
   const en = /^en/i.test(document.documentElement.lang);
+  // 2026-12-01：活動條「看活動詳情」和 Google 商家優惠貼文都連到 battery.html → 那頁標題上面放活動說明（跟活動條同時間消失；客人關掉活動條也照樣顯示）
+  const DETAIL = {
+    H: "🔥 12 月限定 換電池 <b>NT$ 999</b>",
+    H_EN: "🔥 December battery deal <b>NT$ 999</b>",
+    LI: ["iPhone 11～15 全系列（含 mini、Plus、Pro、Pro Max）副廠電池，原價 NT$ 1,100～1,500", "活動期間 12/1～12/31", "現場更換約 30～90 分鐘，保固 3 個月", "副廠電池不顯示健康度", "電池數量有限，先傳 LINE 告訴我們型號，幫你先留電池"],
+    LI_EN: ["Aftermarket battery for every iPhone 11–15 model (incl. mini, Plus, Pro, Pro Max) — normally NT$ 1,100–1,500", "Dec 1 – Dec 31", "Replaced in shop in about 30–90 min, 3-month warranty", "Aftermarket batteries don’t show battery health", "Limited stock — send us your model on LINE and we’ll hold one for you"],
+    MSG: "我想換 12 月 999 電池\n型號：", MSG_EN: "I'd like the December NT$999 battery\nModel:",
+  };
+  const host = /(^|\/)battery\.html$/.test(location.pathname) && document.querySelector(".wrap > header");
+  if (host) {
+    const s2 = document.createElement("style");
+    s2.textContent = `.promo-card{border:2px solid #ff7a00 !important;background:linear-gradient(160deg,rgba(255,138,0,.10),transparent 60%),var(--card) !important}
+    .promo-card{margin:0 0 18px !important}.promo-card h2{font-size:clamp(17px,5vw,21px)}.promo-card h2 b{color:#e0281e;white-space:nowrap}.promo-card ul{padding-left:20px}`;
+    document.head.appendChild(s2);
+    const c = document.createElement("section");
+    c.className = "card cta promo-card"; c.id = "promo";
+    c.innerHTML = `<h2>${en ? DETAIL.H_EN : DETAIL.H}</h2><ul>${(en ? DETAIL.LI_EN : DETAIL.LI).map(x => "<li>" + x + "</li>").join("")}</ul>`
+      + `<div class="btns"><a class="ln" href="#" data-line>${en ? "💬 Hold a battery on LINE" : "💬 LINE 留電池"}</a><a class="pri" href="quote.html">${en ? "See prices →" : "查機型價目 →"}</a></div>`;
+    host.before(c);
+    // 頁面自己的 LINE 按鈕程式在 site.js 後面才跑、會蓋掉 onclick → 等它跑完再綁活動版訊息
+    const ln = c.querySelector("[data-line]");
+    const bind = function(){ ln.onclick = function(e){ e.preventDefault();
+      location.href = (window.lineUrl || String)("https://line.me/R/oaMessage/" + encodeURIComponent("@891llnje") + "/?" + encodeURIComponent(en ? DETAIL.MSG_EN : DETAIL.MSG)); }; };
+    if (document.readyState === "loading") window.addEventListener("DOMContentLoaded", bind); else setTimeout(bind, 0);
+  }
+  try { if (sessionStorage.getItem("promo_x_" + PROMO.ID)) return; } catch (e) {}
   const st = document.createElement("style");
   st.textContent = `
   .pb{position:relative;line-height:1.35;color:#fff;background:linear-gradient(100deg,#0a1f3d 0%,#12345f 60%,#1a4a85 100%);font-family:system-ui,-apple-system,"PingFang TC",sans-serif;overflow:hidden}
