@@ -134,6 +134,26 @@
     <h2>我們會先檢查這幾件事</h2>
     <ol class="steps"><li><b>充電孔裡有沒有卡棉絮、灰塵</b>口袋裡的棉絮常常塞住充電孔，清潔後就好的情況不少。</li><li><b>換一條線、換一個充電器試</b>先排除是線材的問題。</li><li><b>量充電電流</b>判斷是充電孔（尾插）壞掉，還是主機板上的充電電路出問題。</li></ol>
   </section>
+  <section class="card fig">
+    <h2>充不了電，是哪裡壞？</h2>
+    <p class="muted">點下面的故障，看電流錶和打亮的零件怎麼變</p>
+    <iframe id="figCharging" scrolling="no" title="充電問題檢測解說圖" loading="lazy" data-src="fig/charging-port" style="display:block;width:100%;height:520px;border:0;border-radius:10px;margin-top:8px;background:transparent"></iframe>
+  </section>
+  <script>
+  (function(){var f=document.getElementById('figCharging');if(!f)return;
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  var url=f.dataset.src+(dark?'-dark':'-light')+'.html?v=1';
+  function fit(){try{var d=f.contentDocument;if(!d||!d.body)return;var w=d.getElementById('embedW');if(!w){w=d.createElement('style');w.id='embedW';d.head.appendChild(w);}
+  var cw=f.clientWidth;w.textContent='html,body{overflow:hidden!important;width:'+cw+'px!important;max-width:'+cw+'px!important}'+(cw<700?'.iso-page{width:'+cw+'px!important;max-width:'+cw+'px!important}':'');
+  var h=Math.ceil(d.body.getBoundingClientRect().height);if(h>0&&Math.abs(h-f.clientHeight)>1)f.style.height=h+'px';}catch(e){}}
+  function embed(){try{var d=f.contentDocument;if(!d||d.getElementById('embedCss'))return;var st=d.createElement('style');st.id='embedCss';
+  var bg=getComputedStyle(f.parentNode).backgroundColor;st.textContent='html{color-scheme:'+(dark?'dark':'light')+'!important}html,body{background:'+bg+'!important}.iso,.iso[data-theme]{--anatomy-card:'+bg+'!important;--anatomy-paper:'+bg+'!important}.iso-plate{background:'+bg+'!important}.iso-page{margin:0 auto!important}.iso-plate{box-shadow:none!important}@media (max-width:699px){.iso-page{width:100%!important}.iso-plate{padding-left:16px!important;padding-right:16px!important}.iso-keys{padding:0 16px}}.iso-caption{display:none!important}[data-corner="fig"]{display:none!important}';
+  d.head.appendChild(st);}catch(e){}}
+  f.addEventListener('load',function(){embed();fit();setTimeout(fit,400);setTimeout(fit,1500);try{if(window.ResizeObserver)new ResizeObserver(fit).observe(f.contentDocument.body);}catch(e){}});
+  window.addEventListener('resize',fit);
+  if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){io.disconnect();f.src=url;}},{rootMargin:'600px'});io.observe(f);}else f.src=url;
+  })();
+  </script>
   <section class="card">
     <h2>常見的維修方式</h2>
     <p><b>更換尾插排線</b>：iPhone 的充電孔和麥克風、訊號線做在同一條排線上，壞了就整條換。</p><p><b>更換尾插小板</b>：很多 Android 手機的充電孔做在一塊小電路板上，換小板就好。</p><p><b>主機板充電電路維修</b>：換了充電孔還是不能充，可能是主機板上的充電晶片，可以做 <a href="board.html?v=24">晶片級維修</a>。</p>

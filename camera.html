@@ -126,6 +126,26 @@
     <h2>常見的維修方式</h2>
     <p><b>單換鏡頭玻璃</b>：只有外層玻璃破、鏡頭本身正常時，換玻璃就好，最省錢。</p><p><b>更換後鏡頭／前鏡頭</b>：黑畫面、對焦抖動、裡面有黑點，通常要換鏡頭模組。</p><p><b>檢查主機板</b>：換了鏡頭還是黑畫面，可能是主機板上的線路問題，可以做 <a href="board.html?v=24">晶片級維修</a>。</p><p class="muted">iPhone 更換鏡頭後，設定裡可能出現「未知部件」提示，我們會事先告訴您。</p>
   </section>
+  <section class="card fig">
+    <h2>相機壞了，是哪一層？</h2>
+    <p class="muted">點下面的故障，看是哪一層壞、拍出來長怎樣</p>
+    <iframe id="figCamera" scrolling="no" title="相機鏡頭拆層解說圖" loading="lazy" data-src="fig/camera-lens" style="display:block;width:100%;height:520px;border:0;border-radius:10px;margin-top:8px;background:transparent"></iframe>
+  </section>
+  <script>
+  (function(){var f=document.getElementById('figCamera');if(!f)return;
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  var url=f.dataset.src+(dark?'-dark':'-light')+'.html?v=1';
+  function fit(){try{var d=f.contentDocument;if(!d||!d.body)return;var w=d.getElementById('embedW');if(!w){w=d.createElement('style');w.id='embedW';d.head.appendChild(w);}
+  var cw=f.clientWidth;w.textContent='html,body{overflow:hidden!important;width:'+cw+'px!important;max-width:'+cw+'px!important}'+(cw<700?'.iso-page{width:'+cw+'px!important;max-width:'+cw+'px!important}':'');
+  var h=Math.ceil(d.body.getBoundingClientRect().height);if(h>0&&Math.abs(h-f.clientHeight)>1)f.style.height=h+'px';}catch(e){}}
+  function embed(){try{var d=f.contentDocument;if(!d||d.getElementById('embedCss'))return;var st=d.createElement('style');st.id='embedCss';
+  var bg=getComputedStyle(f.parentNode).backgroundColor;st.textContent='html{color-scheme:'+(dark?'dark':'light')+'!important}html,body{background:'+bg+'!important}.iso,.iso[data-theme]{--anatomy-card:'+bg+'!important;--anatomy-paper:'+bg+'!important}.iso-plate{background:'+bg+'!important}.iso-page{margin:0 auto!important}.iso-plate{box-shadow:none!important}@media (max-width:699px){.iso-page{width:100%!important}.iso-plate{padding-left:16px!important;padding-right:16px!important}.iso-keys{padding:0 16px}}.iso-caption{display:none!important}[data-corner="fig"]{display:none!important}';
+  d.head.appendChild(st);}catch(e){}}
+  f.addEventListener('load',function(){embed();fit();setTimeout(fit,400);setTimeout(fit,1500);try{if(window.ResizeObserver)new ResizeObserver(fit).observe(f.contentDocument.body);}catch(e){}});
+  window.addEventListener('resize',fit);
+  if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){io.disconnect();f.src=url;}},{rootMargin:'600px'});io.observe(f);}else f.src=url;
+  })();
+  </script>
   <section class="card">
     <h2>鏡頭玻璃破了，建議早點換</h2>
     <p>玻璃破了以後，灰塵和水氣容易跑進去，時間久了會弄髒、弄壞裡面的鏡頭，到時候就不只換玻璃這麼簡單。</p>
