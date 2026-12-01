@@ -513,6 +513,7 @@ details.st-row > summary::-webkit-details-marker { display: none; }
 .st-v { flex: none; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 4px; }
 .st-v::after { content: '›'; color: var(--mute); font-weight: 400; margin-left: 2px; transition: transform .2s; }
 details.st-row[open] .st-v::after { transform: rotate(90deg); }
+details.st-row.nob > summary { cursor: default; } details.st-row.nob .st-v::after { display: none; }
 .st-body { padding: 0 4px 4px; border-top: 1px solid var(--line); }
 /* 12/1 細項分組清單（用戶選 A）：同一組放同一張卡，行與行之間一條線；右邊數字下面一行放跟上週比 */
 .st-grp { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
@@ -1360,19 +1361,23 @@ function renderStats() {
       + (lx.devices7 != null ? row('不同的裝置', '近 7 天總共', `${n(lx.devices7)} 台`, '') : ''),
       `精品批發的數字，跟維修無關・算裝置不算人，你自己看也算${hasEst ? `・${esc(est.slice(5).replace('-', '/'))} 以前是估的` : ''}・更新 ${esc(String(lx.asOf || '').slice(5).replace('-', '/'))}`);
   }
-  // 2026-12-01 Claude 用量：用戶說「交代幾句」沒用 → 選 B：5 小時／本週各一行「剩幾 %」，跟電腦版設定裡同一份數字（claude_usage.py limits，讀 Claude Code 狀態列）
+  // 2026-12-01 Claude 用量：用戶說「交代幾句」沒用 → 5 小時／本週剩幾 %，跟電腦版設定裡同一份數字（claude_usage.py limits，讀 Claude Code 狀態列）。
+  // 用戶又說兩行併成一排、註解不用 → 一行、點了不展開：右邊大字 5 小時、小字本週；左邊小字兩個重置時間
   const lim = (st.claude || {}).limits || null;
-  const limRow = (k, name) => {
+  const limOne = (k) => {
     const x = lim && lim[k];
     if (!x) return null;
-    const now = Date.now() / 1000, past = x.reset && x.reset <= now;
+    const past = x.reset && x.reset <= Date.now() / 1000;
     const left = past ? 100 : Math.max(0, 100 - x.used);
     const r = new Date(x.reset * 1000), hm = `${r.getHours()}:${String(r.getMinutes()).padStart(2, '0')}`;
-    const when = past ? '已重置' : dayKey(r) === dayKey(new Date()) ? `今天 ${hm} 重置` : `${r.getMonth() + 1}/${r.getDate()}(${'日一二三四五六'[r.getDay()]}) ${hm} 重置`;
-    const u = new Date(lim.at * 1000);
-    const card = `<div class="sc"><div class="sc-foot">跟電腦版 Claude「設定 → 用量」同一份數字・用了 ${past ? 0 : n(x.used)}%・資料是電腦上 Claude Code 最後一次回話時記的（${u.getMonth() + 1}/${u.getDate()} ${u.getHours()}:${String(u.getMinutes()).padStart(2, '0')}），只用手機或網頁版時不會跟著變</div></div>`;
-    return ['other', 'ai-' + k, card, 'bulb', name, when, `<span${left < 20 ? ' style="color:var(--red)"' : ''}>剩 ${left}%</span>`, ''];
+    const when = past ? '已重置' : dayKey(r) === dayKey(new Date()) ? `今天 ${hm}` : `${r.getMonth() + 1}/${r.getDate()}(${'日一二三四五六'[r.getDay()]}) ${hm}`;
+    return { left, when, red: left < 20 };
   };
+  const l5 = limOne('five'), lw = limOne('week');
+  const limRow = l5 || lw ? ['other', 'ai', '', 'bulb', 'Claude 剩多少',
+    `重置 ${[l5 && '5 小時 ' + l5.when, lw && '本週 ' + lw.when].filter(Boolean).join('・')}`,
+    l5 ? `<span${l5.red ? ' style="color:var(--red)"' : ''}>5 小時 ${l5.left}%</span>` : '',
+    lw ? `<span${lw.red ? ' style="color:var(--red)"' : ''}>本週 ${lw.left}%</span>` : ''] : null;
   // 2026-11-18 用戶選成效 A：最上面 4 格（點了展開明細），其他每項一行、點了才展開
   const lxAvg = (() => { const lx2 = st.luxury; if (!lx2 || !lx2.days) return null; const f = String(lx2.first || ''); const ks = [0, 1, 2, 3, 4, 5, 6].map((i) => dayKey(new Date(Date.now() - i * 864e5))).filter((k) => !f || k >= f); return ks.length ? Math.round(ks.reduce((a2, k) => a2 + (lx2.days[k] || 0), 0) / ks.length * 10) / 10 : null; })();
   const Q7 = ((st.site || {}).q || {})['7'];
@@ -1394,11 +1399,10 @@ function renderStats() {
     ['repair', 'thr', thrCard, 'eye', 'Threads 一般一篇', `近 7 天・${views.length} 篇的中間值`, med == null ? '—' : `${n(med)} 次`, ''],
     ['repair', 'fan', fanCard, 'users', '粉絲（3 個平台）', so && so.fb != null ? '現在・IG＋FB＋Threads（點開看各平台）' : '', fanTot != null ? `${n(fanTot)} 人` : '—', fanD],
     ['lux', 'lux', luxCard, 'bag', '報價頁進來看', lxAvg != null ? `今天・平均一天 ${lxAvg} 台` : '今天', st.luxury && st.luxury.days ? `${n(st.luxury.days[dayKey(new Date())] || 0)} 台` : '—', ''],
-    limRow('five', 'Claude 5 小時'),
-    limRow('week', 'Claude 本週'),
-  ].filter((x) => x && x[2]);
+    limRow,
+  ].filter((x) => x && (x[2] || x[6]));
   const GROUPS = [['repair', '維修：客人怎麼找到我'], ['lux', '精品批發'], ['other', '其他']];
-  const rowHtml = GROUPS.map(([gk, gt]) => { const rs = rowsL.filter((r) => r[0] === gk); return rs.length ? `<div class="sec">${gt}</div><div class="st-grp">` + rs.map(([, k, c, i2, t2, sub2, v, d]) => `<details class="st-row" data-k="${k}"${stOpen.rows[k] ? ' open' : ''}><summary><span class="st-ic">${ic(i2)}</span><span class="st-k">${t2}${sub2 ? `<small>${sub2}</small>` : ''}</span><span class="st-v"><span class="st-n">${v}${d ? `<small>${d}</small>` : ''}</span></span></summary><div class="st-body">${c}</div></details>`).join('') + '</div>' : ''; }).join('');
+  const rowHtml = GROUPS.map(([gk, gt]) => { const rs = rowsL.filter((r) => r[0] === gk); return rs.length ? `<div class="sec">${gt}</div><div class="st-grp">` + rs.map(([, k, c, i2, t2, sub2, v, d]) => (c ? `<details class="st-row" data-k="${k}"${stOpen.rows[k] ? ' open' : ''}><summary>` : `<details class="st-row nob" data-k="${k}"><summary onclick="event.preventDefault()">`) + `<span class="st-ic">${ic(i2)}</span><span class="st-k">${t2}${sub2 ? `<small>${sub2}</small>` : ''}</span><span class="st-v"><span class="st-n">${v}${d ? `<small>${d}</small>` : ''}</span></span></summary><div class="st-body">${c}</div></details>`).join('') + '</div>' : ''; }).join('');
   // 2026-11-21 用戶選「整塊拿掉」：這週建議沒叫人做事（評論跟待辦重複、其他只是數字），不顯示
   const simple = tileHtml + rowHtml;
   const more = `<details class="card fold" data-k="__more"${open.__more ? ' open' : ''}><summary><h2>看詳細數據</h2></summary><div class="note2">比較複雜，平常不用看；要問什麼直接到「問我」問就好。</div>${all}</details>`;   // 12/1：拿掉 sum（4 個數字上面都有）
