@@ -514,6 +514,13 @@ details.st-row > summary::-webkit-details-marker { display: none; }
 .st-v::after { content: '›'; color: var(--mute); font-weight: 400; margin-left: 2px; transition: transform .2s; }
 details.st-row[open] .st-v::after { transform: rotate(90deg); }
 .st-body { padding: 0 4px 4px; border-top: 1px solid var(--line); }
+/* 12/1 細項分組清單（用戶選 A）：同一組放同一張卡，行與行之間一條線；右邊數字下面一行放跟上週比 */
+.st-grp { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.st-grp details.st-row { background: none; border: 0; border-radius: 0; margin: 0; }
+.st-grp details.st-row + details.st-row { border-top: 1px solid var(--line); }
+.st-n { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
+.st-n small { font-size: 12px; font-weight: 700; }
+.st-n small .dl { font-size: 11.5px; padding: 1px 7px; margin-top: 3px; }
 .lxfix{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line,#e6dfd3)}
 .lxfix img{width:72px;height:72px;object-fit:cover;border-radius:8px;flex:none}
 .lxb{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
@@ -1375,14 +1382,20 @@ function renderStats() {
   ];
   const tileHtml = `<div class="st-tiles">${tiles.map(([k, c, l, per, v, u, d]) => `<button type="button" class="st-tile${stOpen.tile === k ? ' on' : ''}" data-tile="${k}"${c ? '' : ' disabled'}><span class="l">${l}<small>${per}</small></span><span class="v"><b>${v}</b>${d}</span><span class="u">${[u, c ? '點看明細' : ''].filter(Boolean).join('・')}</span></button>`).join('')}</div>`
     + tiles.filter((x) => x[1]).map(([k, c]) => `<div class="st-panel" data-panel="${k}"${stOpen.tile === k ? '' : ' hidden'}>${c}</div>`).join('');
+  // 12/1 用戶說細項「看了好吃力」→ 選 A 分組清單：維修／精品批發／其他三組，每行同一格式＝左名稱＋小字（一律先寫期間）、右數字＋單位＋跟上週比
+  const fanOld = (() => { if (!so || so.fb == null) return null; const wk = dayKey(new Date(Date.now() - 7 * 864e5)); const o = (so.hist || []).filter((x) => x[0] <= wk).slice(-1)[0]; return o && o[1] != null && o[2] != null ? o : null; })();
+  const fanTot = so && so.fb != null ? (so.fb || 0) + (so.ig || 0) + (thr.followers || 0) : null;
+  const thrOld = (thr.followerHist || []).length > 1 ? thr.followerHist[Math.max(0, thr.followerHist.length - 8)][1] : thr.followers;
+  const fanD = fanOld && fanTot != null ? delta(fanTot, (fanOld[1] || 0) + (fanOld[2] || 0) + (thrOld || 0)) : '';
   const rowsL = [
-    ['web', webCard, 'globe', '逛官網的人', `按電話／LINE ${want == null ? '—' : n(want)} 次・近 7 天`, wb.asOf ? `${n(wb.users)} 人` : '—', wb.asOf && wb.usersPrev ? delta(wb.users, wb.usersPrev) : ''],
-    ['fan', fanCard, 'users', '粉絲', so && so.fb != null ? `IG ${n(so.ig)}・FB ${n(so.fb)}・Threads ${n(thr.followers)}` : '', so && so.fb != null ? n((so.fb || 0) + (so.ig || 0) + (thr.followers || 0)) : '—', ''],
-    ['thr', thrCard, 'eye', 'Threads 一般一篇', topP ? `最紅：${esc(clean(topP.t).slice(0, 14))} ${n(topP.views)}` : '近 7 天', med == null ? '—' : `${n(med)} 次`, ''],
-    ['lux', luxCard, 'bag', '精品報價頁', lxAvg != null ? `今天・平均一天 ${lxAvg} 台` : '', st.luxury && st.luxury.days ? `${n(st.luxury.days[dayKey(new Date())] || 0)} 台` : '—', ''],
-    ['ai', aiCard, 'bulb', 'Claude 用量', cu ? `上週 ${n(cu.pre)} 句・近 7 天` : '', cu ? `${n(cu.cur)} 句` : '', ''],
-  ].filter((x) => x[1]);
-  const rowHtml = rowsL.length ? `<div class="sec">細項（點開看）</div>` + rowsL.map(([k, c, i2, t2, sub2, v, d]) => `<details class="st-row" data-k="${k}"${stOpen.rows[k] ? ' open' : ''}><summary><span class="st-ic">${ic(i2)}</span><span class="st-k">${t2}${sub2 ? `<small>${sub2}</small>` : ''}</span><span class="st-v">${v}${d}</span></summary><div class="st-body">${c}</div></details>`).join('') : '';
+    ['repair', 'web', webCard, 'globe', '逛官網的人', `近 7 天${wb.asOf && wb.usersPrev ? `・上週 ${n(wb.usersPrev)}` : ''}・按電話／LINE ${want == null ? '—' : n(want)} 次`, wb.asOf ? `${n(wb.users)} 人` : '—', wb.asOf && wb.usersPrev ? delta(wb.users, wb.usersPrev) : ''],
+    ['repair', 'thr', thrCard, 'eye', 'Threads 一般一篇', `近 7 天・${views.length} 篇的中間值`, med == null ? '—' : `${n(med)} 次`, ''],
+    ['repair', 'fan', fanCard, 'users', '粉絲（3 個平台）', so && so.fb != null ? '現在・IG＋FB＋Threads（點開看各平台）' : '', fanTot != null ? `${n(fanTot)} 人` : '—', fanD],
+    ['lux', 'lux', luxCard, 'bag', '報價頁進來看', lxAvg != null ? `今天・平均一天 ${lxAvg} 台` : '今天', st.luxury && st.luxury.days ? `${n(st.luxury.days[dayKey(new Date())] || 0)} 台` : '—', ''],
+    ['other', 'ai', aiCard, 'bulb', 'Claude 用量', cu ? `近 7 天・上週 ${n(cu.pre)} 句` : '', cu ? `${n(cu.cur)} 句` : '', cu && cu.pre ? delta(cu.cur, cu.pre) : ''],
+  ].filter((x) => x[2]);
+  const GROUPS = [['repair', '維修：客人怎麼找到我'], ['lux', '精品批發'], ['other', '其他']];
+  const rowHtml = GROUPS.map(([gk, gt]) => { const rs = rowsL.filter((r) => r[0] === gk); return rs.length ? `<div class="sec">${gt}</div><div class="st-grp">` + rs.map(([, k, c, i2, t2, sub2, v, d]) => `<details class="st-row" data-k="${k}"${stOpen.rows[k] ? ' open' : ''}><summary><span class="st-ic">${ic(i2)}</span><span class="st-k">${t2}${sub2 ? `<small>${sub2}</small>` : ''}</span><span class="st-v"><span class="st-n">${v}${d ? `<small>${d}</small>` : ''}</span></span></summary><div class="st-body">${c}</div></details>`).join('') + '</div>' : ''; }).join('');
   // 2026-11-21 用戶選「整塊拿掉」：這週建議沒叫人做事（評論跟待辦重複、其他只是數字），不顯示
   const simple = tileHtml + rowHtml;
   const more = `<details class="card fold" data-k="__more"${open.__more ? ' open' : ''}><summary><h2>看詳細數據</h2></summary><div class="note2">比較複雜，平常不用看；要問什麼直接到「問我」問就好。</div>${all}</details>`;   // 12/1：拿掉 sum（4 個數字上面都有）
