@@ -85,3 +85,12 @@ body.svc .bar a{flex:1;display:flex;align-items:center;justify-content:center;ga
   background:var(--card);color:var(--ink);border:1px solid var(--line)}
 body.svc .bar a.line{background:#06C755;border-color:#06C755;color:#fff;flex:1.4}
 @media (min-width:900px){body.svc .bar{max-width:820px;margin:0 auto;border-radius:18px 18px 0 0;border:1px solid var(--line)}}
+/* 2026-12-01 維修項目頁「其他維修項目」B 款：2 欄、圖示圓底在左（跟首頁卡片同款），電腦 3 欄 */
+.svcnav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.svcnav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-size:15px;font-weight:600;line-height:1.35}
+.svcnav a.on{border-color:var(--accent);background:var(--accent-soft)}
+.svcnav .ico{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--accent-soft);font-size:17px;flex:none}
+.svcnav a.on .ico{background:var(--card)}
+@media (min-width:700px){ .svcnav{grid-template-columns:repeat(3,1fr)} }
+/* 2026-12-01 解說圖卡片：手機版圖貼齊卡片左右邊（卡片內距 20px） */
+@media (max-width:699px){ .card.fig iframe{margin-left:-20px!important;width:calc(100% + 40px)!important;border-radius:0!important} }

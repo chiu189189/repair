@@ -51,8 +51,6 @@ window.lineUrl = function(u){
     const col = (title, items) => '<nav><b>' + title + '</b>' +
       items.map(([href, name]) => '<a href="' + href + v + '">' + name + '</a>').join('') + '</nav>';
     const links = '<div class="sf-cols">' +
-      col('Repairs', [["screen.html","Screen"],["battery.html","Battery"],["charging.html","Charging port"],
-                      ["camera.html","Camera"],["water.html","Water damage"],["board.html","Logic board"]]) +
       col('Shop info', [["about.html","About us"],["faq.html","FAQ"],["../terms.html","Terms (中文)"],["../privacy.html","Privacy (中文)"]]) +
     '</div>';
     const tail = '<p class="sf-biz">© ' + new Date().getFullYear() + ' ' + SITE.BIZ_NAME + '</p>' +
@@ -69,12 +67,10 @@ window.lineUrl = function(u){
     return;
   }
   const tel = SITE.PHONE.replace(/[^\d+]/g, "");
-  // 頁尾連結：「維修項目」「本店資訊」各一區，每排三個
+  // 頁尾連結：只留「本店資訊」（2026-12-01 用戶：維修項目跟首頁卡片、維修頁按鈕重複，且看不出可以按）
   const col = (title, items) => '<nav><b>' + title + '</b>' +
     items.map(([href, name]) => '<a href="' + href + v + '">' + name + '</a>').join('') + '</nav>';
   const links = '<div class="sf-cols">' +
-    col('維修項目', [["screen.html","換螢幕"],["battery.html","換電池"],["charging.html","充電孔"],
-                    ["camera.html","相機鏡頭"],["water.html","泡水處理"],["board.html","主機板維修"]]) +
     col('本店資訊', [["about.html","關於本店"],["faq.html","常見問題"],["terms.html","服務條款"],["privacy.html","隱私權政策"]]) +
   '</div>';
   // 2026-11-18：商號＋統編＋© 合成一行，商標聲明縮小變淡
