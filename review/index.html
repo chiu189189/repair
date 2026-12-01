@@ -1353,15 +1353,16 @@ function renderStats() {
       + (lx.devices7 != null ? row('不同的裝置', '近 7 天總共', `${n(lx.devices7)} 台`, '') : ''),
       `精品批發的數字，跟維修無關・算裝置不算人，你自己看也算${hasEst ? `・${esc(est.slice(5).replace('-', '/'))} 以前是估的` : ''}・更新 ${esc(String(lx.asOf || '').slice(5).replace('-', '/'))}`);
   }
-  // 2026-12-01 用戶選 A：Claude 用量＝一句結論＋近 7 天長條（claude_usage.py，加權估計，只有數字沒有對話內容）
+  // 2026-12-01 Claude 用量（claude_usage.py，只有數字沒有對話內容）。第一版「最多那天當 100」用戶看不懂 → 改選 A：這週／上週各交代幾句＋每天句數
   let aiCard = '';
-  const cu = st.claude;
+  const cu = st.claude && st.claude.unit === '句' ? st.claude : null;   // 舊格式（加權）不顯示，等下次同步
   if (cu && (cu.days || []).length) {
-    const cmx = Math.max(1, ...cu.days.map((x) => x[1]));
+    const cmx = Math.max(1, ...cu.days.map((x) => x[1])), df = cu.cur - cu.pre;
     aiCard = `<div class="sc"><div class="sc-hd"><span class="sc-t"><span class="sc-ic">${ic('bulb')}</span>Claude 用量</span>${chip('近 7 天')}</div>
-      <div class="ad-say">${esc(cu.line || '')}</div>
-      ${cu.days.map(([d, v]) => `<div class="qb"><span class="qk">${esc(+d.slice(5, 7) + '/' + +d.slice(8, 10))}</span><span class="qbar"><i style="width:${Math.round(v / cmx * 100)}%"></i></span><span class="qv">${Math.round(v / cmx * 100)}</span></div>`).join('')}
-      <div class="sc-foot">右邊數字＝跟最多那天比（最多＝100）・估計值・要看哪段對話最花，在電腦跑 /session-report・更新 ${esc(String(cu.asOf || '').slice(5).replace('-', '/'))}</div></div>`;
+      <div class="ad-3"><div><small>這週</small><b>${n(cu.cur)} 句</b></div><div><small>上週</small><b>${cu.pre ? n(cu.pre) + ' 句' : '—'}</b></div><div class="k"><small>${df > 0 ? '多' : df < 0 ? '少' : '差'}</small><b>${cu.pre ? n(Math.abs(df)) + ' 句' : '—'}</b></div></div>
+      <div class="sub-h">每天交代幾句</div>
+      ${cu.days.map(([d, v]) => `<div class="qb"><span class="qk">${esc(+d.slice(5, 7) + '/' + +d.slice(8, 10))}</span><span class="qbar"><i style="width:${Math.round(v / cmx * 100)}%"></i></span><span class="qv">${n(v)}</span></div>`).join('')}
+      <div class="sc-foot">一句＝你（或背景自動程式）交代 Claude 一次・要看哪段對話最花，在電腦跑 /session-report・更新 ${esc(String(cu.asOf || '').slice(5).replace('-', '/'))}</div></div>`;
   }
   // 2026-11-18 用戶選成效 A：最上面 4 格（點了展開明細），其他每項一行、點了才展開
   const lxAvg = (() => { const lx2 = st.luxury; if (!lx2 || !lx2.days) return null; const f = String(lx2.first || ''); const ks = [0, 1, 2, 3, 4, 5, 6].map((i) => dayKey(new Date(Date.now() - i * 864e5))).filter((k) => !f || k >= f); return ks.length ? Math.round(ks.reduce((a2, k) => a2 + (lx2.days[k] || 0), 0) / ks.length * 10) / 10 : null; })();
@@ -1379,7 +1380,7 @@ function renderStats() {
     ['fan', fanCard, 'users', '粉絲', so && so.fb != null ? `IG ${n(so.ig)}・FB ${n(so.fb)}・Threads ${n(thr.followers)}` : '', so && so.fb != null ? n((so.fb || 0) + (so.ig || 0) + (thr.followers || 0)) : '—', ''],
     ['thr', thrCard, 'eye', 'Threads 一般一篇', topP ? `最紅：${esc(clean(topP.t).slice(0, 14))} ${n(topP.views)}` : '近 7 天', med == null ? '—' : `${n(med)} 次`, ''],
     ['lux', luxCard, 'bag', '精品報價頁', lxAvg != null ? `今天・平均一天 ${lxAvg} 台` : '', st.luxury && st.luxury.days ? `${n(st.luxury.days[dayKey(new Date())] || 0)} 台` : '—', ''],
-    ['ai', aiCard, 'bulb', 'Claude 用量', cu ? esc(cu.line || '') : '', '', ''],
+    ['ai', aiCard, 'bulb', 'Claude 用量', cu ? `上週 ${n(cu.pre)} 句・近 7 天` : '', cu ? `${n(cu.cur)} 句` : '', ''],
   ].filter((x) => x[1]);
   const rowHtml = rowsL.length ? `<div class="sec">細項（點開看）</div>` + rowsL.map(([k, c, i2, t2, sub2, v, d]) => `<details class="st-row" data-k="${k}"${stOpen.rows[k] ? ' open' : ''}><summary><span class="st-ic">${ic(i2)}</span><span class="st-k">${t2}${sub2 ? `<small>${sub2}</small>` : ''}</span><span class="st-v">${v}${d}</span></summary><div class="st-body">${c}</div></details>`).join('') : '';
   // 2026-11-21 用戶選「整塊拿掉」：這週建議沒叫人做事（評論跟待辦重複、其他只是數字），不顯示
