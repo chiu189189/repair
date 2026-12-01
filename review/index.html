@@ -75,6 +75,25 @@ b, strong { font-weight: 700; }
 #bell .i-on, #bell.on .i-off { display: none; }
 #bell.on { color: var(--gold); background: var(--t-gold); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
 #bell.on .i-on { display: block; }
+/* 12/1 通知紀錄：按 🔔 打開最近收到的推播 */
+#bell { position: relative; }
+#bell .dot { position: absolute; top: 6px; right: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--red); border: 2px solid var(--card); display: none; }
+#bell.unread .dot { display: block; }
+.nsheet { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.35); display: flex; justify-content: flex-end; flex-direction: column; }
+.nsheet .np { background: var(--bg); border-radius: 18px 18px 0 0; max-height: 82vh; display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -6px 24px rgba(0,0,0,.18); }
+.nsheet .nh { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+.nsheet .nh h2 { font-size: 17px; margin: 0; }
+.nsheet .nh button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--sub); font-size: 16px; }
+.nsheet .nl { overflow-y: auto; padding: 10px 14px; -webkit-overflow-scrolling: touch; }
+.nsheet .ni { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px 12px; margin-bottom: 8px; }
+.nsheet .ni.new { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.nsheet .ni .nt { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--sub); }
+.nsheet .ni .nt b { color: var(--ink); font-size: 14px; }
+.nsheet .ni .nb { font-size: 15px; line-height: 1.5; margin-top: 4px; white-space: pre-wrap; word-break: break-word; }
+.nsheet .ni a { display: inline-block; margin-top: 6px; font-size: 14px; color: var(--gold); font-weight: 700; text-decoration: none; }
+.nsheet .nempty { color: var(--sub); text-align: center; padding: 28px 10px; font-size: 15px; line-height: 1.6; }
+.nsheet .nf { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px 14px; border-top: 1px solid var(--line); font-size: 14px; color: var(--sub); }
+.nsheet .nf button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 99px; padding: 7px 14px; font-size: 14px; font-weight: 700; }
 #reload .i-ok { display: none; }
 #reload[data-s="load"] .i-re { animation: spin .9s linear infinite; }
 #reload[data-s="ok"] { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
@@ -593,7 +612,7 @@ body.nopin .tabs, body.nopin [id^="pane-"], body.nopin #today, body.nopin #upd {
     <div class="bname"><img src="icon.png" alt="" width="36" height="36"><div><h1><span>CHIU189</span> 秘書</h1><div class="bdate" id="hdate"></div></div></div>
     <div class="tools">
       <button id="askBtn" class="askb" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>問我</button>
-      <button id="bell" class="icb" type="button" aria-label="手機通知">
+      <button id="bell" class="icb" type="button" aria-label="最近通知"><span class="dot"></span>
         <svg class="i i-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/></svg>
         <svg class="i i-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
       </button>
@@ -1710,7 +1729,7 @@ if (canPush) {
   swReg = navigator.serviceWorker.register('sw.js').then((r) => { r.update().catch(() => {}); return navigator.serviceWorker.ready; });
   swReg.then((r) => r.pushManager.getSubscription()).then((sub) => { if (sub && Notification.permission === 'granted') { setBell(true); if (getPin()) saveSub(sub).catch(() => {}); } }).catch(() => {});
 }
-bell.addEventListener('click', async () => {
+async function pushToggle() {
   if (/Line\//.test(navigator.userAgent)) return alert('LINE 裡面沒辦法開通知，請按右上角「⋯」→ 用預設瀏覽器開啟，再按 🔔。');
   if (isIOS && !standalone) return alert('iPhone 要先加到主畫面：\n1. 用 Safari 打開這頁\n2. 按下方「分享」⬆︎\n3. 選「加入主畫面」\n4. 從主畫面的 CHIU189 審稿 圖示打開，再按 🔔');
   if (!canPush) return alert('這個瀏覽器不支援通知，請用 iPhone 主畫面圖示或 Chrome 打開。');
@@ -1726,7 +1745,48 @@ bell.addEventListener('click', async () => {
     sub = sub || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64key(VKEY) });
     await saveSub(sub); setBell(true); toast('已開啟！有新稿、排程結果會直接通知你 🔔');
   } catch (e) { toast(e.message === 'pin' ? '密碼不對，請再按一次 🔔' : e.message === 'nopin' ? '要輸入審稿密碼才能開通知' : '沒開成功，請再按一次 🔔'); }
-});
+}
+// 2026-12-01 通知紀錄：sw.js 收到推播時存進 IndexedDB chiu189/notes（最近 50 則），這裡讀出來；看過的時間記在 localStorage nseen
+function readNotes() {
+  return new Promise((ok) => {
+    if (!('indexedDB' in window)) return ok([]);
+    const q = indexedDB.open('chiu189', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('notes', { keyPath: 't' });
+    q.onerror = () => ok([]);
+    q.onsuccess = () => {
+      const db = q.result, r = db.transaction('notes').objectStore('notes').getAll();
+      r.onsuccess = () => { db.close(); ok((r.result || []).sort((a, b) => b.t - a.t)); };
+      r.onerror = () => { db.close(); ok([]); };
+    };
+  });
+}
+const nSeen = () => +localStorage.getItem('nseen') || 0;
+async function markBell() { const ns = await readNotes(); bell.classList.toggle('unread', ns.some((n) => n.t > nSeen())); }
+function nTime(t) {
+  const d = new Date(t), now = new Date(), hm = d.toTimeString().slice(0, 5);
+  if (d.toDateString() === now.toDateString()) return '今天 ' + hm;
+  if (d.toDateString() === new Date(now - 864e5).toDateString()) return '昨天 ' + hm;
+  return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm;
+}
+async function openNotes() {
+  const ns = await readNotes(), seen = nSeen(), on = bell.classList.contains('on');
+  localStorage.setItem('nseen', String(Date.now())); bell.classList.remove('unread');
+  const box = document.createElement('div');
+  box.className = 'nsheet';
+  const items = ns.map((n) => `<div class="ni${n.t > seen ? ' new' : ''}"><div class="nt"><b>${esc(n.title)}</b><span>${nTime(n.t)}</span></div><div class="nb">${esc(n.body)}</div>${n.url && n.url.indexOf(location.origin + '/') === 0 && n.url.split('#')[0] !== location.href.split('#')[0] ? `<a href="${esc(n.url)}">打開 ›</a>` : ''}</div>`).join('');
+  box.innerHTML = `<div class="np" role="dialog" aria-label="最近通知"><div class="nh"><h2>最近通知</h2><button type="button" aria-label="關閉">✕</button></div>
+    <div class="nl">${items || '<div class="nempty">還沒有通知紀錄。<br>從今天起收到的手機通知都會存在這裡（最近 50 則）。</div>'}</div>
+    <div class="nf"><span>手機通知：${on ? '開著' : '關著'}</span><button type="button" class="ntg">${on ? '關掉通知' : '打開通知'}</button></div></div>`;
+  const close = () => box.remove();
+  box.querySelector('.nh button').addEventListener('click', close);
+  box.addEventListener('click', (e) => { if (e.target === box) close(); });
+  box.querySelector('.ntg').addEventListener('click', () => { close(); pushToggle(); });
+  document.body.appendChild(box);
+}
+bell.addEventListener('click', openNotes);
+markBell();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) markBell(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.note) markBell(); });
 </script>
 <script>
 // 11/29 精品校正：點照片放大；有大圖（R2 1080px）用大圖，沒有就放大原本的小圖；同一件的照片可左右滑
