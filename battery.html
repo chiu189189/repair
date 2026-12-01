@@ -138,6 +138,24 @@
     <h2>電池膨脹要特別注意</h2>
     <ol class="steps"><li><b>先停止充電</b>膨脹的電池繼續充電有危險。</li><li><b>不要自己壓回去</b>擠壓電池可能起火。</li><li><b>盡快送來</b>膨脹的電池也會把螢幕頂壞，越早換越省。</li></ol>
   </section>
+  <section class="card fig">
+    <h2>電池為什麼會膨脹？</h2>
+    <p class="muted">拉動、點按圖片可以看電池內部的變化</p>
+    <iframe id="figBattery" title="電池膨脹原理解說圖" loading="lazy" data-src="fig/battery-swelling" style="display:block;width:100%;height:520px;border:0;border-radius:10px;margin-top:8px;background:transparent"></iframe>
+  </section>
+  <script>
+  (function(){var f=document.getElementById('figBattery');if(!f)return;
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  var url=f.dataset.src+(dark?'-dark':'-light')+'.html?v=2';
+  function fit(){try{var d=f.contentDocument;if(d&&d.body){f.style.height=d.documentElement.scrollHeight+'px';}}catch(e){}}
+  function embed(){try{var d=f.contentDocument;if(!d||d.getElementById('embedCss'))return;var st=d.createElement('style');st.id='embedCss';
+  var bg=getComputedStyle(f.parentNode).backgroundColor;st.textContent='html{color-scheme:'+(dark?'dark':'light')+'!important}html,body{background:'+bg+'!important}.iso-page{margin:0 auto!important}.iso-caption{display:none!important}';
+  d.head.appendChild(st);}catch(e){}}
+  f.addEventListener('load',function(){embed();fit();setTimeout(fit,400);setTimeout(fit,1500);});
+  window.addEventListener('resize',function(){f.style.height='520px';fit();});
+  if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){io.disconnect();f.src=url;}},{rootMargin:'600px'});io.observe(f);}else f.src=url;
+  })();
+  </script>
   <section class="card">
     <h2>電池怎麼選</h2>
     <p>部分機型有不同等級的電池可以選，報價時會說清楚差別和價差。有些電池要預約、到貨後通知您。</p><p class="muted">iPhone 換電池後，設定裡可能出現「未知部件」提示，或顯示不了健康度，我們會事先告訴您。</p>
