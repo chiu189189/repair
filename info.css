@@ -95,3 +95,4 @@ body.svc .bar a.line{background:#06C755;border-color:#06C755;color:#fff;flex:1.4
 @media (min-width:700px){ .svcnav{grid-template-columns:repeat(3,1fr)} }
 /* 2026-12-01 解說圖卡片：手機版圖貼齊卡片左右邊（卡片內距 20px） */
 @media (max-width:699px){ .card.fig iframe{margin-left:-20px!important;width:calc(100% + 40px)!important;border-radius:0!important} }
+.card .ph{margin:14px 0 0;max-width:560px}.card .ph img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:var(--line)}.card .ph figcaption{margin-top:6px;font-size:13px;color:var(--muted)}
