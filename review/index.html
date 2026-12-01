@@ -263,9 +263,15 @@ textarea:focus, .datebox input:focus { outline: 2px solid var(--accent); outline
 /* 12/1 用戶選 A：預算一行大字＋進度條＋一行說明；雙11 兩格同一套項目左右對齊 */
 .ad-sec { border-top: 1px solid var(--line); padding: 12px 0; }
 .ad-h { font-size: 13px; font-weight: 700; color: var(--sub); margin: 0 0 8px; }
-.ad-line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.ad-line b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.ad-line .of { font-size: 14px; color: var(--sub); font-weight: 600; }
+.ad-amt { font-size: 22px; font-weight: 800; line-height: 1.3; font-variant-numeric: tabular-nums; color: var(--ink); }
+.ad-amt small { font-size: 14px; color: var(--sub); font-weight: 600; }
+.ad-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; text-align: center; background: color-mix(in srgb, var(--accent) 9%, var(--card)); border-radius: 12px; padding: 12px 4px; margin: 10px 0 4px; }
+.ad-3 > div + div { border-left: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); }
+.ad-3 small { display: block; font-size: 12.5px; color: var(--sub); margin-bottom: 2px; }
+.ad-3 b { display: block; font-size: 21px; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ad-3 .k b { color: var(--gold); }
+
+
 .ad-sm { font-size: 12.5px; color: var(--sub); }
 .ad-bar { height: 8px; border-radius: 99px; background: var(--soft); overflow: hidden; margin: 8px 0 6px; }
 .ad-bar i { display: block; height: 100%; min-width: 5px; background: var(--accent); border-radius: 99px; }
@@ -1256,9 +1262,9 @@ function renderStats() {
     const a = liveAd, cfg = AD_PROMO.find((c) => a.name.includes(c.m)), b = cfg && cfg.base;
     const pr = cfg && ((st.shop || {}).promo || {})[cfg.promo], visits = pr ? pr.orders : 0;
     const isMsg = a.msgs != null, got = isMsg ? a.msgs : a.clicks, per = isMsg ? a.per_msg_twd : a.cpc_twd;
-    const say = `花了 <b>NT$${n(a.twd)}</b>，有 <b>${n(got)} ${isMsg ? '人</b>私訊問' : '次</b>點進來'}${per != null ? `，<br>平均<b>每${isMsg ? '個人' : '次點擊'} NT$${n(per)}</b>` : ''}`;
+    const say = `<div class="ad-3"><div><small>花了</small><b>NT$${n(a.twd)}</b></div><div><small>${isMsg ? '私訊' : '點擊'}</small><b>${n(got)} ${isMsg ? '人' : '次'}</b></div><div class="k"><small>${isMsg ? '每人' : '每次'}</small><b>${per == null ? '—' : 'NT$' + n(per)}</b></div></div>`;   // 12/1 用戶選 1：三格並排
     const pct = a.budget_twd ? Math.min(100, a.twd / a.budget_twd * 100) : 0;
-    const budget = a.budget_twd ? `<div class="ad-sec"><div class="ad-h">已花／整檔預算</div><div class="ad-line"><span><b>NT$${n(a.twd)}</b> <span class="of">/ NT$${n(a.budget_twd)}</span></span><span class="ad-sm">剩 NT$${n(Math.max(0, a.budget_twd - a.twd))}</span></div>
+    const budget = a.budget_twd ? `<div class="ad-sec"><div class="ad-h">已花／整檔預算</div><div class="ad-amt">NT$${n(a.twd)} <small>/ NT$${n(a.budget_twd)}・剩 NT$${n(Math.max(0, a.budget_twd - a.twd))}</small></div>
       <div class="ad-bar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="ad-sm">${[a.daily_twd ? `每天 NT$${n(a.daily_twd)}` : '', a.days ? `共 ${a.days} 天` : '', a.day ? `今天第 ${a.day} 天` : ''].filter(Boolean).join('・')}</div></div>` : '';
     const kv = (k, v) => `<div class="ad-kv"><span>${k}</span><b>${v}</b></div>`;
     const vs = b && isMsg ? `<div class="ad-sec"><div class="ad-h">跟上次${esc(b.name)}比</div><div class="ad-vs">
@@ -1268,7 +1274,7 @@ function renderStats() {
     const oldTw = oldAds.reduce((x, y) => x + (y.twd || 0), 0);
     const old = oldAds.length || lfRow ? `<details class="ad-old"><summary>${oldAds.length ? `其他廣告：${oldAds.map((x) => esc(x.name.replace('（Google 地圖）', ''))).join('、')}（花 NT$${n(oldTw)}）` : 'LINE 好友'}</summary>${oldAds.map(oldRow).join('')}${lfRow}</details>` : '';
     adCard = `<div class="sc"><div class="sc-hd"><span class="sc-t"><span class="sc-ic">${ic('mega')}</span>${esc(a.name)}</span>${chip(`${a.day ? `第 ${a.day} 天・` : ''}${a.review ? 'Meta 審核中' : a.end ? '播到 ' + esc(a.end) : '沒設結束日'}`)}</div>
-      <div class="ad-say">${say}</div>
+      ${say}
       <div class="sc-big"><b>${n(got)}</b><i>${isMsg ? '人私訊' : '次點擊'}</i></div><div class="sc-desc">${n(a.reach)} 人看到 → ${n(a.clicks)} 人點${isMsg ? ` → ${n(a.msgs)} 人傳訊息` : ''}</div>
       ${budget}${vs}${visitRow}${old}<div class="sc-foot">更新 ${esc(String(st.ads.asOf).slice(11))}${vs && cfg ? `・來店＝收銀「${esc(cfg.promo)}」結帳` : '・約 2 小時一次'}</div></div>`;
     adTile = ['正在跑的廣告', a.review ? 'Meta 審核中' : a.day ? `第 ${a.day} 天` : (a.end ? '播到 ' + a.end : ''), n(got) + (isMsg ? ' 人' : ' 次'), isMsg ? '私訊' : '點擊'];
@@ -1341,7 +1347,7 @@ function renderStats() {
     const cmx = Math.max(1, ...cu.days.map((x) => x[1]));
     aiCard = `<div class="sc"><div class="sc-hd"><span class="sc-t"><span class="sc-ic">${ic('bulb')}</span>Claude 用量</span>${chip('近 7 天')}</div>
       <div class="ad-say">${esc(cu.line || '')}</div>
-      ${cu.days.map(([d, v]) => `<div class="qb"><span class="qk">${esc(+d.slice(5, 7) + '/' + +d.slice(8))}</span><span class="qbar"><i style="width:${Math.round(v / cmx * 100)}%"></i></span><span class="qv">${Math.round(v / cmx * 100)}</span></div>`).join('')}
+      ${cu.days.map(([d, v]) => `<div class="qb"><span class="qk">${esc(+d.slice(5, 7) + '/' + +d.slice(8, 10))}</span><span class="qbar"><i style="width:${Math.round(v / cmx * 100)}%"></i></span><span class="qv">${Math.round(v / cmx * 100)}</span></div>`).join('')}
       <div class="sc-foot">右邊數字＝跟最多那天比（最多＝100）・估計值・要看哪段對話最花，在電腦跑 /session-report・更新 ${esc(String(cu.asOf || '').slice(5).replace('-', '/'))}</div></div>`;
   }
   // 2026-11-18 用戶選成效 A：最上面 4 格（點了展開明細），其他每項一行、點了才展開
