@@ -219,6 +219,16 @@ textarea:focus, .datebox input:focus { outline: 2px solid var(--accent); outline
 .remind { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; background: var(--soft); border: 0; border-radius: var(--r-lg); padding: 12px 14px; color: var(--ink); cursor: pointer; }
 .remind .rm-ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; background: var(--card); color: var(--gold); }
 .remind .tx b { display: block; font-size: 15px; }
+.tpick { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 2px 14px; box-shadow: var(--shadow); }
+.tpick button { display: flex; gap: 10px; align-items: center; width: 100%; min-height: 56px; padding: 10px 0; text-align: left; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font-size: 15px; line-height: 1.45; cursor: pointer; }
+.tpick button:first-child { border-top: 0; }
+.tpick .k { flex: none; font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--soft); color: var(--gold); }
+.tpick .tx { flex: 1; min-width: 0; } .tpick .tx small { display: block; color: var(--sub); font-size: 13px; }
+.tpick .go { flex: none; border: 1px solid var(--accent); color: var(--gold); font-weight: 700; font-size: 13px; padding: 6px 11px; border-radius: 999px; }
+.tpick button[aria-pressed="true"] .go { background: var(--accent); color: var(--accent-ink); }
+.tpick button:disabled { cursor: default; color: var(--mute); }
+.tpick button:disabled[aria-pressed="false"] .go { visibility: hidden; }
+.tpick button[aria-pressed="true"]:disabled { color: var(--ink); }
 
 /* 行程 */
 .dayhd { display: flex; align-items: center; gap: 8px; margin: 24px 2px 8px; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -912,7 +922,8 @@ function renderTodo() {
   todoN = out.length + lhLeft;
   const fixes = rv.filter((x) => ((data.decisions || {})[x.id] || {}).decision === 'fix' && !/^(hot|cmt)-/.test(x.id || '')).length;
   const nowait = !sortReview().n;
-  $('#todo').innerHTML = (out.length ? `<div class="sec">要你處理</div><div class="todo">` + out.map(([c, t, go, gl]) => /^https?:/.test(go)
+  const tpHtml = topicsHtml(st.topics, now);
+  $('#todo').innerHTML = tpHtml + (out.length ? `<div class="sec">要你處理</div><div class="todo">` + out.map(([c, t, go, gl]) => /^https?:/.test(go)
       ? `<a href="${esc(go)}" target="_blank" rel="noopener"><span class="ic ${c}"></span><span class="tx">${sub2(t)}</span><span class="go">${gl}${ic('ext')}</span></a>`
       : `<button type="button" class="ti" data-go="${go}"><span class="ic ${c}"></span><span class="tx">${sub2(t)}</span><span class="go">${gl}${ic('chev')}</span></button>`).join('') + '</div>' : '') + ((lh && lh.n) || (lr && lr.n) ? `<details class="lxwrap"${lxOpen() ? ' open' : ''}><summary class="sec">精品要你校正${lhLeft ? `（${lhLeft} 件）` : '（都送出了）'}<span class="lxtog"></span></summary>${holdHtml(lh)}${reviewHtml(lr)}</details>` : '')
     + (remind ? `<div class="sec">提醒</div>${remind}` : '');
@@ -926,6 +937,29 @@ function renderTodo() {
     ? `<b>老闆，還有 <em>${total}</em> 件事要你處理</b><span>${waitN ? `${waitN} 件等你按` : ''}${waitN && (out.length + lhLeft) ? '・' : ''}${out.length + lhLeft ? `${out.length + lhLeft} 件要處理` : ''}${cmtN ? `${waitN || out.length + lhLeft ? '・' : ''}${cmtN} 則留言` : ''}${fixes ? `・${fixes} 篇 Claude 改稿中` : ''}</span>`
     : `<b>老闆，今天沒事了</b><span>${nowait ? '新稿做好會傳 LINE 給你' : ''}</span>`;
 }
+// 12/1：中午 Gemini 挑 4 個候選題目（topic_pick.py），按一下＝指定今晚 8:10 做這題；沒選 AI 自己挑
+function topicPicked(t) { try { const v = localStorage.getItem('chiu189_topic') || ''; return v.startsWith(dayKey(new Date()) + '|') ? v.slice(11) : (t.picked || ''); } catch (e) { return t.picked || ''; } }
+function topicsHtml(t, now) {
+  if (!t || !(t.items || []).length || String(t.asOf || '').slice(0, 10) !== dayKey(now)) return '';
+  if (now.getHours() * 60 + now.getMinutes() >= 20 * 60 + 10) return '';   // 8:10 開始做稿，之後就不能選了
+  const pk = topicPicked(t);
+  return `<div class="sec">今晚做哪篇？<i>${pk ? '已選，8:10 做稿' : '點一個；8:10 前沒選 AI 自己挑'}</i></div><div class="tpick">` + t.items.map((x) => {
+    const on = pk && pk === x.title;
+    return `<button type="button" data-tp="${esc(x.title)}" aria-pressed="${on}"${pk ? ' disabled' : ''}><span class="k">${esc(x.kind || '教學')}</span><span class="tx">${esc(x.title)}<small>${esc(x.why || '')}</small></span><span class="go">${on ? '✓ 已選' : '選這篇'}</span></button>`;
+  }).join('') + '</div>';
+}
+$('#todo').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-tp]'); if (!b || b.disabled) return;
+  const all = $('#todo').querySelectorAll('button[data-tp]');
+  all.forEach((x) => { x.disabled = true; });
+  try {
+    const j = await askApi({ a: 'ask', text: `【下一篇題目】${b.dataset.tp}` });
+    if (!j) { all.forEach((x) => { x.disabled = false; }); return; }
+    try { localStorage.setItem('chiu189_topic', dayKey(new Date()) + '|' + b.dataset.tp); } catch (err) {}
+    b.setAttribute('aria-pressed', 'true'); b.querySelector('.go').textContent = '✓ 已選';
+    toast('收到！晚上 8:10 做稿會做這題。');
+  } catch (err) { all.forEach((x) => { x.disabled = false; }); toast(err.message === 'pin' ? '密碼不對，請再按一次。' : '沒送出去，請再按一次。'); }
+});
 let todoN = 0;
 $('#todo').addEventListener('click', (e) => {
   const b = e.target.closest('[data-go]'); if (!b) return;
