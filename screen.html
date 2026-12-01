@@ -134,6 +134,24 @@
     <h2>螢幕有哪幾種可以選</h2>
     <p><b>同規格螢幕</b>：顯示和觸控品質最接近原本的螢幕，價格較高。</p><p><b>副廠螢幕</b>：價格實惠，日常使用沒問題，色彩和亮度會跟原本有一點差。</p><p><b>只換玻璃</b>：部分機型如果只有外層玻璃破、顯示正常，可以只換玻璃。要預約、需要 3～4 小時，施工有風險，失敗的話要改換整片螢幕。</p><p class="muted">報價時會把各種選擇的價差和差別講清楚，由您決定。iPhone 換螢幕後，設定裡可能出現「未知部件」提示，不影響使用，我們會事先告訴您。</p>
   </section>
+  <section class="card fig">
+    <h2>原廠和副廠差在哪？</h2>
+    <p class="muted">點電池／螢幕、切換機型，看設定裡會顯示什麼</p>
+    <iframe id="figParts" title="原廠副廠零件比較圖" loading="lazy" data-src="fig/parts-compare" style="display:block;width:100%;height:520px;border:0;border-radius:10px;margin-top:8px;background:transparent"></iframe>
+  </section>
+  <script>
+  (function(){var f=document.getElementById('figParts');if(!f)return;
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  var url=f.dataset.src+(dark?'-dark':'-light')+'.html?v=2';
+  function fit(){try{var d=f.contentDocument;if(d&&d.body){f.style.height=d.documentElement.scrollHeight+'px';}}catch(e){}}
+  function embed(){try{var d=f.contentDocument;if(!d||d.getElementById('embedCss'))return;var st=d.createElement('style');st.id='embedCss';
+  var bg=getComputedStyle(f.parentNode).backgroundColor;st.textContent='html{color-scheme:'+(dark?'dark':'light')+'!important}html,body{background:'+bg+'!important}.iso,.iso[data-theme]{--anatomy-card:'+bg+'!important;--anatomy-paper:'+bg+'!important}.iso-plate{background:'+bg+'!important}.iso-page{margin:0 auto!important}.iso-plate{box-shadow:none!important}@media (max-width:699px){.iso-page{width:100%!important}.iso-plate{padding-left:16px!important;padding-right:16px!important}.iso-keys{padding:0 16px}}.iso-caption{display:none!important}[data-corner="fig"]{display:none!important}';
+  d.head.appendChild(st);}catch(e){}}
+  f.addEventListener('load',function(){embed();fit();setTimeout(fit,400);setTimeout(fit,1500);});
+  window.addEventListener('resize',function(){f.style.height='520px';fit();});
+  if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){io.disconnect();f.src=url;}},{rootMargin:'600px'});io.observe(f);}else f.src=url;
+  })();
+  </script>
   <section class="card">
     <h2>送修前可以先做</h2>
     <ol class="steps"><li><b>先備份</b>換螢幕一般不會動到資料，還是建議先備份比較安心。</li><li><b>玻璃碎很多的話貼一層透明膠帶</b>避免碎片割手或越裂越大。</li><li><b>漏液別一直壓</b>黑斑會擴散，可能壓到連觸控都壞掉。</li></ol>

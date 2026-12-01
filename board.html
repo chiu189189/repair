@@ -134,6 +134,24 @@
     <h2>什麼是「晶片級維修」？</h2>
     <p>手機的主機板上有上千個小零件：晶片、電容、電阻，還有比頭髮還細的線路。手機不開機，往往只是其中一個零件壞掉或一條線斷掉。</p><p>很多店遇到主機板問題只能整片換，或直接說沒救。<b>晶片級維修</b>就是在顯微鏡底下找出那一顆壞掉的零件，只把它拆下來換新，讓整片主機板復活。</p>
   </section>
+  <section class="card fig">
+    <h2>手機裡面長怎樣？</h2>
+    <p class="muted">點下面的功能，看手機裡是哪些零件在工作</p>
+    <iframe id="figBoard" title="手機內部構造解說圖" loading="lazy" data-src="fig/phone-inside" style="display:block;width:100%;height:520px;border:0;border-radius:10px;margin-top:8px;background:transparent"></iframe>
+  </section>
+  <script>
+  (function(){var f=document.getElementById('figBoard');if(!f)return;
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  var url=f.dataset.src+(dark?'-dark':'-light')+'.html?v=2';
+  function fit(){try{var d=f.contentDocument;if(d&&d.body){f.style.height=d.documentElement.scrollHeight+'px';}}catch(e){}}
+  function embed(){try{var d=f.contentDocument;if(!d||d.getElementById('embedCss'))return;var st=d.createElement('style');st.id='embedCss';
+  var bg=getComputedStyle(f.parentNode).backgroundColor;st.textContent='html{color-scheme:'+(dark?'dark':'light')+'!important}html,body{background:'+bg+'!important}.iso,.iso[data-theme]{--anatomy-card:'+bg+'!important;--anatomy-paper:'+bg+'!important}.iso-plate{background:'+bg+'!important}.iso-page{margin:0 auto!important}.iso-plate{box-shadow:none!important}@media (max-width:699px){.iso-page{width:100%!important}.iso-plate{padding-left:16px!important;padding-right:16px!important}.iso-keys{padding:0 16px}}.iso-caption{display:none!important}[data-corner="fig"]{display:none!important}';
+  d.head.appendChild(st);}catch(e){}}
+  f.addEventListener('load',function(){embed();fit();setTimeout(fit,400);setTimeout(fit,1500);});
+  window.addEventListener('resize',function(){f.style.height='520px';fit();});
+  if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){io.disconnect();f.src=url;}},{rootMargin:'600px'});io.observe(f);}else f.src=url;
+  })();
+  </script>
   <section class="card">
     <h2>我們會做的維修</h2>
     <ul class="facts"><li><b>更換晶片、電容</b>找出短路、燒毀的零件，拆下換新</li><li><b>飛線</b>線路斷掉、焊點掉了，用極細的銅線把它接回去</li><li><b>CPU 重植</b>摔機後 CPU 底下的焊點裂開，把 CPU 拆下重新植錫、焊回去</li><li><b>充電、開機電路</b>充不了電、開機排線正常卻不開機，查主機板上的電路</li></ul>

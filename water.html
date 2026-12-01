@@ -134,6 +134,24 @@
     <h2>泡水當下請這樣做</h2>
     <ol class="steps"><li><b>馬上關機</b>通電會讓水裡的雜質加速腐蝕，短路也可能燒壞零件。</li><li><b>不要充電、不要一直開機測試</b>「看看還能不能開」是最常見把手機弄更壞的原因。</li><li><b>擦乾外面、拔掉 SIM 卡和手機殼</b>讓水不要一直悶在裡面。</li><li><b>不要用吹風機、不要放米缸</b>吹風機的熱會傷零件，米缸吸不到機身裡面的水，只是拖時間。</li><li><b>盡快送來</b>越早拆開清潔，救回來的機會越高。</li></ol>
   </section>
+  <section class="card fig">
+    <h2>泡水後，怎麼處理差最多？</h2>
+    <p class="muted">拉動時間、點不同處理方式，看主機板會怎麼變</p>
+    <iframe id="figWater" title="泡水處理解說圖" loading="lazy" data-src="fig/water-damage" style="display:block;width:100%;height:520px;border:0;border-radius:10px;margin-top:8px;background:transparent"></iframe>
+  </section>
+  <script>
+  (function(){var f=document.getElementById('figWater');if(!f)return;
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  var url=f.dataset.src+(dark?'-dark':'-light')+'.html?v=6';
+  function fit(){try{var d=f.contentDocument;if(d&&d.body){f.style.height=d.documentElement.scrollHeight+'px';}}catch(e){}}
+  function embed(){try{var d=f.contentDocument;if(!d||d.getElementById('embedCss'))return;var st=d.createElement('style');st.id='embedCss';
+  var bg=getComputedStyle(f.parentNode).backgroundColor;st.textContent='html{color-scheme:'+(dark?'dark':'light')+'!important}html,body{background:'+bg+'!important}.iso,.iso[data-theme]{--anatomy-card:'+bg+'!important;--anatomy-paper:'+bg+'!important}.iso-plate{background:'+bg+'!important}.iso-page{margin:0 auto!important}.iso-plate{box-shadow:none!important}@media (max-width:699px){.iso-page{width:100%!important}.iso-plate{padding-left:16px!important;padding-right:16px!important}.iso-keys{padding:0 16px}}.iso-caption{display:none!important}[data-corner="fig"]{display:none!important}';
+  d.head.appendChild(st);}catch(e){}}
+  f.addEventListener('load',function(){embed();fit();setTimeout(fit,400);setTimeout(fit,1500);});
+  window.addEventListener('resize',function(){f.style.height='520px';fit();});
+  if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){io.disconnect();f.src=url;}},{rootMargin:'600px'});io.observe(f);}else f.src=url;
+  })();
+  </script>
   <section class="card">
     <h2>我們怎麼處理</h2>
     <p><b>拆機檢查</b>：看水跑到哪裡、哪些零件已經開始腐蝕。</p><p><b>清潔、除鏽、乾燥</b>：把主機板和零件上的水漬、鏽蝕清乾淨。</p><p><b>檢測後報價</b>：如果有零件燒掉或主機板受損，用 <a href="board.html?v=24">晶片級維修</a> 修復壞掉的小零件，報價後您同意才修。</p><p class="muted">進水的機子需要拆機量測，檢測後如果決定不修，酌收檢測費 NT$300；修不好不收維修費。詳見 <a href="terms.html?v=24">維修服務條款</a>。</p>
