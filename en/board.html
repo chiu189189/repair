@@ -135,6 +135,26 @@
     <h2>What is “chip-level repair”?</h2>
     <p>A phone's logic board has thousands of tiny parts — chips, capacitors, resistors — and traces thinner than a hair. A dead phone is often just one broken part or one broken trace.</p><p>Many shops can only swap the whole board or say it can't be fixed. <b>Chip-level repair</b> means finding that one faulty part under a microscope, replacing only it, and bringing the whole board back to life.</p>
   </section>
+  <section class="card fig">
+    <h2>What’s inside a phone?</h2>
+    <p class="muted">Tap a function below to see which parts are working</p>
+    <iframe id="figBoard" scrolling="no" title="Inside-the-phone explainer" loading="lazy" data-src="../fig/phone-inside-en" style="display:block;width:100%;height:520px;border:0;border-radius:10px;margin-top:8px;background:transparent"></iframe>
+  </section>
+  <script>
+  (function(){var f=document.getElementById('figBoard');if(!f)return;
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  var url=f.dataset.src+(dark?'-dark':'-light')+'.html?v=2';
+  function fit(){try{var d=f.contentDocument;if(!d||!d.body)return;var w=d.getElementById('embedW');if(!w){w=d.createElement('style');w.id='embedW';d.head.appendChild(w);}
+  var cw=f.clientWidth;w.textContent='html,body{overflow:hidden!important;width:'+cw+'px!important;max-width:'+cw+'px!important}'+(cw<700?'.iso-page{width:'+cw+'px!important;max-width:'+cw+'px!important}':'');
+  var h=Math.ceil(d.body.getBoundingClientRect().height);if(h>0&&Math.abs(h-f.clientHeight)>1)f.style.height=h+'px';}catch(e){}}
+  function embed(){try{var d=f.contentDocument;if(!d||d.getElementById('embedCss'))return;var st=d.createElement('style');st.id='embedCss';
+  var bg=getComputedStyle(f.parentNode).backgroundColor;st.textContent='html{color-scheme:'+(dark?'dark':'light')+'!important}html,body{background:'+bg+'!important}.iso,.iso[data-theme]{--anatomy-card:'+bg+'!important;--anatomy-paper:'+bg+'!important}.iso-plate{background:'+bg+'!important}.iso-page{margin:0 auto!important}.iso-plate{box-shadow:none!important}@media (max-width:699px){.iso-page{width:100%!important}.iso-plate{padding-left:16px!important;padding-right:16px!important}.iso-keys{padding:0 16px}}.iso-caption{display:none!important}[data-corner="fig"]{display:none!important}';
+  d.head.appendChild(st);}catch(e){}}
+  f.addEventListener('load',function(){embed();fit();setTimeout(fit,400);setTimeout(fit,1500);try{if(window.ResizeObserver)new ResizeObserver(fit).observe(f.contentDocument.body);}catch(e){}});
+  window.addEventListener('resize',fit);
+  if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){io.disconnect();f.src=url;}},{rootMargin:'600px'});io.observe(f);}else f.src=url;
+  })();
+  </script>
   <section class="card">
     <h2>What we repair</h2>
     <ul class="facts"><li><b>Chips and capacitors</b>Find shorted or burnt parts and replace them</li><li><b>Jumper wires</b>Reconnect broken traces or lifted pads with ultra-fine copper wire</li><li><b>CPU reballing</b>When solder under the CPU cracks after a drop, we remove, reball and re-solder it</li><li><b>Charging and power circuits</b>When it won't charge or power on even with good cables, we trace the circuit on the board</li></ul>
