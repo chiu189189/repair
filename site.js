@@ -180,8 +180,8 @@ document.addEventListener("click", function(e){
     T: "iPhone 11～15 換電池", T_EN: "iPhone 11–15 battery",
     WAS: "原價 1,100～1,500", WAS_EN: "Normally 1,100–1,500",
     SUB: "全系列副廠電池（含 mini／Plus／Pro／Pro Max）", SUB_EN: "Aftermarket battery, every model (incl. mini / Plus / Pro / Pro Max)",
-    LI: ["📅 12/1～12/31", "⏱ 現場更換約 30～90 分鐘", "🛡 保固 3 個月"],
-    LI_EN: ["📅 Dec 1 – Dec 31", "⏱ About 30–90 min, in shop", "🛡 3-month warranty"],
+    LI: ["📅 12/1～12/31", "⏱ 現場更換約 30～90 分鐘", "🛡 保固 90 天"],
+    LI_EN: ["📅 Dec 1 – Dec 31", "⏱ About 30–90 min, in shop", "🛡 90-day warranty"],
     NOTE: "副廠電池不顯示健康度・數量有限，先 LINE 留電池", NOTE_EN: "Aftermarket batteries don’t show battery health · Limited stock, hold one on LINE",
     MSG: "我想換 12 月 999 電池\n型號：", MSG_EN: "I'd like the December NT$999 battery\nModel:",
   };
