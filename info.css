@@ -59,8 +59,9 @@ table.biz a{color:var(--ink)}
 body.svc{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .crumb{font-size:13px;color:var(--muted);margin:-6px 2px 12px}
 .crumb a{color:var(--muted)}
-.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.pills span{font-size:13px;font-weight:600;padding:5px 11px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.pills{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.pills span{font-size:14px;font-weight:600;line-height:1.5;color:var(--muted);display:flex;align-items:center}
+.pills i{font-style:normal;width:22px;flex:none;text-align:center;margin-right:6px}
 .card a{color:var(--accent-text)}
 .card table.biz a{color:var(--ink)}
 .cta{background:var(--accent-soft);border-color:transparent}
