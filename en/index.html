@@ -48,17 +48,17 @@
   .more{display:block;margin-top:10px;text-align:center;padding:13px;border-radius:14px;background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none}
   /* 流程：4 步一排 */
   .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;list-style:none;padding:0;margin:0;counter-reset:f}
-  .flow li{counter-increment:f;padding:12px 10px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:13px;line-height:1.5;color:var(--muted)}
-  .flow li::before{content:counter(f);display:flex;width:26px;height:26px;border-radius:50%;align-items:center;justify-content:center;
-    background:var(--accent-soft);color:var(--accent-text);font-weight:700;margin-bottom:6px}
+  .flow li{counter-increment:f;display:grid;grid-template-columns:24px 1fr;column-gap:8px;align-content:start;padding:10px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:12.5px;line-height:1.45;color:var(--muted)}
+  .flow li::before{content:counter(f);grid-row:1/3;display:flex;width:24px;height:24px;border-radius:50%;align-items:center;justify-content:center;
+    background:var(--accent-soft);color:var(--accent-text);font-weight:700;font-size:13px}
   .flow li b{display:block;color:var(--ink);font-size:14px}
   @media (max-width:640px){.flow{grid-template-columns:1fr 1fr}}
   .trust{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-  .trust>*{display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none}
-  .trust .ic{font-size:22px;line-height:1.2}
+  .trust>*{display:grid;grid-template-columns:24px 1fr;column-gap:8px;align-content:start;padding:10px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none}
+  .trust .ic{grid-row:1/3;font-size:20px;line-height:1.2}
   .trust b{font-size:14px}
-  .trust small{font-size:12.5px;color:var(--muted);line-height:1.5}
-  @media (max-width:640px){.trust{grid-template-columns:1fr 1fr}}
+  .trust small{font-size:12.5px;color:var(--muted);line-height:1.45}
+  @media (max-width:640px){.trust{grid-template-columns:1fr 1fr}.blk.b2,.blk.b3{padding:28px 16px}.blk.b2 .sec,.blk.b3 .sec{margin-bottom:12px}}
   /* 晶片級維修專長 */
   .pro{display:block;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;border-left:4px solid var(--accent)}
   .pro p{margin:0 0 10px;font-size:15px}
@@ -261,7 +261,7 @@
       <li><b>Message us on LINE or walk in</b>Just tell us the model and problem</li>
       <li><b>Check in person</b>We photo the phone's condition and open a ticket</li>
       <li><b>Quote — repair only with your OK</b>We explain the part options</li>
-      <li><b>Repair, test, hand back</b>You can watch most repairs</li>
+      <li><b>Repair, test, hand back</b>Every function tested first</li>
     </ol>
     <p class="muted" style="margin:8px 2px 0">Is testing free? Will I lose my data? <a href="faq.html?v=33" style="color:var(--accent-text);font-weight:700">See the FAQ →</a></p>
 </div></section>
