@@ -1219,7 +1219,7 @@ function renderStats() {
       ${(ct.top || []).length ? `<div class="sub-h">最多人看的 ${ct.top.length} 篇</div>` + ct.top.map((p) => `<div class="tp"><div><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.t)}</a><small>${esc(p.pf)}・${esc(p.d)}・${esc(p.kind)}・${esc(p.hook)}</small></div><span class="v">${n(p.views)}</span></div>`).join('') : ''}
       <div class="note2">更新 ${esc(ct.asOf)}・每 2 小時${(ct.errors || []).length ? '・部分平台暫時讀不到' : ''}・文章越多越準（建議 30 篇以上再下結論）</div></section>`;
   }
-  let all = ccard + gcard + h;
+  let all = ccard;   // 12/1 用戶選「合併」：Google 商家／官網／Threads 完整卡已搬進上面的格子和細項，這裡只留文章成效（gcard、h 不再顯示）
   let open = {}; try { open = JSON.parse(localStorage.getItem('chiu189_open') || '{}'); } catch (e) {}
   all = all.replace(/<section class="card"><h2>([^<]*)<\/h2>/g, (m0, t) => `<details class="card fold" data-k="${esc(t)}"${open[t] ? ' open' : ''}><summary><h2>${t}</h2></summary>`).replace(/<\/section>/g, '</details>');
   // 2026-11-04 用戶：成效看不懂 → 上面只放 3 件事＋最紅 3 篇，白話；原本的細節收進最下面
@@ -1250,7 +1250,12 @@ function renderStats() {
     <div class="sc-big"><b>${num}</b>${unit ? `<i>${unit}</i>` : ''}${dl || ''}</div>${desc ? `<div class="sc-desc">${desc}</div>` : ''}${body || ''}${foot ? `<div class="sc-foot">${foot}</div>` : ''}</div>`;
   const mon = monLbl;
   const visitCard = card('pin', 'Google 地圖查路線', mon, n(curM.dirs), '次', curM.m && preM.m ? delta(curM.dirs, preM.dirs) : '', '想來店的人按「路線」的次數・' + monCmp,
-    row('Google 商家打電話', mon, n(curM.calls), '') + row('官網按電話／LINE', '近 7 天', want == null ? '—' : n(want), ''));
+    // 12/1 用戶選「合併」：Google 商家完整卡搬進來（原本在「看詳細數據」重複一次）；官網按電話／LINE 跟「逛官網的人」重複，拿掉
+    row('Google 商家打電話', mon, n(curM.calls), '')
+    + (g ? row('Google 評分', `${n(g.reviews)} 則評論${g.unreplied ? `・<b class="w">${g.unreplied} 則沒回</b>` : ''}`, g.rating ? g.rating.toFixed(1) + ' ★' : '—', '')
+      + row('看過商家檔案', esc(g.viewsRange || ''), `${n(g.views)} 人`, (g.platform || [])[0] ? `${g.platform[0][1]}% 來自${esc(g.platform[0][0])}` : '')
+      + ((g.terms || []).length ? `<div class="sc-desc">大家搜尋：${g.terms.map(esc).join('、')}</div>` : '') : ''),
+    g ? `資料 ${esc(g.asOf || '')}・每週一更新` : '');
   // 2026-12-01 用戶：廣告區看不懂 → A＋B 款：只看正在跑的那則（一句話＋大數字＋已花／整檔預算）＋跟上次活動比；停掉的收到最下面
   const AD_PROMO = [{ m: '999', promo: '12月 電池 999', base: { name: '雙11', how: '加 LINE', spend: 3200, asks: 19, visits: 14 } }];   // 換活動改這裡；base＝上次成績（記憶 project-dec-battery-ad）
   const liveAd = ads.find((a) => a.on && a.msgs != null) || ads.find((a) => a.on);
@@ -1262,7 +1267,7 @@ function renderStats() {
     const a = liveAd, cfg = AD_PROMO.find((c) => a.name.includes(c.m)), b = cfg && cfg.base;
     const pr = cfg && ((st.shop || {}).promo || {})[cfg.promo], visits = pr ? pr.orders : 0;
     const isMsg = a.msgs != null, got = isMsg ? a.msgs : a.clicks, per = isMsg ? a.per_msg_twd : a.cpc_twd;
-    const say = `<div class="ad-3"><div><small>花了</small><b>NT$${n(a.twd)}</b></div><div><small>${isMsg ? '私訊' : '點擊'}</small><b>${n(got)} ${isMsg ? '人' : '次'}</b></div><div class="k"><small>${isMsg ? '每人' : '每次'}</small><b>${per == null ? '—' : 'NT$' + n(per)}</b></div></div>`;   // 12/1 用戶選 1：三格並排
+    const say = `<div class="ad-3"><div><small>花了</small><b>NT$${n(a.twd)}</b></div><div><small>${isMsg ? '私訊' : '點擊'}</small><b>${n(got)} ${isMsg ? '人' : '次'}</b></div><div class="k"><small>${isMsg ? '每人' : '每次'}</small><b>${per == null ? '—' : 'NT$' + n(per)}</b></div></div>`;   // 12/1 用戶選 1：三格並排；12/1 用戶選 B：有「跟上次比」時不顯示（數字跟左邊那格重複）
     const pct = a.budget_twd ? Math.min(100, a.twd / a.budget_twd * 100) : 0;
     const budget = a.budget_twd ? `<div class="ad-sec"><div class="ad-h">已花／整檔預算</div><div class="ad-amt">NT$${n(a.twd)} <small>/ NT$${n(a.budget_twd)}・剩 NT$${n(Math.max(0, a.budget_twd - a.twd))}</small></div>
       <div class="ad-bar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="ad-sm">${[a.daily_twd ? `每天 NT$${n(a.daily_twd)}` : '', a.days ? `共 ${a.days} 天` : '', a.day ? `今天第 ${a.day} 天` : ''].filter(Boolean).join('・')}</div></div>` : '';
@@ -1274,7 +1279,7 @@ function renderStats() {
     const oldTw = oldAds.reduce((x, y) => x + (y.twd || 0), 0);
     const old = oldAds.length || lfRow ? `<details class="ad-old"><summary>${oldAds.length ? `其他廣告：${oldAds.map((x) => esc(x.name.replace('（Google 地圖）', ''))).join('、')}（花 NT$${n(oldTw)}）` : 'LINE 好友'}</summary>${oldAds.map(oldRow).join('')}${lfRow}</details>` : '';
     adCard = `<div class="sc"><div class="sc-hd"><span class="sc-t"><span class="sc-ic">${ic('mega')}</span>${esc(a.name)}</span>${chip(`${a.day ? `第 ${a.day} 天・` : ''}${a.review ? 'Meta 審核中' : a.end ? '播到 ' + esc(a.end) : '沒設結束日'}`)}</div>
-      ${say}
+      ${vs ? '' : say}
       <div class="sc-big"><b>${n(got)}</b><i>${isMsg ? '人私訊' : '次點擊'}</i></div><div class="sc-desc">${n(a.reach)} 人看到 → ${n(a.clicks)} 人點${isMsg ? ` → ${n(a.msgs)} 人傳訊息` : ''}</div>
       ${budget}${vs}${visitRow}${old}<div class="sc-foot">更新 ${esc(String(st.ads.asOf).slice(11))}${vs && cfg ? `・來店＝收銀「${esc(cfg.promo)}」結帳` : '・約 2 小時一次'}</div></div>`;
     adTile = ['正在跑的廣告', a.review ? 'Meta 審核中' : a.day ? `第 ${a.day} 天` : (a.end ? '播到 ' + a.end : ''), n(got) + (isMsg ? ' 人' : ' 次'), isMsg ? '私訊' : '點擊'];
@@ -1282,10 +1287,18 @@ function renderStats() {
     adCard = card('mega', '廣告花費', '近 30 天', 'NT$' + n(st.ads.twd), '', '', '現在沒有正在跑的廣告', ads.map(oldRow).join('') + lfRow, `更新 ${esc(String(st.ads.asOf).slice(11))}`);
   }
   const webCard = card('globe', '逛官網的人', '近 7 天', wb.asOf ? n(wb.users) : '—', '人', wb.asOf && wb.usersPrev ? delta(wb.users, wb.usersPrev) : '', wb.asOf && !wb.usersPrev ? '11/4 才開始記錄，下週起可以跟上週比' : '跟上週比',
-    row('按電話或 LINE', '', want == null ? '—' : n(want) + ' 人', ''));
+    row('按電話或 LINE', '', want == null ? '—' : n(want) + ' 人', '')
+    // 12/1 用戶選「合併」：原本「看詳細數據→官網搜尋與流量」的每天長條、從哪裡來、Google 搜尋搬進來
+    + (wb.asOf && (wb.daily || []).length ? `<div class="wdays">${wb.daily.map((d) => `<div><b>${wb.daily.length <= 14 || d[1] === wmx ? n(d[1]) : ''}</b><i style="height:calc((100% - 34px) * ${(d[1] / wmx).toFixed(3)})"></i><span>${esc(d[0])}</span></div>`).join('')}</div>` : '')
+    + ((wb.sources || []).length ? `<div class="sub-h">從哪裡來</div>` + wb.sources.map((x) => row(esc(x[0]), '', `${n(x[1])} 次`, '')).join('') : '')
+    + (wb.asOf ? `<div class="sub-h">Google 搜尋${sc.range ? `（${esc(sc.range)}）` : ''}</div>` + (sc.error ? '<div class="sc-desc">Search Console 暫時讀不到</div>'
+      : row('出現在搜尋結果', '', `${n(sc.impressions)} 次`, '') + row('點進網站', '', `${n(sc.clicks)} 次`, '')
+        + ((sc.queries || []).length ? `<div class="sc-desc">大家搜尋：${sc.queries.map((q) => esc(q[0]) + `（${n(q[1])}）`).join('、')}</div>` : '<div class="sc-desc">還沒有搜尋資料（Search Console 會晚 2～3 天）</div>')) : ''),
+    wb.asOf ? `chiu189.com.tw・更新 ${esc(wb.asOf)}・每 30 分鐘・GA 數字本身會晚幾小時${wb.now ? `・現在 ${n(wb.now)} 人在看` : ''}` : '');
   const thrCard = card('eye', 'Threads 一般一篇', '近 7 天', med == null ? '—' : n(med), '次觀看', '', `${views.length} 篇的中位數・粉絲 ${n(thr.followers)} 人`,
-    tops.map((p, k) => `<a class="sr link" href="${esc(p.url)}" target="_blank" rel="noopener"><div class="sl"><span class="rk">${k + 1}</span><span>${esc(p.t)}</span></div><div class="sv">${n(p.views)}</div></a>`).join(''),
-    topP && share >= 40 ? `第 1 篇占了全部觀看的 ${share}%` : '');
+    // 12/1 用戶選「合併」：原本只列前 3 篇、「看詳細數據→Threads」再列全部 → 這裡直接列全部（高到低）
+    (thr.posts || []).slice().sort((a, b) => (b.views || 0) - (a.views || 0)).map((p, k) => `<a class="sr link" href="${esc(p.url)}" target="_blank" rel="noopener"><div class="sl"><span class="rk">${k + 1}</span><span>${esc(p.t)}</span></div><div class="sv">${n(p.views)}</div></a>`).join(''),
+    [topP && share >= 40 ? `第 1 篇占了全部觀看的 ${share}%` : '', `7 天總觀看 ${n(tv)}`, thr.asOf ? `更新 ${esc(thr.asOf)}・每 30 分鐘` : ''].filter(Boolean).join('・'));
   // 2026-11-07 🔍 客人在查什麼（報價網站）：7 天／30 天切換
   let qr = '7'; try { qr = localStorage.getItem('chiu189_qr') || '7'; } catch (e) {}
   const Q = ((st.site || {}).q || {})[qr];
@@ -1371,7 +1384,7 @@ function renderStats() {
   const rowHtml = rowsL.length ? `<div class="sec">細項（點開看）</div>` + rowsL.map(([k, c, i2, t2, sub2, v, d]) => `<details class="st-row" data-k="${k}"${stOpen.rows[k] ? ' open' : ''}><summary><span class="st-ic">${ic(i2)}</span><span class="st-k">${t2}${sub2 ? `<small>${sub2}</small>` : ''}</span><span class="st-v">${v}${d}</span></summary><div class="st-body">${c}</div></details>`).join('') : '';
   // 2026-11-21 用戶選「整塊拿掉」：這週建議沒叫人做事（評論跟待辦重複、其他只是數字），不顯示
   const simple = tileHtml + rowHtml;
-  const more = `<details class="card fold" data-k="__more"${open.__more ? ' open' : ''}><summary><h2>看詳細數據</h2></summary><div class="note2">比較複雜，平常不用看；要問什麼直接到「問我」問就好。</div>${sum}${all}</details>`;
+  const more = `<details class="card fold" data-k="__more"${open.__more ? ' open' : ''}><summary><h2>看詳細數據</h2></summary><div class="note2">比較複雜，平常不用看；要問什麼直接到「問我」問就好。</div>${all}</details>`;   // 12/1：拿掉 sum（4 個數字上面都有）
   $('#stats').innerHTML = simple + more;
   $('#stats').querySelectorAll('.st-tile[data-tile]').forEach((b2) => b2.addEventListener('click', () => {
     const pnl = $('#stats').querySelector(`.st-panel[data-panel="${b2.dataset.tile}"]`); if (!pnl) return;
