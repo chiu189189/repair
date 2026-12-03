@@ -426,6 +426,7 @@ span.vbtn { display: inline-grid; place-items: center; cursor: default; }
 .vhead .m { white-space: nowrap; }
 .vlist { padding: 4px 16px; }
 .vbar { height: 6px; border-radius: 3px; background: var(--soft); margin-top: 10px; overflow: hidden; }
+.vbar.step i { animation: none; transition: width .4s; }
 .vbar i { display: block; height: 100%; width: 35%; border-radius: 3px; background: var(--vid); animation: vslide 1.6s ease-in-out infinite; }
 @keyframes vslide { 0% { transform: translateX(-100%); } 100% { transform: translateX(290%); } }
 @media (prefers-reduced-motion: reduce) { .vbar i { animation: none; width: 100%; opacity: .5; } }
@@ -1595,6 +1596,20 @@ async function loadVid() {
 const vidUrl = (name) => 'shareddocuments:///private/var/mobile/Library/Mobile%20Documents/com~apple~CloudDocs/' + ['維修影片', name].map(encodeURIComponent).join('/');
 // 畫面上的資料夾名：macOS 檔名裡的「:」在 Finder 顯示成「/」，這裡跟 Finder 一樣（只改顯示，送出的還是真名；11/21）
 const dn = (s) => String(s || '').replace(/:/g, '/');
+// 12/3 用戶：剪片中看不到進度 → 顯示做到哪一步（Mac 每 15 分鐘回報一次）、剪了幾分鐘、最後一次有動靜
+const VSTEPS = ['準備中', '整理素材', '聽聲音、轉字幕', '看畫面挑片段', '照剪法做剪映草稿', '預覽做好，最後檢查'];
+function vStep(j) {
+  const t = (s) => (s ? new Date(String(s).replace('T', ' ').replace(/-/g, '/')).getTime() : 0);
+  const min = (s) => Math.max(0, Math.round((Date.now() - t(s)) / 6e4));
+  const n = VSTEPS.indexOf(j.step);
+  const a = [];
+  const on = j.status === 'doing';   // Gemini 12/3：Mac 剛接手、資料還沒同步時別拿上一版的時間
+  if (on && j.start) a.push(`${esc(hm(j.start))} 開工・已 ${min(j.start)} 分鐘`);
+  if (n >= 0) a.push(`目前：<b>${esc(j.step)}</b>（${n + 1}/${VSTEPS.length}）`);
+  if (on && j.act) a.push(min(j.act) <= 1 ? '剛剛還在動' : `${min(j.act)} 分鐘前還在動${min(j.act) > 45 ? '（有點久，可能卡住）' : ''}`);
+  a.push('通常 30～90 分鐘，好了手機會跳通知');
+  return a.join('<br>');
+}
 function renderVideo() {
   const v = sched().video, box = $('#video');
   if (!box) return;
@@ -1607,7 +1622,8 @@ function renderVideo() {
   const pendingOn = (job) => live.find((x) => x.kind !== '剪片' && x.arg === job);
   const ready = jobs.filter((j) => j.status === 'done');
   // 先開工的排上面；剛送出、還掛在「剪好等你看」那張卡上的修改不重複列
-  const working = live.filter((x) => x.kind !== '剪片定案' && !(x.kind === '剪片修改' && x.q.status === 'new' && (byJob[x.arg] || {}).status === 'done')).sort((x, y) => (y.q.status === 'doing') - (x.q.status === 'doing') || String(x.q.at).localeCompare(String(y.q.at)));
+  // 12/3 用戶：按了修改卻沒看到「排隊中」→ 剪好的片送修改也列進來（原本只掛在上面那張卡）
+  const working = live.filter((x) => x.kind !== '剪片定案').sort((x, y) => (y.q.status === 'doing') - (x.q.status === 'doing') || String(x.q.at).localeCompare(String(y.q.at)));
   const finals = live.filter((x) => x.kind === '剪片定案');
   // 11/22：同一支片後來又送過（重剪、修改、定案），舊的「沒做成」就不再掛著
   const jobName = (x) => (x.kind === '剪片' ? jobOf(x.arg) : x.arg);
@@ -1626,7 +1642,7 @@ function renderVideo() {
         <div class="x"><div class="t">${esc(j.title || dn(j.job))}</div>
         <div class="m"><span class="pill ok">第 ${esc(j.ver || 1)} 版</span>${j.end ? `<span>${esc(hm(j.end))}</span>` : ''}</div></div>
         ${p || open ? '' : `<a class="vic go" aria-label="觀看 ${esc(dn(j.job))}" href="${j.play ? 'shen.html#b=' + b64u(j.play) + '&j=' + b64u(j.job) + (j.shen ? '&d=' + b64u(j.shen) : '') : vidUrl(j.preview)}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></a><button type="button" class="vic" aria-label="要改" data-v="openfix"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button><button type="button" class="vic ok" aria-label="好了，結案" data-v="final"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button>`}</div>
-        ${p ? `<div class="tag ok">✓ 已送出${p.kind === '剪片定案' ? '定案' : `修改「${esc(p.note.slice(0, 40))}」`}，Mac 15 分鐘內接手</div>`
+        ${p ? `<div class="tag ok">✓ 已送出${p.kind === '剪片定案' ? '定案' : `修改「${esc(p.note.slice(0, 40))}」`}，${String(p.q.reply || '').includes('排隊') ? '排隊中，前面那支剪完就換這支' : 'Mac 15 分鐘內接手'}</div>`
           : open ? `<div class="vform"><textarea id="vnote" placeholder="要改哪裡？例：開頭太長剪掉 3 秒、馬賽克再小一點"></textarea>
               <div class="btns"><button type="button" class="ghost" data-v="cancel">取消</button><button type="button" class="okb" data-v="fix">送出修改</button></div></div>`
           : ''}
@@ -1638,10 +1654,10 @@ function renderVideo() {
   const prog = working.map((x) => {
     const job = x.kind === '剪片' ? jobOf(x.arg) : x.arg, j = byJob[job] || {}, doing = x.q.status === 'doing';
     return `<div class="card"><div class="vtitle">${esc(dn(job))} <span class="pill ${doing ? 'vid' : ''}">${doing ? (x.kind === '剪片修改' ? '照意見改中' : '剪片中') : '排隊中'}</span></div>
-      <div class="vpath">${doing ? `${j.start ? esc(hm(j.start)) + ' 開工・' : ''}通常 30～90 分鐘，好了手機會跳通知` : esc(x.q.reply || 'Mac 15 分鐘內接手')}${x.note ? `<br>交代：${esc(x.note)}` : ''}</div>
-      ${doing ? '<div class="vbar"><i></i></div>' : ''}</div>`;
+      <div class="vpath">${doing ? vStep(j) : esc(x.q.reply || 'Mac 15 分鐘內接手')}${x.note ? `<br>交代：${esc(x.note)}` : ''}</div>
+      ${doing ? (VSTEPS.indexOf(j.step) >= 0 ? `<div class="vbar step"><i style="width:${Math.round((VSTEPS.indexOf(j.step) + 1) / VSTEPS.length * 100)}%"></i></div>` : '<div class="vbar"><i></i></div>') : ''}</div>`;
   }).concat(finals.filter((x) => !byJob[x.arg] || byJob[x.arg].status !== 'done').map((x) => `<div class="card"><div class="vtitle">${esc(dn(x.arg))} <span class="pill">定案處理中</span></div><div class="vpath">預覽留在 iCloud 維修影片，確認後你自己丟待發；有人臉會提醒你先用剪映打馬賽克</div></div>`))
-    .concat(failed.map((x) => `<div class="card"><div class="vtitle">${esc(dn(x.kind === '剪片' ? jobOf(x.arg) : x.arg))} <span class="pill bad">沒做成</span></div><div class="vpath">${esc(x.q.reply || '')}</div></div>`));
+    .concat(failed.map((x) => `<div class="card"><div class="vtitle">${esc(dn(x.kind === '剪片' ? jobOf(x.arg) : x.arg))} ${String(x.q.reply || '').includes('馬賽克') ? '<span class="pill img">要打馬賽克</span>' : '<span class="pill bad">沒做成</span>'}</div><div class="vpath">${esc(x.q.reply || '')}</div></div>`));
   if (prog.length) B.push(`<div class="sec">進行中 <i>${prog.length}</i></div>` + prog.join(''));
   // 3 素材資料夾
   const fs = v.folders || [], todo = fs.filter((f) => !f.done), done = fs.filter((f) => f.done);
