@@ -414,6 +414,9 @@ span.vbtn { display: inline-grid; place-items: center; cursor: default; }
 .vhead { display: flex; gap: 10px; align-items: center; }
 .vsm { flex: none; width: 84px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-sm); background: var(--soft); }
 .vsm.vph { display: grid; place-items: center; color: var(--mute); }
+/* 12/5 用戶：剛剪好、還沒點播放的片，縮圖左上角標「新」 */
+.vsw { position: relative; flex: none; display: block; line-height: 0; }
+.vnew { position: absolute; top: -7px; left: -7px; padding: 2px 6px; border-radius: 6px; background: #e5483f; color: #fff; font-size: 12px; font-weight: 800; line-height: 1.3; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
 .vhead .x { flex: 1; min-width: 0; }
 .vhead .t { font-size: 16px; font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; }
 .vhead .m { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 4px; font-size: 12.5px; color: var(--sub); font-variant-numeric: tabular-nums; }
@@ -1625,6 +1628,14 @@ function vStep(j) {
 // 12/3 用戶選「圓點連線」：做完的實心、正在做的會閃
 const VSHORT = ['準備', '整理', '轉字幕', '挑片段', '草稿', '預覽'];
 const vDots = (n) => `<div class="vdots" role="img" aria-label="第 ${n + 1} 步，共 ${VSTEPS.length} 步">${VSHORT.map((t, i) => `<div class="vd${i < n ? ' on' : i === n ? ' now' : ''}"><b></b><span>${t}</span></div>`).join('')}</div>`;
+// 12/5 「新」字：同一支片、同一版，點過播放就不再標（記在這台手機）
+function vKey(j) { return j.job + '|' + (j.ver || 1) + '|' + (j.end || ''); }
+function vSeen() { try { return JSON.parse(localStorage.getItem('chiu189_vseen') || '{}'); } catch (e) { return {}; } }
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-seen]'); if (!a) return;
+  try { const o = vSeen(); o[a.dataset.seen] = Date.now(); const ks = Object.keys(o); if (ks.length > 80) ks.sort((x, y) => o[x] - o[y]).slice(0, ks.length - 80).forEach((k) => delete o[k]); localStorage.setItem('chiu189_vseen', JSON.stringify(o)); } catch (err) {}
+  const n = a.closest('.vitem') && a.closest('.vitem').querySelector('.vnew'); if (n) n.remove();
+}, true);
 function renderVideo() {
   const v = sched().video, box = $('#video');
   if (!box) return;
@@ -1653,10 +1664,10 @@ function renderVideo() {
     ready.forEach((j) => {
       const p = pendingOn(j.job), open = vidOpen === 'fix:' + j.job;
       B.push(`<div class="vitem" data-job="${esc(j.job)}"><div class="vhead">
-        ${j.thumb ? `<img class="vsm" src="${esc(j.thumb)}" alt="${esc(j.job)} 預覽畫面">` : `<div class="vsm vph">${ic('video')}</div>`}
+        <span class="vsw">${j.thumb ? `<img class="vsm" src="${esc(j.thumb)}" alt="${esc(j.job)} 預覽畫面">` : `<div class="vsm vph">${ic('video')}</div>`}${vSeen()[vKey(j)] ? '' : '<b class="vnew">新</b>'}</span>
         <div class="x"><div class="t">${esc(j.title || dn(j.job))}</div>
         <div class="m"><span class="pill ok">第 ${esc(j.ver || 1)} 版</span>${j.end ? `<span>${esc(hm(j.end))}</span>` : ''}</div></div>
-        ${p || open ? '' : `<a class="vic go" aria-label="觀看 ${esc(dn(j.job))}" href="${j.play ? 'shen.html#b=' + b64u(j.play) + '&j=' + b64u(j.job) + (j.shen ? '&d=' + b64u(j.shen) : '') : vidUrl(j.preview)}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></a><button type="button" class="vic" aria-label="要改" data-v="openfix"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button><button type="button" class="vic ok" aria-label="好了，結案" data-v="final"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button>`}</div>
+        ${p || open ? '' : `<a class="vic go" data-seen="${esc(vKey(j))}" aria-label="觀看 ${esc(dn(j.job))}" href="${j.play ? 'shen.html#b=' + b64u(j.play) + '&j=' + b64u(j.job) + (j.shen ? '&d=' + b64u(j.shen) : '') : vidUrl(j.preview)}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></a><button type="button" class="vic" aria-label="要改" data-v="openfix"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button><button type="button" class="vic ok" aria-label="好了，結案" data-v="final"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button>`}</div>
         ${p ? `<div class="tag ok">✓ 已送出${p.kind === '剪片定案' ? '定案' : `修改「${esc(p.note.slice(0, 40))}」`}，${String(p.q.reply || '').includes('排隊') ? '排隊中，前面那支剪完就換這支' : 'Mac 15 分鐘內接手'}</div>`
           : open ? `<div class="vform"><textarea id="vnote" placeholder="要改哪裡？例：開頭太長剪掉 3 秒、馬賽克再小一點"></textarea>
               <div class="btns"><button type="button" class="ghost" data-v="cancel">取消</button><button type="button" class="okb" data-v="fix">送出修改</button></div></div>`
