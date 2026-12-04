@@ -1591,6 +1591,7 @@ let askLoaded = false;
 // ⑤ 🎬 剪片（2026-11-21）：資料＝行程同步帶上來的 sched().video（素材資料夾、剪好的片＋小圖），
 // 進度＝交代裡的【剪片】【剪片修改】【剪片定案】（跟 LINE 秘書同一份；Mac 每 15 分鐘接手，line_video.py）
 let vidReqs = null, vidAt = 0, vidOpen = '';
+const keyName = (key) => dn(String(key).split(':').slice(1).join(':'));   // 12/5 用戶：片名照資料夾原樣（12/3 15pro更換電池，不要 12315pro更換電池）
 const jobOf = (key) => String(key).split(':').slice(1).join(':').replace(/[^\p{L}\p{N}_-]+/gu, '').slice(0, 30) || '影片';
 // 11/30 審片小幫手：播放頁連結也帶片名（中文要先轉 UTF-8 才能 btoa）
 const b64u = (t) => btoa(unescape(encodeURIComponent(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -1667,11 +1668,11 @@ function renderVideo() {
   // 2 正在剪／排隊／沒剪成功
   const prog = working.map((x) => {
     const job = x.kind === '剪片' ? jobOf(x.arg) : x.arg, j = byJob[job] || {}, doing = x.q.status === 'doing';
-    return `<div class="card"><div class="vtitle">${esc(dn(job))} <span class="pill ${doing ? 'vid' : ''}">${doing ? (x.kind === '剪片修改' ? '照意見改中' : '剪片中') : '排隊中'}</span></div>
+    return `<div class="card"><div class="vtitle">${esc(j.title || (x.kind === '剪片' ? keyName(x.arg) : dn(job)))} <span class="pill ${doing ? 'vid' : ''}">${doing ? (x.kind === '剪片修改' ? '照意見改中' : '剪片中') : '排隊中'}</span></div>
       <div class="vpath">${doing ? vStep(j) : esc(x.q.reply || 'Mac 15 分鐘內接手')}${x.note ? `<br>交代：${esc(x.note)}` : ''}</div>
       ${doing ? (VSTEPS.indexOf(j.step) >= 0 ? vDots(VSTEPS.indexOf(j.step)) : '<div class="vbar"><i></i></div>') : ''}</div>`;
-  }).concat(finals.filter((x) => !byJob[x.arg] || byJob[x.arg].status !== 'done').map((x) => `<div class="card"><div class="vtitle">${esc(dn(x.arg))} <span class="pill">定案處理中</span></div><div class="vpath">預覽留在 iCloud 維修影片，確認後你自己丟待發；有人臉會提醒你先用剪映打馬賽克</div></div>`))
-    .concat(failed.map((x) => `<div class="card"><div class="vtitle">${esc(dn(x.kind === '剪片' ? jobOf(x.arg) : x.arg))} ${String(x.q.reply || '').includes('馬賽克') ? '<span class="pill img">要打馬賽克</span>' : '<span class="pill bad">沒做成</span>'}</div><div class="vpath">${esc(x.q.reply || '')}</div></div>`));
+  }).concat(finals.filter((x) => !byJob[x.arg] || byJob[x.arg].status !== 'done').map((x) => `<div class="card"><div class="vtitle">${esc((byJob[x.arg] || {}).title || dn(x.arg))} <span class="pill">定案處理中</span></div><div class="vpath">預覽留在 iCloud 維修影片，確認後你自己丟待發；有人臉會提醒你先用剪映打馬賽克</div></div>`))
+    .concat(failed.map((x) => `<div class="card"><div class="vtitle">${esc((byJob[jobName(x)] || {}).title || (x.kind === '剪片' ? keyName(x.arg) : dn(x.arg)))} ${String(x.q.reply || '').includes('馬賽克') ? '<span class="pill img">要打馬賽克</span>' : '<span class="pill bad">沒做成</span>'}</div><div class="vpath">${esc(x.q.reply || '')}</div></div>`));
   // 12/3 用戶：剛剪好的片不見了 → 請求已結束、但片子狀態（每 15 分鐘同步）還寫剪片中，兩邊都不列；補一張「剛剪好」
   jobs.filter((j) => j.status === 'doing' && !working.some((x) => jobName(x) === j.job) && !failed.some((x) => jobName(x) === j.job)
       && reqs.some((x) => jobName(x) === j.job && x.q.status === 'done' && (!j.start || new Date(x.q.replyAt || x.q.at).getTime() >= new Date(String(j.start).replace(/-/g, '/').replace('T', ' ')).getTime())))   // Gemini：要真的有請求剛做完才算，Mac 手動開剪的不能誤報
