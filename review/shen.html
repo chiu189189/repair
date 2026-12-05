@@ -118,6 +118,19 @@
   .msg { padding: 40px 16px; text-align: center; color: var(--muted); line-height: 1.7; }
   .msg a { color: var(--lime); }
   .pbar { display: none; }
+  .dock { margin-bottom: 8px; }
+  .dock .send { width: 100%; background: var(--lime); color: #111; border: 0; font-weight: 700; font-size: 16px; padding: 12px; }
+  .prog { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 10px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); font-size: 13px; }
+  .prog[hidden] { display: none; }
+  .prog .pt { flex: 1; min-width: 0; }
+  .prog .dots { display: flex; gap: 3px; width: 100%; }
+  .prog .dots i { flex: 1; height: 4px; border-radius: 2px; background: #333a28; }
+  .prog .dots i.on { background: var(--lime); }
+  .prog.fail { border-color: var(--red); }
+  .prog.done, .prog.here { border-color: var(--lime); }
+  .prog a.go { background: var(--lime); color: #111; padding: 6px 12px; border-radius: 8px; text-decoration: none; font-weight: 700; }
+  .prog .x { font-size: 14px; }
+  #bAdv { display: none; }
   .g3, .g2, .spdg { display: contents; }
   .vlab { font-style: normal; }
   @media (max-width: 900px) {
@@ -150,6 +163,13 @@
     .stage { height: 40vh; }
     .keys, #tlhelp { display: none; }
     button { padding: 8px 10px; }
+    /* 12/5 手機精簡（用戶選 ①）：波形、倍速、字幕 🎨🔍 收進「⚙ 波形／倍速」；送出鈕＋進度固定在底部 */
+    #bAdv { display: inline-block; flex: none; }
+    body:not(.adv) .wavebox, body:not(.adv) .spdg, body:not(.adv) .sr .bts [data-pal], body:not(.adv) .sr .bts [data-big] { display: none; }
+    .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; margin: 0; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: rgba(11, 13, 9, .95); border-top: 1px solid var(--line); }
+    .dock .prog { margin-bottom: 6px; }
+    body.typing .dock { display: none; }
+    .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
   }
 </style>
 </head>
@@ -270,6 +290,39 @@ function parseSrt(txt) {
   while ((m = re.exec(txt))) { var t = m[9].replace(/<[^>]+>/g, '').trim().replace(/\n+/g, '／'); if (t) out.push([sec(m[1], m[2], m[3], m[4]), sec(m[5], m[6], m[7], m[8]), t]); }
   return out;
 }
+// 12/5 拖時間軸變快（用戶選 ②）：同時只發一個跳轉；拖動中只記「最新要去哪」，上一個跳完才跳最新那格
+//   （以前每動一下就設一次 currentTime，iPhone 會一格一格排隊解碼 → 越拖越卡）。卡住超過 1.5 秒當作沒回應、直接再跳
+function makeSeeker(v, now) {
+  now = now || function () { return Date.now(); };
+  var want = null, busy = false, since = 0, sent = null, again = 0;
+  var go = function () { busy = true; since = now(); again = sent === want ? again + 1 : 0; sent = want; v.currentTime = want; };
+  return {
+    to: function (t) { want = t; if (!busy || now() - since > 1500) go(); },
+    // 跳完還沒到（拖動中又換了位置）→ 跳最新的；同一個位置跳兩次都到不了（影片不能跳）→ 放棄，免得一直重跳
+    seeked: function () { busy = false; if (want == null) return; if (Math.abs(want - (v.currentTime || 0)) > 0.02 && !(sent === want && again >= 1)) go(); else want = null; },
+    t: function () { return want != null ? want : (v.currentTime || 0); }
+  };
+}
+function countOf(S) { var m = buildReview(S, '').match(/共 (\d+) 項/); return m ? +m[1] : 0; }
+// 12/5 送出後看進度（用戶選 ③）：第 1 段交代的狀態（my_requests）＋剪片清單（list 的 __schedule__.video.jobs）做到哪一步
+var STEPS = ['整理素材', '聽聲音、轉字幕', '看畫面挑片段', '照剪法做剪映草稿', '預覽做好，最後檢查'];
+function sendStage(req, jobs, job, curPlay) {
+  var j = (jobs || []).filter(function (x) { return x.job === job; })[0] || {};
+  var st = req ? req.status : 'new', rp = String((req && req.reply) || ''), vm = rp.match(/第 (\d+) 版/) || rp.match(/_v(\d+)_預覽/), ver = vm ? +vm[1] : 0;
+  if (st === 'need_you') return { k: 'fail', txt: '⚠️ Mac 回：' + clean(rp || '要你處理', 160) };
+  if (st === 'done') {
+    var ready = !!(j.play && j.status === 'done' && (!ver || +j.ver === ver));
+    if (ready && j.play === curPlay) return { k: 'here', txt: '✅ 現在看的就是改好的第 ' + j.ver + ' 版' };
+    return { k: 'done', txt: '✅ 改好了' + (ver ? '：第 ' + ver + ' 版' : '') + (ready ? '' : '（播放連結整理中，1～15 分鐘）'),
+             href: ready ? 'shen.html#b=' + b64u(j.play) + '&j=' + b64u(job) + (j.shen ? '&d=' + b64u(j.shen) : '') : '' };
+  }
+  if (st === 'doing') {
+    var n = j.status === 'doing' ? STEPS.indexOf(j.step) + 1 : 0;
+    return { k: 'doing', n: n, txt: '✂️ Mac 正在改' + (ver ? '第 ' + ver + ' 版' : '') + (n ? '：' + j.step + '（' + n + '/' + STEPS.length + '）' : '') + (j.status === 'doing' && j.start ? '・' + String(j.start).slice(11) + ' 開工' : '') };
+  }
+  if (/排隊/.test(rp)) return { k: 'queue', txt: '⏳ 排隊中：前面還有一支在剪，剪完就換這支' };
+  return { k: 'wait', txt: '📨 已送到，等 Mac 接手（Mac 每 15 分鐘看一次）' };
+}
 /*END*/
 
 (function () {
@@ -302,16 +355,16 @@ function start(job, url, durl) {
     '<div class="frame"><div class="top"><div class="brand"><i>🎬</i>審片小幫手</div><div class="crumb"><span>CHIU189 剪片流程｜留言自帶時間碼 → 送給 Mac 改片　</span><a href="./">← 回審稿頁</a></div></div>' +
     '<div class="grid"><section>' +
       '<div class="card vcard"><div class="vhead"><span class="vn"><i class="vlab">本輪審片版本：</i><b id="vname"></b></span><span class="r"><span id="vst">載入中…</span><button id="bSwap">換影片</button></span></div>' +
-      '<div class="stage" id="stage"><video id="v" playsinline webkit-playsinline preload="auto" muted></video><canvas id="ink"></canvas><div class="bigplay" id="bigplay">▶</div><div class="inkbar" id="inkbar"><span class="sw on" data-c="#ff3b30" style="background:#ff3b30"></span><span class="sw" data-c="#f5a524" style="background:#f5a524"></span><span class="sw" data-c="#ffd60a" style="background:#ffd60a"></span><span class="sw" data-c="#34c759" style="background:#34c759"></span><span class="sw" data-c="#ffffff" style="background:#fff"></span><button id="bUndo">↶ 復原</button><button id="bInkClr">清除</button><span class="hint">在畫面上圈出要改的地方</span><button class="ok" id="bInkOk">✓ 畫好了</button></div></div>' +
+      '<div class="stage" id="stage"><video id="v" playsinline webkit-playsinline preload="auto"></video><canvas id="ink"></canvas><div class="bigplay" id="bigplay">▶</div><div class="inkbar" id="inkbar"><span class="sw on" data-c="#ff3b30" style="background:#ff3b30"></span><span class="sw" data-c="#f5a524" style="background:#f5a524"></span><span class="sw" data-c="#ffd60a" style="background:#ffd60a"></span><span class="sw" data-c="#34c759" style="background:#34c759"></span><span class="sw" data-c="#ffffff" style="background:#fff"></span><button id="bUndo">↶ 復原</button><button id="bInkClr">清除</button><span class="hint">在畫面上圈出要改的地方</span><button class="ok" id="bInkOk">✓ 畫好了</button></div></div>' +
       '<div class="scrub" id="scrub"></div><div class="pbar"><button data-j="-5">⏪ 5</button><button data-j="-1">◀ 1</button><button class="pp" id="bPlay2" aria-label="播放／暫停">▶</button><button data-j="1">1 ▶</button><button data-j="5">5 ⏩</button></div></div>' +
-      '<div class="card"><div class="row tb"><b class="t">✂️ 剪輯時間軸</b><span class="g3"><button id="bIn">[ 入點 I</button><button id="bOut">] 出點 O</button><button id="bDel" class="red">標記刪除 X</button></span><span class="g2"><button id="bTry">▶ 試聽選取</button><button id="bClr">清除選取</button></span><span class="help" id="selv"></span>' +
+      '<div class="card"><div class="row tb"><b class="t">✂️ 剪輯時間軸</b><span class="g3"><button id="bIn">[ 入點 I</button><button id="bOut">] 出點 O</button><button id="bDel" class="red">標記刪除 X</button></span><span class="g2"><button id="bTry">▶ 試聽選取</button><button id="bClr">清除選取</button></span><button id="bAdv">⚙ 波形／倍速</button><span class="help" id="selv"></span>' +
         '<span class="sp"></span><span class="spdg"><span class="help">倍速</span><input type="range" id="spd" min="0.5" max="2" step="0.05" value="1"><span class="val" id="spdv">1.00x</span><button data-s="1" class="on">1x</button><button data-s="1.1">1.1x</button><button data-s="1.25">1.25x</button></span></div>' +
         '<div class="help" id="cuthelp">在時間軸上拖曳選取，或用 I / O 設出入點，再按 X 標記刪除；倍速可按 [ ] 微調</div>' +
-        '<div class="row" style="margin-top:6px"><b class="t">〰️ 音軌波形</b><span class="help" id="tlhelp">拖綠線找切點；波形上拖曳框出要刪的段落 → 按 X；滾輪或 = − 縮放、Shift＋拖或拖最上面刻度平移；拖字幕框邊界改時間</span><span class="sp"></span>🔍<input type="range" id="zoom" min="0" max="100" value="40"><span class="val" id="zoomv">看 8 秒</span></div>' +
+        '<div class="wavebox"><div class="row" style="margin-top:6px"><b class="t">〰️ 音軌波形</b><span class="help" id="tlhelp">拖綠線找切點；波形上拖曳框出要刪的段落 → 按 X；滾輪或 = − 縮放、Shift＋拖或拖最上面刻度平移；拖字幕框邊界改時間</span><span class="sp"></span>🔍<input type="range" id="zoom" min="0" max="100" value="40"><span class="val" id="zoomv">看 8 秒</span></div>' +
         '<div class="tlwrap"><canvas id="tl"></canvas></div>' +
-        '<div class="stat" id="stat"><span id="statx" style="display:contents"></span><label><input type="checkbox" id="skip"> 播放時跳過已刪段落</label></div>' +
+        '<div class="stat" id="stat"><span id="statx" style="display:contents"></span><label><input type="checkbox" id="skip"> 播放時跳過已刪段落</label></div></div>' +
         '<div class="transport"><button id="bPlay" class="jmp">▶ 播放</button><button data-j="-5" class="jmp">⏪ -5s</button><button data-j="-1" class="jmp">◀ -1s</button><button data-j="1" class="jmp">▶ +1s</button><button data-j="5" class="jmp">⏩ +5s</button>' +
-        '<button data-f="-1">|◀ 上一格</button><button data-f="1">▶| 下一格</button><button id="bInk">✏️ 畫記</button><button data-type="img">🖼 插圖</button><button data-type="text">🅰 文字</button><button id="bMute">🔇</button><span class="clock" id="clock">00:00.0 / 00:00.0</span></div>' +
+        '<button data-f="-1">|◀ 上一格</button><button data-f="1">▶| 下一格</button><button id="bInk">✏️ 畫記</button><button data-type="img">🖼 插圖</button><button data-type="text">🅰 文字</button><button id="bMute">🔊</button><span class="clock" id="clock">00:00.0 / 00:00.0</span></div>' +
         '<div class="keys">快捷鍵：<kbd>空白鍵</kbd> 播放/暫停　<kbd>← →</kbd> ±1 秒　<kbd>Shift+← →</kbd> ±5 秒　<kbd>, .</kbd> 逐格　<kbd>I O</kbd> 出入點　<kbd>X</kbd> 標記刪除　<kbd>D</kbd> 畫記　<kbd>Enter</kbd>（留言框內）送出留言</div></div>' +
     '</section><aside>' +
       '<div class="card"><div class="row"><span class="tchip" id="tlock">⏱ 00:00.0</span><span class="sp"></span><button data-type="anim" id="bAnim">✨ 動畫需求</button></div>' +
@@ -321,7 +374,8 @@ function start(job, url, durl) {
       '<div class="card"><h3>📝 字幕校對 <span class="help">↵ 折句</span><span class="cnt" id="cS" hidden></span><span class="sp"></span><label><button type="button" id="bSrt">載入字幕檔</button><input type="file" id="fSrt" accept=".srt,.vtt,text/plain" hidden></label></h3><div class="subs" id="subs"></div></div>' +
       '<div class="card"><h3>✂️ 刪除片段 <span class="cnt" id="cD">0</span></h3><ul id="dels"></ul></div>' +
       '<div class="card"><textarea id="extra" placeholder="整支的意見（選填，例：整支再短一點、配樂換輕快一點）" style="min-height:54px"></textarea></div>' +
-      '<div class="actions"><button class="send" id="bSend">📤 送給 Mac 改片</button><button class="md" id="bMd">⬇ 匯出審片意見（.md）</button><button id="bCopy">複製文字</button></div>' +
+      '<div class="dock" id="dock"><div class="prog" id="prog" hidden></div><button class="send" id="bSend">📤 送給 Mac 改片</button></div>' +
+      '<div class="actions"><button class="md" id="bMd">⬇ 匯出審片意見（.md）</button><button id="bCopy">複製文字</button></div>' +
       '<div class="warn" id="warn"></div>' +
     '</aside></div></div>';
 
@@ -342,19 +396,28 @@ function start(job, url, durl) {
     (tops || []).forEach(function (s, i) { rows.push({ id: 't' + i, kind: '重點字', a: s[0], b: s[1], txt: s[2], o: { a: s[0], b: s[1], txt: s[2] }, del: false }); });
     return rows;
   }
-  if (durl) {
-    fetch(durl).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
+  var DK = 'chiu189_shend_' + durl.split('?')[0].split('/').pop();
+  function useData(d) {
       data = d; if (d.name) { vname = d.name; $('#vname').textContent = d.name; }
       try { var bin = atob(d.peaks || ''); peaks = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) peaks[i] = bin.charCodeAt(i); } catch (e) { peaks = null; }
       if (!S.rows || !S.rows.length) { S.rows = setRows(d.subs, d.tops); save(); }
       renderSubs(); draw();
+  }
+  var dcache = durl ? ls.get(DK) : null;
+  if (dcache) useData(dcache);   // 12/5 變快：第二次開直接用手機存的，不等下載
+  else if (durl) {
+    fetch(durl).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
+      useData(d);
+      try { var keys = (ls.get('chiu189_shend_keys') || []).filter(function (k) { return k !== DK; }); keys.push(DK);
+        while (keys.length > 6) localStorage.removeItem(keys.shift()); localStorage.setItem(DK, JSON.stringify(d)); ls.set('chiu189_shend_keys', keys); } catch (e) {}
     }).catch(function () { $('#warn').textContent = '字幕／波形資料讀不到（連結過期？）：還是可以留言、框選刪除；字幕可按「載入字幕檔」。'; renderSubs(); });
-  } else { $('#warn').textContent = '這支是舊版連結，沒有字幕／波形資料：還是可以留言、框選刪除；字幕可按「載入字幕檔」。'; }
+  } else if (!durl) { $('#warn').textContent = '這支是舊版連結，沒有字幕／波形資料：還是可以留言、框選刪除；字幕可按「載入字幕檔」。'; }
   if (!S.rows) S.rows = [];
 
   // ── 播放
-  var ct = function () { return v.currentTime || 0; };
-  var seek = function (t) { v.currentTime = Math.max(0, Math.min(dur || 0, t)); draw(); };
+  var skr = makeSeeker(v);
+  var ct = function () { return skr.t(); };
+  var seek = function (t) { skr.to(Math.max(0, Math.min(dur || 0, t))); draw(); };
   var playToggle = function () { if (v.paused) { if (dur && ct() >= dur - 0.05) seek(0); v.play().catch(function () {}); } else v.pause(); };
   v.addEventListener('loadedmetadata', function () {
     dur = v.duration || (data && data.dur) || 0; $('#vst').textContent = Math.round(dur) + ' 秒';
@@ -362,17 +425,19 @@ function start(job, url, durl) {
   });
   v.addEventListener('play', function () { $('#bPlay').textContent = '⏸ 暫停'; $('#bPlay2').textContent = '⏸'; $('#bigplay').style.display = 'none'; viewing = null; drawInk(); loop(); });
   v.addEventListener('pause', function () { $('#bPlay').textContent = '▶ 播放'; $('#bPlay2').textContent = '▶'; stopAt = null; draw(); });
-  v.addEventListener('seeked', draw);
+  v.addEventListener('seeked', function () { skr.seeked(); draw(); });
   v.addEventListener('click', function () { if (!drawing) playToggle(); });
   $('#bigplay').style.display = 'grid';
-  v.play().then(function () {}).catch(function () {});
+  // 12/5 用戶：一進來就要有聲音、不要靜音。先試有聲自動播；手機不准（沒點過畫面）就停在 ▶，點一下就有聲播
+  v.muted = false;
+  v.play().catch(function () { toast('點一下畫面就開始播（有聲音）'); });
   function loop() {
     if (v.paused) return;
     var t = ct();
     if (stopAt != null && t >= stopAt) { v.pause(); stopAt = null; }
-    if ($('#skip') && $('#skip').checked) { var d = mergeDels(S.dels).find(function (x) { return t >= x.a && t < x.b - 0.05; }); if (d) v.currentTime = d.b; }
+    if ($('#skip') && $('#skip').checked) { var d = mergeDels(S.dels).find(function (x) { return t >= x.a && t < x.b - 0.05; }); if (d) skr.to(d.b); }
     if (t > view.a + view.span * 0.92 || t < view.a) view.a = Math.max(0, Math.min(Math.max(0, dur - view.span), t - view.span * 0.1));
-    draw(); requestAnimationFrame(loop);
+    drawNow(); requestAnimationFrame(loop);
   }
 
   // ── 時間軸（波形＋字幕＋重點字）
@@ -402,8 +467,14 @@ function start(job, url, durl) {
   var X = function (t) { return (t - view.a) / view.span * W(); };
   var T = function (x) { return view.a + x / W() * view.span; };
   function rowsOf(kind) { return (S.rows || []).filter(function (r) { return r.kind === kind; }); }
-  function draw() {
-    if (!tl.width) return;
+  function draw() { if (!draw.q) draw.q = requestAnimationFrame(function () { draw.q = 0; drawNow(); }); }   // 12/5 變快：一格畫面只重畫一次
+  function drawNow() {
+    if (tl.width && tl.getBoundingClientRect().width) drawTl();
+    var sv = sel ? '選取 ' + fmtL(Math.min(sel.a, sel.b)) + ' – ' + fmtL(Math.max(sel.a, sel.b)) + '（' + Math.abs(sel.b - sel.a).toFixed(1) + 's）' : inPt != null ? '入點 ' + fmtL(inPt) + '（按 O 設出點）' : '';
+    if (drawNow.sv !== sv) { drawNow.sv = sv; $('#selv').textContent = sv; }
+    drawScrub(); clock(); stat();
+  }
+  function drawTl() {
     var w = W(), h = 172; ctx.clearRect(0, 0, w, h);
     // 刻度
     var step = [0.5, 1, 2, 5, 10, 15, 30, 60].find(function (s) { return view.span / s <= 10; }) || 60;
@@ -439,10 +510,6 @@ function start(job, url, durl) {
     (S.notes || []).forEach(function (n) { var x = X(n.t); if (x < -4 || x > w + 4) return; ctx.fillStyle = '#f5a524'; ctx.beginPath(); ctx.moveTo(x - 4, TL.wave[0]); ctx.lineTo(x + 4, TL.wave[0]); ctx.lineTo(x, TL.wave[0] + 6); ctx.fill(); });
     // 播放頭（綠線）
     var px2 = X(ct()); ctx.fillStyle = '#c6f432'; ctx.fillRect(px2 - 1, TL.ruler[1], 2, h - TL.ruler[1]); ctx.beginPath(); ctx.arc(px2, TL.ruler[1] + 2, 5, 0, 7); ctx.fill();
-    var sv = sel ? '選取 ' + fmtL(Math.min(sel.a, sel.b)) + ' – ' + fmtL(Math.max(sel.a, sel.b)) + '（' + Math.abs(sel.b - sel.a).toFixed(1) + 's）' : inPt != null ? '入點 ' + fmtL(inPt) + '（按 O 設出點）' : '';
-    if (draw.sv !== sv) { draw.sv = sv; $('#selv').textContent = sv; }
-    // 上面那條總覽
-    drawScrub(); clock(); stat();
   }
   function drawScrub() {   // 刪除段有變才重畫，播放中只動進度和視窗框（Gemini 11/30：別每格重建）
     if (!dur) return;
@@ -526,6 +593,16 @@ function start(job, url, durl) {
   $('#bIn').onclick = setIn; $('#bOut').onclick = setOut; $('#bDel').onclick = markDel; $('#bTry').onclick = trySel;
   $('#bClr').onclick = function () { sel = null; inPt = null; draw(); refreshBtns(); };
   refreshBtns();
+  var setAdv = function (on) { document.body.classList.toggle('adv', on); $('#bAdv').textContent = on ? '⚙ 收起波形' : '⚙ 波形／倍速'; $('#bAdv').classList.toggle('on', on); try { localStorage.setItem('chiu189_shen_adv', on ? '1' : ''); } catch (e) {} fit(); padDock(); };
+  $('#bAdv').onclick = function () { setAdv(!document.body.classList.contains('adv')); };
+  var isTyping = function (el) { return el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' && !/^(range|checkbox|file)$/.test(el.type)); };
+  document.addEventListener('focusin', function (e) { if (isTyping(e.target)) document.body.classList.add('typing'); });
+  document.addEventListener('focusout', function () { setTimeout(function () { document.body.classList.toggle('typing', isTyping(document.activeElement)); }, 50); });
+  function padDock() {   // 手機底部固定的送出列不能蓋住最後面的內容
+    var d = $('#dock'), fixed = d && getComputedStyle(d).position === 'fixed';
+    $('#app').style.paddingBottom = fixed ? (d.offsetHeight + 16) + 'px' : '';
+  }
+  window.addEventListener('resize', padDock);
   // 倍速
   var setSpd = function (s) { s = Math.max(0.5, Math.min(2, Math.round(s * 100) / 100)); v.playbackRate = s; $('#spd').value = s; $('#spdv').textContent = s.toFixed(2) + 'x'; document.querySelectorAll('[data-s]').forEach(function (b) { b.classList.toggle('on', +b.dataset.s === s); }); };
   $('#spd').addEventListener('input', function () { setSpd(+this.value); });
@@ -588,9 +665,9 @@ function start(job, url, durl) {
           res(c.toDataURL('image/jpeg', 0.6));
         } catch (e) { thumbsOK = false; res(''); }
       };
-      if (Math.abs(ct() - t) < 0.05) return snap();
-      var done = false, f = function () { if (done) return; done = true; v.removeEventListener('seeked', f); snap(); };
-      v.addEventListener('seeked', f); v.currentTime = t; setTimeout(f, 1500);
+      if (!v.seeking && Math.abs(v.currentTime - t) < 0.05) return snap();
+      var done = false, f = function (e) { if (done || (e && Math.abs(v.currentTime - t) >= 0.05)) return; done = true; v.removeEventListener('seeked', f); snap(); };
+      v.addEventListener('seeked', f); seek(t); setTimeout(f, 1500);
     });
   }
   async function addNote() {
@@ -712,7 +789,10 @@ function start(job, url, durl) {
   });
   $('#extra').value = S.extra || '';
   $('#extra').addEventListener('input', save);
-  function renderAll() { renderNotes(); renderDels(); renderSubs(); }
+  function renderAll() { renderNotes(); renderDels(); renderSubs(); sendLabel(); }
+  var sending = false;
+  function sendLabel() { if (sending) return; var n = countOf(S); $('#bSend').textContent = '📤 送給 Mac 改片' + (n ? '（' + n + ' 項）' : ''); }
+  document.addEventListener('input', function () { clearTimeout(sendLabel.h); sendLabel.h = setTimeout(function () { save(); sendLabel(); }, 400); });
 
   // ── 送出／匯出
   var reviewText = function () { save(); return buildReview(S, vname); };
@@ -727,16 +807,59 @@ function start(job, url, durl) {
   };
   var pinGet = function () { try { return localStorage.getItem('chiu189_pin') || ''; } catch (e) { return ''; } };
   var pinSet = function (p) { try { localStorage.setItem('chiu189_pin', p); } catch (e) {} };
-  async function ask(text) {
-    var pin = pinGet() || (prompt('請輸入審稿密碼（只要輸入一次）') || '').trim(); if (!pin) throw new Error('nopin');
-    pinSet(pin);
-    var body = { a: 'ask', pin: pin, text: text }, dev = ''; try { dev = localStorage.getItem('chiu189_dev') || ''; } catch (e) {}
+  async function api(body, quiet) {
+    var pin = pinGet() || (quiet ? '' : (prompt('請輸入審稿密碼（只要輸入一次）') || '').trim()); if (!pin) throw new Error('nopin');
+    pinSet(pin); body.pin = pin;
+    var dev = ''; try { dev = localStorage.getItem('chiu189_dev') || ''; } catch (e) {}
     if (dev) body.dev = dev;
     var res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
     var j = await res.json();
     if (j && j.dev) try { localStorage.setItem('chiu189_dev', j.dev); } catch (e) {}
     if (!j.ok) { if (j.error === 'pin') pinSet(''); throw new Error(j.error || 'x'); }
+    return j;
   }
+  var ask = function (text) { return api({ a: 'ask', text: text }); };
+  // ── 送出後看進度（12/5）：記第 1 段交代的 id（Mac 合併後就回覆在這一則），每分鐘問一次；畫面在背景就不問
+  var TK = 'chiu189_shen_track_' + job, trk = ls.get(TK), pollH = 0, pollN = 0, jobsNow = null;
+  if (trk && !(Date.now() - trk.at < 2 * 86400000)) { trk = null; ls.set(TK, null); }
+  function showProg(st, note) {
+    var b = $('#prog'); if (!st) { b.hidden = true; padDock(); return; }
+    b.hidden = false; b.className = 'prog ' + st.k;
+    b.innerHTML = '<span class="pt">' + esc(st.txt) + (note ? ' <span class="help">' + esc(note) + '</span>' : '') + '</span>' +
+      (st.href ? '<a class="go" href="' + esc(st.href) + '" data-swap="1">▶ 打開新版</a>' : '') + '<button class="x" id="bProgX" aria-label="不用再顯示">✕</button>' +
+      (st.k === 'doing' ? '<span class="dots">' + STEPS.map(function (x, i) { return '<i class="' + (i < st.n ? 'on' : '') + '"></i>'; }).join('') + '</span>' : '');
+    padDock();
+  }
+  $('#prog').addEventListener('click', function (e) {
+    if (e.target.closest('#bProgX')) { trk = null; ls.set(TK, null); clearTimeout(pollH); showProg(null); return; }
+    var a = e.target.closest('a.go'); if (a) { e.preventDefault(); save(); location.replace(a.getAttribute('href')); location.reload(); }
+  });
+  async function poll() {
+    clearTimeout(pollH); if (!trk || !trk.rid) return;
+    if (document.hidden) return;   // 回到畫面時再問（visibilitychange）
+    var next = 60000;
+    try {
+      var r = await api({ a: 'my_requests' }, true), req = (r.requests || []).filter(function (x) { return x.id === trk.rid; })[0];
+      if (req && (req.status === 'doing' && pollN++ % 2 === 0 || req.status === 'done' || !jobsNow && req.status === 'doing')) {
+        var L = await api({ a: 'list' }, true);
+        try { localStorage.setItem('chiu189_cache', JSON.stringify(L)); } catch (e) {}
+        var sc = (L.reviews || []).filter(function (x) { return x.id === '__schedule__'; })[0] || {};
+        jobsNow = (sc.video || {}).jobs || [];
+      }
+      if (!trk) return;   // 等回應的時候按了 ✕
+      var st = sendStage(req, jobsNow, job, url); trk.k = st.k; showProg(st);
+      if (st.k === 'here') { trk = null; ls.set(TK, null); return; }   // 已經在看新版：顯示這一次就好
+      ls.set(TK, trk);
+      if (st.k === 'fail' || st.k === 'done' && st.href) return;
+      if (st.k === 'done' && (trk.dn = (trk.dn || 0) + 1) > 20) { showProg(st, '（等太久了，請到審稿頁剪片分頁打開新版）'); return; }
+    } catch (e) {
+      if (e.message === 'nopin') { showProg({ k: 'wait', txt: '已送出' }, '（要輸入審稿密碼才看得到進度）'); return; }
+      showProg(sendStage(null, null, job, url), '（暫時讀不到最新進度，等一下再看）'); next = 90000;
+    }
+    pollH = setTimeout(poll, next);
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && trk) poll(); });
+  if (trk) { showProg(trk.k === 'done' ? { k: 'done', txt: '✅ 改好了（讀取新版連結…）' } : sendStage(null, null, job, url), '（讀取中…）'); poll(); }
   $('#bSend').onclick = async function () {
     var t = reviewText(), b = this; if (!t) { toast('還沒有任何修改'); return; }
     var SK = KEY + '_send', P = ls.get(SK);
@@ -744,14 +867,22 @@ function start(job, url, durl) {
     if (!P || P.text !== t) P = { text: t, chunks: makeChunks(job, Math.random().toString(36).slice(2, 6), t), done: 0 };   // 上次送一半（網路斷）→ 同一批接著送
     b.disabled = true;
     try {
-      for (var k = P.done; k < P.chunks.length; k++) { b.textContent = '送出中… ' + (k + 1) + '/' + P.chunks.length; await ask(P.chunks[k]); P.done = k + 1; ls.set(SK, P); }
+      sending = true;
+      for (var k = P.done; k < P.chunks.length; k++) {
+        b.textContent = '送出中… ' + (k + 1) + '/' + P.chunks.length; var rr = await ask(P.chunks[k]);
+        if (k === 0) { var c0 = P.chunks[0].trim().slice(0, 500), mine = (rr.requests || []).filter(function (x) { return x.text === c0; })[0]; P.rid = mine ? mine.id : ''; }
+        P.done = k + 1; ls.set(SK, P);
+      }
+      trk = { rid: P.rid || '', at: Date.now(), k: 'wait' }; ls.set(TK, trk); pollN = 0; jobsNow = null;
+      showProg(sendStage(null, null, job, url), P.rid ? '' : '（沒對到交代編號，進度請看審稿頁剪片分頁）');
+      pollH = setTimeout(poll, 5000);
       // 送出後字幕回到這版原樣（折句拆出來的那句拿掉）
       S = { dels: [], notes: [], rows: S.rows ? S.rows.filter(function (r) { return !r.g || r.g === r.id; }).map(function (r) { return Object.assign({}, r, { a: r.o.a, b: r.o.b, txt: r.o.txt, del: false, fx: [], split: false, g: undefined }); }) : null, extra: '' };
       ls.set(KEY, S); $('#extra').value = ''; renderAll();
-      b.textContent = '✅ 已送出，Mac 15 分鐘內開始改'; toast('送出了：改好會通知你');
-      setTimeout(function () { b.disabled = false; b.textContent = '📤 送給 Mac 改片'; }, 8000);
+      b.textContent = '✅ 已送出，進度看上面'; toast('送出了：改好會通知你');
+      setTimeout(function () { b.disabled = false; sending = false; sendLabel(); }, 8000);
     } catch (e) {
-      b.disabled = false; b.textContent = '📤 送給 Mac 改片（上次送到 ' + P.done + '/' + P.chunks.length + '，再按一次接著送）';
+      b.disabled = false; sending = false; b.textContent = '📤 送給 Mac 改片（上次送到 ' + P.done + '/' + P.chunks.length + '，再按一次接著送）';
       toast(e.message === 'pin' ? '密碼不對，再按一次送出' : e.message === 'locked' ? '密碼錯太多次，1 小時後再試' : e.message === 'nopin' ? '要輸入審稿密碼才送得出去' : '沒送出去，請再按一次（標記都還在）');
     }
   };
@@ -769,16 +900,11 @@ function start(job, url, durl) {
     var cache = null; try { cache = JSON.parse(localStorage.getItem('chiu189_cache') || 'null'); } catch (e) {}
     if (cache) renderSwap(swapItems(cache, job));
     try {
-      var pin = pinGet() || (prompt('請輸入審稿密碼（只要輸入一次）') || '').trim(); if (!pin) return;
-      pinSet(pin);
-      var body = { a: 'list', pin: pin }, dev = ''; try { dev = localStorage.getItem('chiu189_dev') || ''; } catch (e) {}
-      if (dev) body.dev = dev;
-      var j = await (await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })).json();
-      if (j && j.dev) try { localStorage.setItem('chiu189_dev', j.dev); } catch (e) {}
-      if (!j.ok) { if (j.error === 'pin') pinSet(''); throw new Error(j.error); }
+      var j = await api({ a: 'list' });
       try { localStorage.setItem('chiu189_cache', JSON.stringify(j)); } catch (e) {}
       renderSwap(swapItems(j, job));
     } catch (e) {
+      if (e.message === 'nopin') return;
       var m = e.message === 'pin' ? '密碼不對，關掉再按一次' : e.message === 'locked' ? '密碼錯太多次，1 小時後再試' : '讀不到最新清單，請稍後再試';
       if (!cache) $('#swapList').innerHTML = '<div class="empty">' + m + '</div>'; else toast(m + '（現在顯示的是上次的清單）');   // Gemini 11/30：有舊清單也要講
     }
@@ -813,7 +939,7 @@ function start(job, url, durl) {
     if (hit2) e.preventDefault();
   });
   $('#stat').addEventListener('change', function (e) { if (e.target.id === 'skip') toast(e.target.checked ? '播放會跳過紅色段落（試看剪後）' : '照原片播放'); });
-  renderAll(); setTimeout(fit, 50);
+  renderAll(); setAdv(function () { try { return !!localStorage.getItem('chiu189_shen_adv'); } catch (e) { return false; } }()); setTimeout(fit, 50);
 }
 </script>
 </body>
