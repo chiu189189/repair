@@ -402,7 +402,6 @@ details.fold details.fold .bar { background: var(--card); }
 .ap-h .n { color: var(--sub); font-weight: 700; font-size: 14px; }
 .ap-q { font-size: 13px; color: var(--sub); margin-top: 2px; overflow-wrap: anywhere; }
 a.x.ap-go { color: inherit; text-decoration: none; -webkit-tap-highlight-color: rgba(0,0,0,.08); }   /* 12/10 點整列開客人對話 */
-.ap-go .t::after { content: ' 💬›'; color: var(--sub); font-weight: 600; font-size: 13px; }
 /* 🎬 剪片分頁（2026-11-21，用戶選 A：剪好等你看 → 正在剪 → 素材資料夾） */
 .vthumb { display: block; width: 100%; aspect-ratio: 16 / 9; max-width: 100%; object-fit: cover; border-radius: var(--r-md); background: var(--soft); margin-bottom: 12px; }
 .vph { display: grid; place-items: center; color: var(--mute); font-size: 28px; }
@@ -1634,6 +1633,12 @@ async function loadAppt(fresh) {
   }
   apptBusy = false;
 }
+// 12/10 LINE 那列：點了先複製客人名字（官方帳號 App 開好後到聊天貼上搜尋），連結照常打開
+document.addEventListener('click', (e) => {
+  const a = e.target.closest && e.target.closest('a.ap-go[data-copy]'); if (!a) return;
+  const n = a.dataset.copy; if (!n) return;
+  try { navigator.clipboard.writeText(n).then(() => toast('已複製「' + n + '」，到 LINE 官方帳號 App 的聊天貼上搜尋'), () => {}); } catch (err) {}
+});
 function apptShow(j) {
   // 伺服器時間跟手機時間可能差幾分鐘 → 用伺服器的 now 換算成這台手機的時間再記
   const at = Date.now() - ((j.now || Date.now()) - (j.at || Date.now())), o = Object.assign({}, j, { at: at });
@@ -1644,8 +1649,9 @@ function apptStatus(t) { apptSt = t; const el = $('#apptSt'); if (el) el.textCon
 function apptAgo(at) { const m = Math.round((Date.now() - at) / 6e4); return m < 1 ? '剛剛整理' : m < 60 ? m + ' 分鐘前整理' : Math.round(m / 60) + ' 小時前整理'; }
 function renderAppt(j) {
   // 12/10 點整列開那位客人的對話（LINE 後台聊天／FB 粉專收件匣／IG 私訊）；只收 https 開頭的，沒連結就維持不能點
-  const go = (x) => /^https:\/\/(chat\.line\.biz|www\.facebook\.com|ig\.me)\//.test(x.chat || '') ? x.chat : '';
-  const row = (x, kind) => `<div class="vrow" data-uid="${esc(x.uid)}" data-kind="${kind}">${go(x) ? `<a class="x ap-go" href="${esc(go(x))}" target="_blank" rel="noopener">` : '<div class="x">'}
+  // 12/10 02:10 用戶：💬 符號不要；LINE 開官方帳號 App 首頁、點的同時複製客人名字（沒有直達某人對話的網址）；FB 開 Business Suite 收件匣
+  const go = (x) => /^https:\/\/(manager\.line\.biz|business\.facebook\.com|ig\.me)\//.test(x.chat || '') ? x.chat : '';
+  const row = (x, kind) => `<div class="vrow" data-uid="${esc(x.uid)}" data-kind="${kind}">${go(x) ? `<a class="x ap-go" href="${esc(go(x))}" target="_blank" rel="noopener"${x.src === 'LINE' ? ` data-copy="${esc(String(x.name || '').replace(/^LINE｜/, ''))}"` : ''}>` : '<div class="x">'}
       <div class="t">${kind === 'wait' ? '' : esc(x.whenTxt) + '　'}${esc(x.name)}${x.what ? '｜' + esc(x.what) : ''}</div>
       ${kind === 'up' ? '' : `<div class="ap-q">「${esc(x.last)}」${esc(x.ago)}</div>`}${go(x) ? '</a>' : '</div>'}
       ${kind === 'up' ? '' : '<button type="button" class="vbtn dim" data-a="done">✓ 處理了</button>'}</div>`;
@@ -1908,10 +1914,31 @@ window.addEventListener('focus', takePending);
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
   if (e.data && e.data.open) { if ('caches' in window) caches.open('pending').then((c) => c.delete('pending-open')).catch(() => {}); goPending(e.data.open); }
 });
+// 2026-12-10：不管能不能推播都裝 sw.js（它負責「打開網頁一律抓網站上最新版」，修主畫面 App 跑回舊版）
+if ('serviceWorker' in navigator) swReg = navigator.serviceWorker.register('sw.js').then((r) => { r.update().catch(() => {}); return navigator.serviceWorker.ready; });
 if (canPush) {
-  swReg = navigator.serviceWorker.register('sw.js').then((r) => { r.update().catch(() => {}); return navigator.serviceWorker.ready; });
   swReg.then((r) => r.pushManager.getSubscription()).then((sub) => { if (sub && Notification.permission === 'granted') { setBell(true); if (getPin()) saveSub(sub).catch(() => {}); } }).catch(() => {});
 }
+// 2026-12-10 用戶：主畫面 App「按完通過就跑回舊版」（手機拿出存很久的舊網頁）→ 打開／切回來時比對網站上的版本，
+// 程式不一樣就自動重新載入成新版。一分鐘最多一次；正在打字不重載（等下次切回來）
+(function () {
+  const sig = (doc) => { let h = 0; const t = Array.from(doc.querySelectorAll('script:not([src])')).map((s) => s.textContent).filter((t) => t.includes('chiu189_verchk')).join('\n'); // 只比主程式（擴充功能塞進來的不算）
+    for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return t.length + ':' + h; };
+  async function check() {
+    try {
+      if (document.hidden) return;
+      const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+      const last = +sessionStorage.getItem('chiu189_verchk') || 0; if (Date.now() - last < 60000) return;
+      const mine = sig(document); // 檢查當下才算（頁面還沒載完時算會少後面那段程式 → 誤判重載）
+      const r = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+      const theirs = sig(new DOMParser().parseFromString(await r.text(), 'text/html'));
+      if (theirs !== mine && !/^0:/.test(theirs)) { sessionStorage.setItem('chiu189_verchk', String(Date.now())); location.reload(); }
+    } catch (e) {}
+  }
+  setTimeout(check, 1500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) check(); });
+})();
 async function pushToggle() {
   if (/Line\//.test(navigator.userAgent)) return alert('LINE 裡面沒辦法開通知，請按右上角「⋯」→ 用預設瀏覽器開啟，再按 🔔。');
   if (isIOS && !standalone) return alert('iPhone 要先加到主畫面：\n1. 用 Safari 打開這頁\n2. 按下方「分享」⬆︎\n3. 選「加入主畫面」\n4. 從主畫面的 CHIU189 審稿 圖示打開，再按 🔔');
