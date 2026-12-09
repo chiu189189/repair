@@ -397,10 +397,12 @@ details.fold details.fold .bar { background: var(--card); }
 .note2 .best { color: var(--gold); }
 
 /* 問我 */
-/* 📅 預約分頁（2026-12-09）：客人 LINE 訊息整理成 近期要來／還沒回／過期待確認 */
+/* 📅 預約分頁（2026-12-09）：客人 LINE 訊息整理成 近期要來／還沒回（12/10 拿掉過期待確認） */
 .ap-h { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; }
 .ap-h .n { color: var(--sub); font-weight: 700; font-size: 14px; }
 .ap-q { font-size: 13px; color: var(--sub); margin-top: 2px; overflow-wrap: anywhere; }
+a.x.ap-go { color: inherit; text-decoration: none; -webkit-tap-highlight-color: rgba(0,0,0,.08); }   /* 12/10 點整列開客人對話 */
+.ap-go .t::after { content: ' 💬›'; color: var(--sub); font-weight: 600; font-size: 13px; }
 /* 🎬 剪片分頁（2026-11-21，用戶選 A：剪好等你看 → 正在剪 → 素材資料夾） */
 .vthumb { display: block; width: 100%; aspect-ratio: 16 / 9; max-width: 100%; object-fit: cover; border-radius: var(--r-md); background: var(--soft); margin-bottom: 12px; }
 .vph { display: grid; place-items: center; color: var(--mute); font-size: 28px; }
@@ -1623,16 +1625,18 @@ async function loadAppt() {
   apptBusy = false;
 }
 function renderAppt(j) {
-  const row = (x, kind) => `<div class="vrow" data-uid="${esc(x.uid)}" data-kind="${kind}"><div class="x">
+  // 12/10 點整列開那位客人的對話（LINE 後台聊天／FB 粉專收件匣／IG 私訊）；只收 https 開頭的，沒連結就維持不能點
+  const go = (x) => /^https:\/\/(chat\.line\.biz|www\.facebook\.com|ig\.me)\//.test(x.chat || '') ? x.chat : '';
+  const row = (x, kind) => `<div class="vrow" data-uid="${esc(x.uid)}" data-kind="${kind}">${go(x) ? `<a class="x ap-go" href="${esc(go(x))}" target="_blank" rel="noopener">` : '<div class="x">'}
       <div class="t">${kind === 'wait' ? '' : esc(x.whenTxt) + '　'}${esc(x.name)}${x.what ? '｜' + esc(x.what) : ''}</div>
-      ${kind === 'up' ? '' : `<div class="ap-q">「${esc(x.last)}」${esc(x.ago)}</div>`}</div>
+      ${kind === 'up' ? '' : `<div class="ap-q">「${esc(x.last)}」${esc(x.ago)}</div>`}${go(x) ? '</a>' : '</div>'}
       ${kind === 'up' ? '' : '<button type="button" class="vbtn dim" data-a="done">✓ 處理了</button>'}</div>`;
   const sec = (ic, title, note, list, kind) => `<section class="card"><div class="ap-h">${ic} ${title} <span class="n">${list.length}</span></div>
       <div class="meta">${note}</div>${list.length ? list.map((x) => row(x, kind)).join('') : '<div class="ap-q" style="padding:10px 0 2px">沒有</div>'}</section>`;
   $('#appt').innerHTML = `<div class="meta" style="margin:0 2px 10px">LINE／FB／IG 近 ${j.days || 14} 天的客人私訊${(j.bad || []).length ? '（⚠ ' + esc(j.bad.join('、')) + ' 這次讀不到）' : ''}　<button type="button" class="vbtn dim" style="min-height:32px;padding:0 10px;font-size:13px" onclick="loadAppt()">重新整理</button></div>`
+    + '<div class="meta" style="margin:0 2px 10px">點名字直接開那位客人的對話</div>'
     + sec('🟢', '近期要來', '客人講好要來的時間', j.up || [], 'up')
-    + sec('🟡', '還沒回', '想來、還沒約好時間；處理完按「✓ 處理了」，他再傳新訊息會再出現', j.wait || [], 'wait')
-    + sec('⚪', '過期待確認', '約的時間過了，看有沒有來', j.past || [], 'past');
+    + sec('🟡', '還沒回', '想來、還沒約好時間；處理完按「✓ 處理了」，他再傳新訊息會再出現', j.wait || [], 'wait');
   const n = (j.wait || []).length; $('#badgeA').hidden = !n; $('#badgeA').textContent = n;
 }
 document.addEventListener('click', async (e) => {
