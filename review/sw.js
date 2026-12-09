@@ -1,6 +1,11 @@
 // CHIU189 秘書：審稿／排程通知（2026-11-05；12/1 加通知紀錄）
 self.addEventListener('install', function (e) { self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
+// 2026-12-10 用戶：主畫面 App 按完通過跑回 12/9 舊版 → 打開網頁（navigate）一律跟網站拿最新的、不用手機裡存的舊網頁；沒網路才退回一般讀法
+self.addEventListener('fetch', function (e) {
+  if (e.request.mode !== 'navigate' || e.request.method !== 'GET') return;
+  e.respondWith(fetch(e.request, { cache: 'no-store' }).catch(function () { return fetch(e.request); }));
+});
 self.addEventListener('push', function (e) {
   var d = {}; try { d = e.data.json(); } catch (x) { d = { title: 'CHIU189 秘書', body: e.data ? e.data.text() : '' }; }
   e.waitUntil(Promise.all([
