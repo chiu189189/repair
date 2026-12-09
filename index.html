@@ -297,7 +297,7 @@ document.getElementById("lineAdd").onclick = e => { e.preventDefault(); location
   const d = t.getDay(), m = t.getHours() * 60 + t.getMinutes(), el = document.getElementById("open"), b = el.querySelector("b"), sm = el.querySelector("small");
   const hrs = "營業 12:00–22:00（週一公休）・";
   // 臨時店休：日期區間（含頭尾），過了自動恢復正常顯示
-  const OFF = [["2026-11-22", "2026-11-28", "11/29（日）"]];
+  const OFF = [["2026-12-20", "2026-12-21", "12/22（二）"]];
   const fmt = x => x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"), ymd = fmt(t);
   // 下次開門那天（今天還沒開就是今天，不然往後找、跳過週一）如果剛好店休，就預告恢復日
   const nx = new Date(t); if (!(d !== 1 && m < 720)) do nx.setDate(nx.getDate() + 1); while (nx.getDay() === 1);
