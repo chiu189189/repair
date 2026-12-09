@@ -11,6 +11,26 @@ const SITE = {
 };
 // 2026-11-10：電腦沒有 LINE App，「帶好訊息」的連結（oaMessage）會被 LINE 轉到官網首頁，客人卡住。
 // 電腦改開「加好友」頁（會顯示 QR Code，用手機掃）；手機、平板照舊直接開 LINE。
+// 2026-12-10 客人從哪裡來：同一個分頁第一次進官網時記下來源（FB／IG／Threads／Google／LINE…），報價頁送匿名「src」計數，秘書頁成效顯示
+window.chiu189Src = function(){
+  try { var k = sessionStorage.getItem("chiu189_src"); if (k) return k; } catch (e) {}
+  var s = "直接打開";
+  try {
+    var u = new URLSearchParams(location.search), ua = navigator.userAgent, us = (u.get("utm_source") || "").toLowerCase(), r = "";
+    try { r = new URL(document.referrer).hostname.toLowerCase(); } catch (e) {}
+    var self = r && r.replace(/^www\./, "") === location.hostname.replace(/^www\./, "");
+    if (/threads/.test(us) || /Barcelona/i.test(ua) || /(^|\.)threads\.(net|com)$/.test(r)) s = "Threads";
+    else if (/^(ig|instagram)/.test(us) || /Instagram/i.test(ua) || /(^|\.)instagram\.com$/.test(r)) s = "IG";
+    else if (/^(fb|facebook)/.test(us) || /FBAN|FBAV|FB_IAB/i.test(ua) || /(^|\.)(facebook\.com|fb\.me|fb\.com)$/.test(r) || u.has("fbclid")) s = "FB";
+    else if (/line/.test(us) || /\bLine\//i.test(ua) || /(^|\.)line\.me$/.test(r)) s = "LINE";
+    else if (/google/.test(us) || u.has("gclid") || /(^|\.)google\./.test(r)) s = "Google";
+    else if (self) s = "官網其他頁";
+    else if (r) s = "其他網站";
+  } catch (e) {}
+  try { if (s !== "官網其他頁") sessionStorage.setItem("chiu189_src", s); } catch (e) {}
+  return s;
+};
+window.chiu189Src();
 window.lineUrl = function(u){
   var ua = navigator.userAgent;
   var phone = /Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);

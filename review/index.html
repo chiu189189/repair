@@ -152,6 +152,7 @@ main { padding-top: 16px; padding-bottom: calc(100px + env(safe-area-inset-botto
 .btns button { flex: 1; min-width: 0; min-height: 48px; padding: 0 10px; border-radius: var(--r-md); border: 1px solid transparent; background: var(--soft); color: var(--ink); font-weight: 700; font-size: 16px; cursor: pointer; transition: transform .12s; }
 .btns button:active:not(:disabled) { transform: scale(.97); }
 .btns .okb { flex: 1.5; background: var(--accent); color: var(--accent-ink); }
+.li-row a.vplay { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: 6px; border-radius: 50%; background: var(--soft); color: var(--ink); font-size: 18px; text-decoration: none; }
 .btns a.vwatch { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: var(--r-md); font-weight: 700; font-size: 16px; text-decoration: none; }
 .btns .ghost { min-height: 42px; background: none; border: 1px dashed var(--line); color: var(--sub); font-size: 14px; font-weight: 600; }
 textarea, .datebox input { display: block; width: 100%; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; padding: 12px; margin-top: 12px; }
@@ -1129,7 +1130,8 @@ function renderReview() {
       btn = '<button type="button" class="okb sm" data-act="ok">發</button>'; }
     else if (vid) { pill = `<span class="pill vid">${ic('video')}影片</span>`;
       sub = past ? '<span class="due">日期過了</span>' : `<span class="dt">${esc(String(r.when).split('・')[0])}</span>`;
-      btn = past ? '<button type="button" class="sm" data-act="pickdate">選日期</button>' : '<button type="button" class="okb sm" data-act="ok">通過</button>'; }
+      btn = past ? '<button type="button" class="sm" data-act="pickdate">選日期</button>' : '<button type="button" class="okb sm" data-act="ok">通過</button>';
+      if (r.play) btn = `<a class="sm vplay" href="${esc(r.play)}" target="_blank" rel="noopener" aria-label="看影片">▶</a>` + btn; }
     else { pill = `<span class="pill img">${ic('doc')}${/冷知識/.test(r.id || '') ? '冷知識' : '教學文'}</span>`;
       sub = mode === 'backup' ? '<span>按通過排到最近空的一天</span>' : `<span class="dt">${esc(String(r.when).split('・')[0])}</span>`;
       btn = '<button type="button" class="okb sm" data-act="ok">通過</button>'; }
@@ -1540,6 +1542,7 @@ function listClick(e) {
   if (cb) { const card = cb.closest('.card'), r = reviews()[+card.dataset.i]; card.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === cb))); card.querySelector('.capbox').textContent = (r.caps || {})[cb.dataset.cap] || ''; return; }
   const ch = e.target.closest('button[data-chip]');
   if (ch) { const ta = ch.closest('.fixbox').querySelector('textarea'), on = ch.getAttribute('aria-pressed') !== 'true', c = ch.dataset.chip; ch.setAttribute('aria-pressed', String(on)); const parts = ta.value.split('、').map((x) => x.trim()).filter(Boolean).filter((x) => x !== c); if (on) parts.push(c); ta.value = parts.join('、'); return; }
+  if (e.target.closest('a.vplay')) return;   // 12/10 解說片 ▶：直接開影片，不展開卡片
   const b = e.target.closest('[data-act]'); if (!b) return;
   const card = b.closest('.card'), act = b.dataset.act, box = card.querySelector('.fixbox');
   if (act === 'toggle') { openFull(card, null); return; }
