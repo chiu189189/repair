@@ -1611,19 +1611,37 @@ let askLoaded = false;
 
 // ⑥ 📅 預約（2026-12-09）：秘書讀收銀記下的客人 LINE 訊息＋FB／IG 私訊（12/9 晚接上，近 14 天），Gemini 判斷誰想來、約了什麼時間。
 // 跟 LINE 秘書「預約」鈕同一份資料、同一份「處理了」記號。LINE 看不到老闆在後台回的話，所以「還沒回」＝想來但還沒講好時間
-let apptAt = 0, apptBusy = false;
-async function loadAppt() {
+let apptAt = 0, apptBusy = false, apptSt = '';
+// 12/10 用戶嫌慢（重抓一次 30 秒上下，IG 最慢）：先秒出上次整理好的（這台手機記的→伺服器存的），超過 3 分鐘就在背景重抓，好了自動換上
+const APPT_LS = 'chiu189_appt';
+async function loadAppt(fresh) {
   const box = $('#appt'); if (!box || apptBusy) return;
   apptBusy = true; apptAt = Date.now();
-  if (!box.dataset.has) box.innerHTML = '<div class="empty">整理客人訊息中…（約 5～10 秒）</div>';
+  if (!box.dataset.has) {
+    let c = null; try { c = JSON.parse(localStorage.getItem(APPT_LS) || 'null'); } catch (e) { c = null; }
+    if (c && c.up && Date.now() - (c.at || 0) < 864e5) { box.dataset.has = '1'; renderAppt(c); }
+    else box.innerHTML = '<div class="empty">整理客人訊息中…（第一次約 30 秒）</div>';
+  }
+  let j = null;
   try {
-    const j = await askApi({ a: 'appt' });
-    if (j) { box.dataset.has = '1'; renderAppt(j); }
+    if (fresh) apptStatus('重新讀取 LINE／FB／IG 中…（約 30 秒）');
+    j = await askApi(fresh ? { a: 'appt', fresh: 1 } : { a: 'appt' });
+    if (j) apptShow(j);
+    if (j && !fresh && (j.now || Date.now()) - (j.at || 0) > 3 * 60e3) { apptStatus('更新中…（約 30 秒）'); j = await askApi({ a: 'appt', fresh: 1 }); if (j) apptShow(j); }
   } catch (e) {
-    box.innerHTML = `<div class="empty">${esc(e.message === 'pin' ? '密碼不對，請重新整理再輸入' : '讀不到預約資料，等一下再試')}<br><button type="button" class="vbtn" style="margin-top:12px" onclick="loadAppt()">再試一次</button></div>`;
+    if (box.dataset.has) apptStatus('⚠ 這次沒更新到，顯示的是之前的');
+    else box.innerHTML = `<div class="empty">${esc(e.message === 'pin' ? '密碼不對，請重新整理再輸入' : '讀不到預約資料，等一下再試')}<br><button type="button" class="vbtn" style="margin-top:12px" onclick="loadAppt()">再試一次</button></div>`;
   }
   apptBusy = false;
 }
+function apptShow(j) {
+  // 伺服器時間跟手機時間可能差幾分鐘 → 用伺服器的 now 換算成這台手機的時間再記
+  const at = Date.now() - ((j.now || Date.now()) - (j.at || Date.now())), o = Object.assign({}, j, { at: at });
+  $('#appt').dataset.has = '1'; apptSt = ''; renderAppt(o);
+  try { localStorage.setItem(APPT_LS, JSON.stringify({ up: o.up, wait: o.wait, bad: o.bad, days: o.days, at: at })); } catch (e) {}
+}
+function apptStatus(t) { apptSt = t; const el = $('#apptSt'); if (el) el.textContent = t; }
+function apptAgo(at) { const m = Math.round((Date.now() - at) / 6e4); return m < 1 ? '剛剛整理' : m < 60 ? m + ' 分鐘前整理' : Math.round(m / 60) + ' 小時前整理'; }
 function renderAppt(j) {
   // 12/10 點整列開那位客人的對話（LINE 後台聊天／FB 粉專收件匣／IG 私訊）；只收 https 開頭的，沒連結就維持不能點
   const go = (x) => /^https:\/\/(chat\.line\.biz|www\.facebook\.com|ig\.me)\//.test(x.chat || '') ? x.chat : '';
@@ -1633,7 +1651,8 @@ function renderAppt(j) {
       ${kind === 'up' ? '' : '<button type="button" class="vbtn dim" data-a="done">✓ 處理了</button>'}</div>`;
   const sec = (ic, title, note, list, kind) => `<section class="card"><div class="ap-h">${ic} ${title} <span class="n">${list.length}</span></div>
       <div class="meta">${note}</div>${list.length ? list.map((x) => row(x, kind)).join('') : '<div class="ap-q" style="padding:10px 0 2px">沒有</div>'}</section>`;
-  $('#appt').innerHTML = `<div class="meta" style="margin:0 2px 10px">LINE／FB／IG 近 ${j.days || 14} 天的客人私訊${(j.bad || []).length ? '（⚠ ' + esc(j.bad.join('、')) + ' 這次讀不到）' : ''}　<button type="button" class="vbtn dim" style="min-height:32px;padding:0 10px;font-size:13px" onclick="loadAppt()">重新整理</button></div>`
+  $('#appt').innerHTML = `<div class="meta" style="margin:0 2px 10px">LINE／FB／IG 近 ${j.days || 14} 天的客人私訊${(j.bad || []).length ? '（⚠ ' + esc(j.bad.join('、')) + ' 這次讀不到）' : ''}　<button type="button" class="vbtn dim" style="min-height:32px;padding:0 10px;font-size:13px" onclick="loadAppt(1)">重新整理</button></div>`
+    + `<div class="meta" style="margin:0 2px 10px">${j.at ? esc(apptAgo(j.at)) : ''}　<span id="apptSt" style="color:var(--gold)">${esc(apptSt)}</span></div>`
     + '<div class="meta" style="margin:0 2px 10px">點名字直接開那位客人的對話</div>'
     + sec('🟢', '近期要來', '客人講好要來的時間', j.up || [], 'up')
     + sec('🟡', '還沒回', '想來、還沒約好時間；處理完按「✓ 處理了」，他再傳新訊息會再出現', j.wait || [], 'wait');
@@ -1642,7 +1661,7 @@ function renderAppt(j) {
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('#appt [data-a="done"]'); if (!b) return;
   const r = b.closest('.vrow'); b.disabled = true; b.textContent = '記下中…';
-  try { await askApi({ a: 'appt_done', uid: r.dataset.uid }); r.remove(); const n = document.querySelectorAll('#appt [data-kind="wait"]').length; $('#badgeA').hidden = !n; $('#badgeA').textContent = n; }
+  try { await askApi({ a: 'appt_done', uid: r.dataset.uid }); r.remove(); try { const c = JSON.parse(localStorage.getItem(APPT_LS) || 'null'); if (c && c.wait) { c.wait = c.wait.filter((x) => x.uid !== r.dataset.uid); localStorage.setItem(APPT_LS, JSON.stringify(c)); } } catch (err2) {} const n = document.querySelectorAll('#appt [data-kind="wait"]').length; $('#badgeA').hidden = !n; $('#badgeA').textContent = n; }
   catch (err) { b.disabled = false; b.textContent = '✓ 處理了'; }
 });
 
@@ -1811,7 +1830,7 @@ $('#video').addEventListener('click', async (e) => {
     ptr.style.opacity = 1; ptr.style.transform = 'translate(-50%, 0)'; main.style.transform = '';
     txt.textContent = t === 'appt' ? '整理客人訊息中…（約 30 秒）' : '更新中…';
     const jobs = [load()];
-    if (t === 'appt') { apptAt = Date.now(); jobs.push((async () => { while (apptBusy) await new Promise((ok) => setTimeout(ok, 300)); await loadAppt(); })()); }
+    if (t === 'appt') { apptAt = Date.now(); jobs.push((async () => { if (!apptBusy) return loadAppt(1); while (apptBusy) await new Promise((ok) => setTimeout(ok, 300)); })()); }   // 往下拉＝要最新的；正在抓就等它（不重抓第二次，Gemini 12/10）
     if (t === 'video') { vidAt = Date.now(); jobs.push(loadVid()); }
     await Promise.all(jobs.map((p) => Promise.resolve(p).catch(() => {})));
     while (loading) await new Promise((ok) => setTimeout(ok, 200));   // 剛好在自動更新：等它跑完
