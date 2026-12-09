@@ -1598,7 +1598,7 @@ $('#askSend').addEventListener('click', async () => {
 });
 let askLoaded = false;
 
-// ⑥ 📅 預約（2026-12-09）：秘書讀收銀記下的客人 LINE 訊息（近 14 天），Gemini 判斷誰想來、約了什麼時間。
+// ⑥ 📅 預約（2026-12-09）：秘書讀收銀記下的客人 LINE 訊息＋FB／IG 私訊（12/9 晚接上，近 14 天），Gemini 判斷誰想來、約了什麼時間。
 // 跟 LINE 秘書「預約」鈕同一份資料、同一份「處理了」記號。LINE 看不到老闆在後台回的話，所以「還沒回」＝想來但還沒講好時間
 let apptAt = 0, apptBusy = false;
 async function loadAppt() {
@@ -1620,7 +1620,7 @@ function renderAppt(j) {
       ${kind === 'up' ? '' : '<button type="button" class="vbtn dim" data-a="done">✓ 處理了</button>'}</div>`;
   const sec = (ic, title, note, list, kind) => `<section class="card"><div class="ap-h">${ic} ${title} <span class="n">${list.length}</span></div>
       <div class="meta">${note}</div>${list.length ? list.map((x) => row(x, kind)).join('') : '<div class="ap-q" style="padding:10px 0 2px">沒有</div>'}</section>`;
-  $('#appt').innerHTML = `<div class="meta" style="margin:0 2px 10px">LINE 近 ${j.days || 14} 天的客人訊息（FB／IG 還沒接）　<button type="button" class="vbtn dim" style="min-height:32px;padding:0 10px;font-size:13px" onclick="loadAppt()">重新整理</button></div>`
+  $('#appt').innerHTML = `<div class="meta" style="margin:0 2px 10px">LINE／FB／IG 近 ${j.days || 14} 天的客人私訊${(j.bad || []).length ? '（⚠ ' + esc(j.bad.join('、')) + ' 這次讀不到）' : ''}　<button type="button" class="vbtn dim" style="min-height:32px;padding:0 10px;font-size:13px" onclick="loadAppt()">重新整理</button></div>`
     + sec('🟢', '近期要來', '客人講好要來的時間', j.up || [], 'up')
     + sec('🟡', '還沒回', '想來、還沒約好時間；處理完按「✓ 處理了」，他再傳新訊息會再出現', j.wait || [], 'wait')
     + sec('⚪', '過期待確認', '約的時間過了，看有沒有來', j.past || [], 'past');
