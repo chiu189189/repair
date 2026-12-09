@@ -1172,7 +1172,7 @@ function sdMore(x) {
   return `<div class="sd-more">${pics.length ? `<div class="sd-pics">${pics.map((u, k) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="第 ${k + 1} 張圖" loading="lazy"></a>`).join('')}</div>` : ''}
     ${fbig ? cap(x.k === 'vid' ? '影片文案' : 'FB／IG', x.cap) : ''}${th ? cap('Threads', x.cth) : ''}${!fbig && !th ? cap('文案', x.cap || x.cth) : ''}</div>`;
 }
-// 2026-11-18 用戶選行程 A：一天一行清單；沒排圖文的日子空一格虛線；已發的收起來
+// 2026-11-18 用戶選行程 A：一天一行清單；沒排圖文的日子空一格虛線（12/9：11 點解說片也算有排）；已發的收起來
 function renderSched() {
   const items = (sched().schedule || []).slice().sort((x, y) => (x.at < y.at ? -1 : 1));
   if (!items.length) { $('#sched').innerHTML = '<div class="empty">還沒有排程資料</div>'; return; }
@@ -1194,7 +1194,7 @@ function renderSched() {
     const si = sdList.push(x) - 1, has = !!(x.cap || x.cth || (x.pics && x.pics.length)), op = has && sdOpen.has(sdKey(x));
     const [kn, kc] = kind(x), d = new Date(k + 'T00:00:00'), isT = k === tk, vid = x.k === 'vid';
     const plats = x.p.filter((v) => v !== 'Threads').join('・');
-    const t = !vid && x.th ? thS[x.th] || ['Threads', ''] : null;
+    const t = x.th ? thS[x.th] || ['Threads', ''] : null;   // 12/9：11 點解說片也發 Threads，影片行一起顯示
     let st;
     if (x.ck === 'ok') st = `<span class="good">${esc(x.p.join('・'))} 都發了 ✓</span>`;
     else if (x.ck === 'fail') st = `<span class="bad">沒發出去${x.ckn ? '：' + esc(x.ckn) : ''}</span>`;
@@ -1203,13 +1203,13 @@ function renderSched() {
       <div class="sd-th">${x.img ? `<img src="${esc(x.img)}" alt="" loading="lazy">` : ic(vid ? 'video' : 'doc')}</div>
       <div class="sd-bd"><div class="sd-kd"><span class="pill ${kc}">${kn}</span><span>${esc(x.at.slice(11, 16))}</span></div><div class="sd-tt">${esc(ttl(x))}</div><div class="sd-st">${st}</div></div>${has ? `<span class="sd-cv">${ic('chev')}</span>` : ''}</div>${op ? sdMore(x) : ''}`;
   };
-  const gap = (k, inDay) => `<div class="sd gap">${inDay ? '' : dt(k)}<div class="sd-bd">11:00 還沒排圖文</div></div>`;
+  const gap = (k, inDay) => `<div class="sd gap">${inDay ? '' : dt(k)}<div class="sd-bd">11:00 還沒排貼文</div></div>`;
   let html = '', curSec = '';
   for (let i = 0; i < total; i++) {
     const k = dayKey(new Date(now.getTime() + i * 864e5)), wk = monday(new Date(k + 'T00:00:00'));
     const sec = wk === thisWk ? '這週' : wk === nextWk ? '下週' : '之後';
     if (sec !== curSec) { html += `<div class="sec">${sec}</div>`; curSec = sec; }
-    const list = days[k] || [], noImg = !list.some((x) => x.k === 'img') && !(i === 0 && now.getHours() >= 12);
+    const list = days[k] || [], noImg = !list.some((x) => x.k === 'img' || x.at.slice(11, 13) === '11') && !(i === 0 && now.getHours() >= 12);
     // 2026-11-22 用戶選 A：同一天兩篇以上（或一支影片＋還沒排圖文）併成一張卡，日期只寫一次
     if (list.length + (noImg ? 1 : 0) > 1) html += `<div class="sd-day${k === tk ? ' today' : ''}${list.some((x) => x.ck === 'fail') ? ' fail' : ''}">${dt(k)}<div class="sd-rows">${list.map((x) => it(x, k, 1)).join('')}${noImg ? gap(k, 1) : ''}</div></div>`;
     else html += list.map((x) => it(x, k)).join('') + (noImg ? gap(k) : '');
