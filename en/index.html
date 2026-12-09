@@ -314,9 +314,17 @@ document.getElementById("lineAdd").onclick = e => { e.preventDefault(); location
   const t = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Taipei" }));
   const d = t.getDay(), m = t.getHours() * 60 + t.getMinutes(), el = document.getElementById("open"), b = el.querySelector("b"), sm = el.querySelector("small");
   const hrs = "Hours 12:00–22:00 (closed Mon) · ";
-  if (d !== 1 && m >= 720 && m < 1320) { el.classList.add("on"); b.textContent = "Open now · until 22:00"; sm.firstChild.textContent = hrs; sm.lastChild.textContent = " anytime"; }
+  // 臨時店休：跟中文首頁同一份日期（共用/店休.py 一起改），過了自動恢復
+  const OFF = [["2026-11-22", "2026-11-28", "Sun 11/29"]];
+  const fmt = x => x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"), ymd = fmt(t);
+  // 下次開門那天（今天還沒開就是今天，不然往後找、跳過週一）如果剛好店休，就預告恢復日
+  const nx = new Date(t); if (!(d !== 1 && m < 720)) do nx.setDate(nx.getDate() + 1); while (nx.getDay() === 1);
+  const soon = OFF.find(r => fmt(nx) >= r[0] && fmt(nx) <= r[1]);
+  const off = OFF.find(r => ymd >= r[0] && ymd <= r[1]);
+  if (off) { b.textContent = "Temporarily closed · reopens " + off[2] + " 12:00"; sm.firstChild.textContent = ""; sm.lastChild.textContent = " now, we'll reply when we're back"; }
+  else if (d !== 1 && m >= 720 && m < 1320) { el.classList.add("on"); b.textContent = "Open now · until 22:00"; sm.firstChild.textContent = hrs; sm.lastChild.textContent = " anytime"; }
   else {
-    b.textContent = d === 1 ? "Closed today · opens Tue 12:00" : m < 720 ? "Opens today at 12:00" : (d === 0 ? "Closed now · opens Tue 12:00" : "Closed now · opens tomorrow 12:00");
+    b.textContent = soon ? "Closed for a break · reopens " + soon[2] + " 12:00" : d === 1 ? "Closed today · opens Tue 12:00" : m < 720 ? "Opens today at 12:00" : (d === 0 ? "Closed now · opens Tue 12:00" : "Closed now · opens tomorrow 12:00");
     sm.firstChild.textContent = hrs; sm.lastChild.textContent = " now, we'll reply when we open";
   }
   document.getElementById("openLine").onclick = e => { e.preventDefault(); document.getElementById("lineBtn").click(); };
