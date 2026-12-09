@@ -400,6 +400,17 @@ details.fold details.fold .bar { background: var(--card); }
 /* 📅 預約分頁（2026-12-09）：客人 LINE 訊息整理成 近期要來／還沒回（12/10 拿掉過期待確認） */
 .ap-h { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; }
 .ap-h .n { color: var(--sub); font-weight: 700; font-size: 14px; }
+/* 12/10 03:4x 用戶選：左邊一欄放日期（像行程分頁）＋平台色標、名字大字、型號金色第二行 */
+.ap-row { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.ap-dt { flex: none; width: 58px; text-align: center; line-height: 1.25; }
+.ap-dt b { display: block; font-size: 16px; font-weight: 800; }
+.ap-dt i { font-style: normal; font-size: 12px; color: var(--sub); }
+.ap-main { min-width: 0; flex: 1; }
+.ap-nm { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.ap-b { display: inline-block; font-size: 11px; font-weight: 800; color: #fff; border-radius: 6px; padding: 1px 6px; margin-right: 6px; vertical-align: 2px; }
+.ap-b.LINE { background: #06c755; } .ap-b.FB { background: #1877f2; } .ap-b.IG { background: linear-gradient(45deg, #f58529, #dd2a7b, #8134af); }
+.ap-what { color: var(--gold); font-size: 14px; font-weight: 600; margin-top: 2px; }
+.ap-row .ap-q { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 .ap-q { font-size: 13px; color: var(--sub); margin-top: 2px; overflow-wrap: anywhere; }
 a.x.ap-go { color: inherit; text-decoration: none; -webkit-tap-highlight-color: rgba(0,0,0,.08); }   /* 12/10 點整列開客人對話 */
 /* 🎬 剪片分頁（2026-11-21，用戶選 A：剪好等你看 → 正在剪 → 素材資料夾） */
@@ -1651,9 +1662,19 @@ function renderAppt(j) {
   // 12/10 點整列開那位客人的對話（LINE 後台聊天／FB 粉專收件匣／IG 私訊）；只收 https 開頭的，沒連結就維持不能點
   // 12/10 02:10 用戶：💬 符號不要；LINE 開官方帳號 App 首頁、點的同時複製客人名字（沒有直達某人對話的網址）；FB 開 Business Suite 收件匣
   const go = (x) => /^https:\/\/(manager\.line\.biz|business\.facebook\.com|ig\.me)\//.test(x.chat || '') ? x.chat : '';
+  // 左邊日期欄：近期要來＝月/日＋時間（沒時間寫今天／明天／週幾）；還沒回＝多久前
+  const apDt = (x, kind) => {
+    if (kind !== 'up') { const a = String(x.ago || '').replace(/前$/, '').trim(); return `<div class="ap-dt"><b>${esc(a || '—')}</b><i>${a ? '前' : ''}</i></div>`; }
+    const m = /^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}:\d{2}))?$/.exec(x.when || ''); if (!m) return `<div class="ap-dt"><b>${esc(x.whenTxt || '')}</b></div>`;
+    const d = new Date(+m[1], +m[2] - 1, +m[3]), t0 = new Date(); t0.setHours(0, 0, 0, 0); const diff = Math.round((d - t0) / 864e5);
+    const sub = m[4] || (diff === 0 ? '今天' : diff === 1 ? '明天' : '週' + '日一二三四五六'[d.getDay()]);
+    return `<div class="ap-dt"><b>${+m[2]}/${+m[3]}</b><i>${esc(sub)}</i></div>`;
+  };
   const row = (x, kind) => `<div class="vrow" data-uid="${esc(x.uid)}" data-kind="${kind}">${go(x) ? `<a class="x ap-go" href="${esc(go(x))}" target="_blank" rel="noopener"${x.src === 'LINE' ? ` data-copy="${esc(String(x.name || '').replace(/^LINE｜/, ''))}"` : ''}>` : '<div class="x">'}
-      <div class="t">${kind === 'wait' ? '' : esc(x.whenTxt) + '　'}${esc(x.name)}${x.what ? '｜' + esc(x.what) : ''}</div>
-      ${kind === 'up' ? '' : `<div class="ap-q">「${esc(x.last)}」${esc(x.ago)}</div>`}${go(x) ? '</a>' : '</div>'}
+      <div class="ap-row">${apDt(x, kind)}<div class="ap-main">
+      <div class="ap-nm"><span class="ap-b ${esc(x.src)}">${esc(x.src)}</span>${esc(String(x.name || '').replace(/^(LINE|FB|IG)｜/, ''))}</div>
+      ${x.what ? `<div class="ap-what">${esc(x.what)}</div>` : ''}
+      ${kind === 'up' ? '' : `<div class="ap-q">「${esc(x.last)}」</div>`}</div></div>${go(x) ? '</a>' : '</div>'}
       ${kind === 'up' ? '' : '<button type="button" class="vbtn dim" data-a="done">✓ 處理了</button>'}</div>`;
   const sec = (ic, title, note, list, kind) => `<section class="card"><div class="ap-h">${ic} ${title} <span class="n">${list.length}</span></div>
       <div class="meta">${note}</div>${list.length ? list.map((x) => row(x, kind)).join('') : '<div class="ap-q" style="padding:10px 0 2px">沒有</div>'}</section>`;
