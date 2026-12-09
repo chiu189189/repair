@@ -1070,6 +1070,7 @@ function fullCard(r, i) {
       ${imgBox(r)}
       ${n > 1 ? `<div class="hint">${r.kind === 'vid' ? `影片畫面 ${n} 張` : `共 ${n} 張`}，左右滑 →</div>` : ''}
       <ul class="check">${(r.check || []).map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
+      ${r.play ? `<div class="btns"><a class="vwatch" style="flex:1;background:var(--soft);color:var(--ink)" href="${esc(r.play)}" target="_blank" rel="noopener">▶ 看整支影片</a></div>` : ''}
       ${(() => { const ks = ['FB', 'IG', 'Threads'].filter((k) => caps[k]).filter((k) => !(k === 'IG' && caps.IG === caps.FB)); if (!ks.length) return ''; const lab = (k) => k === 'FB' && caps.IG === caps.FB ? 'FB／IG' : k;
         return `<div class="seg" role="group" aria-label="文案">${ks.map((k, j) => `<button type="button" data-cap="${k}" aria-pressed="${j === 0}">${lab(k)}</button>`).join('')}</div><div class="capbox">${esc(caps[ks[0]])}</div>`; })()}
       <div class="btns"><button type="button" class="okb" data-act="ok"${st === 'ok' ? ' disabled' : ''}>${st === 'ok' ? '已通過 ✓' : '通過'}</button><button type="button" data-act="date">改日期</button><button type="button" data-act="fix">要改</button></div>
@@ -1401,6 +1402,12 @@ function renderStats() {
     return `<div class="sc"><div class="sc-hd"><span class="sc-t"><span class="sc-ic">${ic('search')}</span>客人在查什麼</span><span class="seg2">${['7', '30'].map((k) => `<button type="button" data-qr="${k}" aria-pressed="${qr === k}">${k} 天</button>`).join('')}</span></div>
       <div class="sc-big"><b>${n(Q.view)}</b><i>次打開報價頁</i></div>
       ${(Q.daily || []).length ? (() => { const dd = Q.daily, mx = Math.max(1, ...dd.map((x) => x[1])); return `<div class="qdays">${dd.map(([d, v], i) => `<div title="${esc(d)} ${v} 次"><b>${dd.length <= 14 || v === mx || i === dd.length - 1 ? n(v) : ''}</b><i style="height:calc((100% - 34px) * ${(v / mx).toFixed(3)})"></i>${dd.length <= 7 || (dd.length - 1 - i) % 7 === 0 ? `<span>${esc(d)}</span>` : '<span></span>'}</div>`).join('')}</div>`; })() : ''}
+      ${(() => {   // 2026-12-10 客人從哪裡來（參考朋友 FAFA 後台）：用戶在截圖畫線這塊
+        const sf = ((st.site || {}).q || {}).srcFirst || '', sr = Q.src || [];
+        if (!sr.length) return sub('從哪裡來', sf ? '' : '12/10 起開始記錄，明天就看得到') + (sf ? '' : '<div class="sc-desc">還沒有資料</div>');
+        const tot = sr.reduce((a, b) => a + b[1], 0);
+        return sub('從哪裡來', `${sf ? esc(sf.slice(5).replace('-', '/')) + ' 起・' : ''}共 ${n(tot)} 次打開`) + bars(sr, ' 次');
+      })()}
       <div class="sc-desc qdesc">${(Q.funnel || [])[0] !== Q.view ? '下面的步驟從 11/4 開始記錄，所以第一格比較少' : '下面是一步步走到預約的人數'}</div>
       ${steps}
       ${(Q.cats || []).length ? sub('想修什麼', '客人加進報價的項目') + bars(Q.cats, ' 次') : ''}
