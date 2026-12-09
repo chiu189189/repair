@@ -108,7 +108,7 @@ b, strong { font-weight: 700; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* 底部分頁（單手拇指按得到） */
-.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(4, minmax(0, 130px)); justify-content: center; padding: 6px max(8px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-right)); background: var(--card); border-top: 1px solid var(--line); }
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(5, minmax(0, 120px)); justify-content: center; padding: 6px max(8px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-right)); background: var(--card); border-top: 1px solid var(--line); }
 .tabs button { position: relative; border: 0; background: none; color: var(--sub); font-size: 11.5px; font-weight: 600; letter-spacing: .04em; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; }
 .tabs .ti-ic { display: grid; place-items: center; width: 56px; height: 30px; border-radius: 999px; font-size: 21px; transition: background-color .2s; }
 .tabs button[aria-selected="true"] { color: var(--ink); font-weight: 800; }
@@ -394,6 +394,10 @@ details.fold details.fold .bar { background: var(--card); }
 .note2 .best { color: var(--gold); }
 
 /* 問我 */
+/* 📅 預約分頁（2026-12-09）：客人 LINE 訊息整理成 近期要來／還沒回／過期待確認 */
+.ap-h { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; }
+.ap-h .n { color: var(--sub); font-weight: 700; font-size: 14px; }
+.ap-q { font-size: 13px; color: var(--sub); margin-top: 2px; overflow-wrap: anywhere; }
 /* 🎬 剪片分頁（2026-11-21，用戶選 A：剪好等你看 → 正在剪 → 素材資料夾） */
 .vthumb { display: block; width: 100%; aspect-ratio: 16 / 9; max-width: 100%; object-fit: cover; border-radius: var(--r-md); background: var(--soft); margin-bottom: 12px; }
 .vph { display: grid; place-items: center; color: var(--mute); font-size: 28px; }
@@ -652,6 +656,7 @@ body.nopin .tabs, body.nopin [id^="pane-"], body.nopin #today, body.nopin #upd {
   <section class="pane" id="pane-review"><div id="greet" class="greet"></div><div id="list"></div><div id="todo"></div><div id="done"></div></section>
   <section class="pane" id="pane-sched" hidden><div id="sched"></div></section>
   <section class="pane" id="pane-stats" hidden><div id="stats"></div></section>
+  <section class="pane" id="pane-appt" hidden><div id="appt"></div></section>
   <section class="pane" id="pane-video" hidden><div id="video"></div></section>
   <section class="pane" id="pane-ask" hidden>
     <div class="card"><h2>有事問我</h2><div class="meta">想改排程、問成效、指定下一篇題目…打一句話就好。通常 15 分鐘內回覆（比較複雜的會等到 12:20、20:40），結果會傳 LINE 也會顯示在下面。</div>
@@ -665,6 +670,7 @@ body.nopin .tabs, body.nopin [id^="pane-"], body.nopin #today, body.nopin #upd {
   <button type="button" role="tab" data-tab="review" aria-selected="true"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>待辦<span class="badge" id="badge" hidden></span></button>
   <button type="button" role="tab" data-tab="sched" aria-selected="false"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>行程</button>
   <button type="button" role="tab" data-tab="stats" aria-selected="false"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-5M13 17V7M18 17v-8"/></svg></span>成效</button>
+  <button type="button" role="tab" data-tab="appt" aria-selected="false"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span>預約<span class="badge" id="badgeA" hidden></span></button>
   <button type="button" role="tab" data-tab="video" aria-selected="false"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/></svg></span>剪片<span class="badge" id="badgeV" hidden></span></button>
 </nav>
 
@@ -747,11 +753,12 @@ document.getElementById('askBtn').addEventListener('click', () => { setTab('ask'
 function setTab(t) {
   const ab = document.getElementById('askBtn'); if (ab) ab.setAttribute('aria-pressed', String(t === 'ask'));
   document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
-  ['review', 'sched', 'stats', 'video', 'ask'].forEach((k) => { $('#pane-' + k).hidden = k !== t; });
+  ['review', 'sched', 'stats', 'appt', 'video', 'ask'].forEach((k) => { $('#pane-' + k).hidden = k !== t; });
   $('#today').hidden = t !== 'sched' || !$('#today').dataset.has;
   try { sessionStorage.setItem('chiu189_tab', t); } catch (e) {}
   if (t === 'ask' && !askLoaded) { askLoaded = true; loadAsk(); }
   if (t === 'video' && Date.now() - vidAt > 30000) loadVid();
+  if (t === 'appt' && Date.now() - apptAt > 60000) loadAppt();
 }
 
 let firstLoad = true, loading = false, lastLoad = 0;
@@ -1590,6 +1597,41 @@ $('#askSend').addEventListener('click', async () => {
   $('#askSend').disabled = false;
 });
 let askLoaded = false;
+
+// ⑥ 📅 預約（2026-12-09）：秘書讀收銀記下的客人 LINE 訊息（近 14 天），Gemini 判斷誰想來、約了什麼時間。
+// 跟 LINE 秘書「預約」鈕同一份資料、同一份「處理了」記號。LINE 看不到老闆在後台回的話，所以「還沒回」＝想來但還沒講好時間
+let apptAt = 0, apptBusy = false;
+async function loadAppt() {
+  const box = $('#appt'); if (!box || apptBusy) return;
+  apptBusy = true; apptAt = Date.now();
+  if (!box.dataset.has) box.innerHTML = '<div class="empty">整理客人訊息中…（約 5～10 秒）</div>';
+  try {
+    const j = await askApi({ a: 'appt' });
+    if (j) { box.dataset.has = '1'; renderAppt(j); }
+  } catch (e) {
+    box.innerHTML = `<div class="empty">${esc(e.message === 'pin' ? '密碼不對，請重新整理再輸入' : '讀不到預約資料，等一下再試')}<br><button type="button" class="vbtn" style="margin-top:12px" onclick="loadAppt()">再試一次</button></div>`;
+  }
+  apptBusy = false;
+}
+function renderAppt(j) {
+  const row = (x, kind) => `<div class="vrow" data-uid="${esc(x.uid)}" data-kind="${kind}"><div class="x">
+      <div class="t">${kind === 'wait' ? '' : esc(x.whenTxt) + '　'}${esc(x.name)}${x.what ? '｜' + esc(x.what) : ''}</div>
+      ${kind === 'up' ? '' : `<div class="ap-q">「${esc(x.last)}」${esc(x.ago)}</div>`}</div>
+      ${kind === 'up' ? '' : '<button type="button" class="vbtn dim" data-a="done">✓ 處理了</button>'}</div>`;
+  const sec = (ic, title, note, list, kind) => `<section class="card"><div class="ap-h">${ic} ${title} <span class="n">${list.length}</span></div>
+      <div class="meta">${note}</div>${list.length ? list.map((x) => row(x, kind)).join('') : '<div class="ap-q" style="padding:10px 0 2px">沒有</div>'}</section>`;
+  $('#appt').innerHTML = `<div class="meta" style="margin:0 2px 10px">LINE 近 ${j.days || 14} 天的客人訊息（FB／IG 還沒接）　<button type="button" class="vbtn dim" style="min-height:32px;padding:0 10px;font-size:13px" onclick="loadAppt()">重新整理</button></div>`
+    + sec('🟢', '近期要來', '客人講好要來的時間', j.up || [], 'up')
+    + sec('🟡', '還沒回', '想來、還沒約好時間；處理完按「✓ 處理了」，他再傳新訊息會再出現', j.wait || [], 'wait')
+    + sec('⚪', '過期待確認', '約的時間過了，看有沒有來', j.past || [], 'past');
+  const n = (j.wait || []).length; $('#badgeA').hidden = !n; $('#badgeA').textContent = n;
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('#appt [data-a="done"]'); if (!b) return;
+  const r = b.closest('.vrow'); b.disabled = true; b.textContent = '記下中…';
+  try { await askApi({ a: 'appt_done', uid: r.dataset.uid }); r.remove(); const n = document.querySelectorAll('#appt [data-kind="wait"]').length; $('#badgeA').hidden = !n; $('#badgeA').textContent = n; }
+  catch (err) { b.disabled = false; b.textContent = '✓ 處理了'; }
+});
 
 // ⑤ 🎬 剪片（2026-11-21）：資料＝行程同步帶上來的 sched().video（素材資料夾、剪好的片＋小圖），
 // 進度＝交代裡的【剪片】【剪片修改】【剪片定案】（跟 LINE 秘書同一份；Mac 每 15 分鐘接手，line_video.py）
