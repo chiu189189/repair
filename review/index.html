@@ -399,7 +399,7 @@ details.fold details.fold .bar { background: var(--card); }
 .note2 .best { color: var(--gold); }
 
 /* 問我 */
-/* 📅 預約分頁（2026-12-09）：客人 LINE 訊息整理成 近期要來／還沒回（12/10 拿掉過期待確認） */
+/* 📅 預約分頁（2026-12-09）：客人 LINE 訊息整理成 近期要來（12/10 拿掉過期待確認、還沒回） */
 .ap-h { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; }
 .ap-h .n { color: var(--sub); font-weight: 700; font-size: 14px; }
 /* 12/10 03:4x 用戶選：左邊一欄放日期（像行程分頁）＋平台色標、名字大字、型號金色第二行 */
@@ -547,6 +547,7 @@ details.sd-past { margin: 0 0 4px; }
 .sd-pics { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
 .sd-pics a { flex: none; width: 72%; max-width: 260px; scroll-snap-align: start; }
 .sd-pics img { width: 100%; aspect-ratio: 4 / 5; object-fit: contain; border-radius: var(--r-sm); background: var(--soft); display: block; }
+.sd-vid { display: block; width: 100%; max-width: 300px; max-height: 60vh; margin: 0 auto 8px; border-radius: var(--r-sm); background: #000; }
 .sd-cap h4 { margin: 0 0 4px; font-size: 12px; color: var(--sub); font-weight: 600; border-bottom: 1px solid var(--line); padding-bottom: 3px; }
 .sd-cap p { margin: 0; font-size: 13.5px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
 details.sd-past .sd { opacity: .75; }
@@ -1201,7 +1202,7 @@ function sdMore(x) {
   const pl = x.p || [], fbig = x.k === 'vid' || pl.some((v) => v !== 'Threads'), th = x.k !== 'vid' && (pl.includes('Threads') || x.th);
   const pics = x.pics && x.pics.length ? x.pics : x.img ? [x.img] : [];
   const cap = (h, t) => t ? `<div class="sd-cap"><h4>${h}</h4><p>${esc(t)}</p></div>` : '';
-  return `<div class="sd-more">${pics.length ? `<div class="sd-pics">${pics.map((u, k) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="第 ${k + 1} 張圖" loading="lazy"></a>`).join('')}</div>` : ''}
+  return `<div class="sd-more">${x.vurl ? `<video class="sd-vid" src="${esc(x.vurl)}" controls playsinline preload="metadata"></video>` : ''}${pics.length ? `<div class="sd-pics">${pics.map((u, k) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="第 ${k + 1} 張圖" loading="lazy"></a>`).join('')}</div>` : ''}
     ${fbig ? cap(x.k === 'vid' ? '影片文案' : 'FB／IG', x.cap) : ''}${th ? cap('Threads', x.cth) : ''}${!fbig && !th ? cap('文案', x.cap || x.cth) : ''}</div>`;
 }
 // 2026-11-18 用戶選行程 A：一天一行清單；沒排圖文的日子空一格虛線（12/9：11 點解說片也算有排）；已發的收起來
@@ -1223,7 +1224,7 @@ function renderSched() {
   sdList = [];
   const dt = (k) => { const d = new Date(k + 'T00:00:00'), isT = k === tk; return `<div class="sd-dt"><b>${isT ? '今天' : `${d.getMonth() + 1}/${d.getDate()}`}</b><span>${isT ? `${d.getMonth() + 1}/${d.getDate()}` : '週' + WD[d.getDay()]}</span></div>`; };
   const it = (x, k, inDay) => {
-    const si = sdList.push(x) - 1, has = !!(x.cap || x.cth || (x.pics && x.pics.length)), op = has && sdOpen.has(sdKey(x));
+    const si = sdList.push(x) - 1, has = !!(x.cap || x.cth || x.vurl || (x.pics && x.pics.length)), op = has && sdOpen.has(sdKey(x));
     const [kn, kc] = kind(x), d = new Date(k + 'T00:00:00'), isT = k === tk, vid = x.k === 'vid';
     const plats = x.p.filter((v) => v !== 'Threads').join('・');
     const t = x.th ? thS[x.th] || ['Threads', ''] : null;   // 12/9：11 點解說片也發 Threads，影片行一起顯示
@@ -1706,9 +1707,8 @@ function renderAppt(j) {
   $('#appt').innerHTML = `<div class="meta" style="margin:0 2px 10px">LINE／FB／IG 近 ${j.days || 14} 天的客人私訊${(j.bad || []).length ? '（⚠ ' + esc(j.bad.join('、')) + ' 這次讀不到）' : ''}　<button type="button" class="vbtn dim" style="min-height:32px;padding:0 10px;font-size:13px" onclick="loadAppt(1)">重新整理</button></div>`
     + `<div class="meta" style="margin:0 2px 10px">${j.at ? esc(apptAgo(j.at)) : ''}　<span id="apptSt" style="color:var(--gold)">${esc(apptSt)}</span></div>`
     + '<div class="meta" style="margin:0 2px 10px">點名字直接開那位客人的對話</div>'
-    + sec('🟢', '近期要來', '客人講好要來的時間', j.up || [], 'up')
-    + sec('🟡', '還沒回', '想來、還沒約好時間；處理完按「✓ 處理了」，他再傳新訊息會再出現', j.wait || [], 'wait');
-  const n = (j.wait || []).length; $('#badgeA').hidden = !n; $('#badgeA').textContent = n;
+    + sec('🟢', '近期要來', '客人講好要來的時間', j.up || [], 'up');   // 12/10 16:00 用戶：「還沒回」取消、不要顯示（分頁紅點也不算它）
+  $('#badgeA').hidden = true;
 }
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('#appt [data-a="done"]'); if (!b) return;
