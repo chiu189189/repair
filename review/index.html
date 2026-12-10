@@ -1200,9 +1200,9 @@ let sdList = [];
 const sdOpen = new Set(), sdKey = (x) => x.at + '|' + x.k;
 function sdMore(x) {
   const pl = x.p || [], fbig = x.k === 'vid' || pl.some((v) => v !== 'Threads'), th = x.k !== 'vid' && (pl.includes('Threads') || x.th);
-  const pics = x.pics && x.pics.length ? x.pics : x.img ? [x.img] : [];
+  const pics = x.pics && x.pics.length ? x.pics : x.img && !x.vurl ? [x.img] : [];   // 12/10：有影片就不把縮圖當成一張圖
   const cap = (h, t) => t ? `<div class="sd-cap"><h4>${h}</h4><p>${esc(t)}</p></div>` : '';
-  return `<div class="sd-more">${x.vurl ? `<video class="sd-vid" src="${esc(x.vurl)}" controls playsinline preload="metadata"></video>` : ''}${pics.length ? `<div class="sd-pics">${pics.map((u, k) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="第 ${k + 1} 張圖" loading="lazy"></a>`).join('')}</div>` : ''}
+  return `<div class="sd-more">${x.vurl ? `<video class="sd-vid" src="${esc(x.vurl)}"${x.img ? ` poster="${esc(x.img)}"` : ''} controls playsinline preload="metadata"></video>` : ''}${pics.length ? `<div class="sd-pics">${pics.map((u, k) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="第 ${k + 1} 張圖" loading="lazy"></a>`).join('')}</div>` : ''}
     ${fbig ? cap(x.k === 'vid' ? '影片文案' : 'FB／IG', x.cap) : ''}${th ? cap('Threads', x.cth) : ''}${!fbig && !th ? cap('文案', x.cap || x.cth) : ''}</div>`;
 }
 // 2026-11-18 用戶選行程 A：一天一行清單；沒排圖文的日子空一格虛線（12/9：11 點解說片也算有排）；已發的收起來
