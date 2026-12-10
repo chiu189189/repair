@@ -255,6 +255,8 @@ textarea:focus, .datebox input:focus { outline: 2px solid var(--accent); outline
 .tpick .go { flex: none; border: 1px solid var(--accent); color: var(--gold); font-weight: 700; font-size: 13px; padding: 6px 11px; border-radius: 999px; }
 .tpick button[aria-pressed="true"] .go { background: var(--accent); color: var(--accent-ink); }
 .tpick button:disabled { cursor: default; color: var(--mute); }
+.tpick button[data-arm] .go { background: var(--gold); border-color: var(--gold); color: #fff; }
+.tpick .tpx { justify-content: center; min-height: 48px; } .tpick .tpx .go { border-color: var(--line); color: var(--sub); }
 .tpick button:disabled[aria-pressed="false"] .go { visibility: hidden; }
 .tpick button[aria-pressed="true"]:disabled { color: var(--ink); }
 
@@ -1010,22 +1012,30 @@ function topicsHtml(t, now) {
   if (!t || !(t.items || []).length || String(t.asOf || '').slice(0, 10) !== dayKey(now)) return '';
   if (now.getHours() * 60 + now.getMinutes() >= 20 * 60 + 10) return '';   // 8:10 開始做稿，之後就不能選了
   const pk = topicPicked(t);
-  return `<div class="sec">今晚做哪篇？<i>${pk ? '已選，8:10 做稿' : '點一個；8:10 前沒選 AI 自己挑'}</i></div><div class="tpick">` + t.items.map((x) => {
-    const on = pk && pk === x.title;
-    return `<button type="button" data-tp="${esc(x.title)}" aria-pressed="${on}"${pk ? ' disabled' : ''}><span class="k">${esc(x.kind || '教學')}</span><span class="tx">${esc(x.title)}<small>${esc(x.why || '')}</small></span><span class="go">${on ? '✓ 已選' : '選這篇'}</span></button>`;
-  }).join('') + '</div>';
+  // 12/10 用戶沒選卻變「已選」（12:44 滑頁面誤按）：要連按兩下才送；選了還能換、能取消
+  return `<div class="sec">今晚做哪篇？<i>${pk ? '已選，8:10 做稿；可換或取消' : '點兩下選一篇；8:10 前沒選 AI 自己挑'}</i></div><div class="tpick">` + t.items.map((x) => {
+    const on = !!pk && pk === x.title;
+    return `<button type="button" data-tp="${esc(x.title)}" aria-pressed="${on}"><span class="k">${esc(x.kind || '教學')}</span><span class="tx">${esc(x.title)}<small>${esc(x.why || '')}</small></span><span class="go">${on ? '✓ 已選' : pk ? '換這篇' : '選這篇'}</span></button>`;
+  }).join('') + (pk ? '<button type="button" class="tpx" data-tpx="1" aria-pressed="false"><span class="go">取消，讓 AI 自己挑</span></button>' : '') + '</div>';
 }
 $('#todo').addEventListener('click', async (e) => {
-  const b = e.target.closest('button[data-tp]'); if (!b || b.disabled) return;
-  const all = $('#todo').querySelectorAll('button[data-tp]');
+  const b = e.target.closest('button[data-tp], button[data-tpx]'); if (!b || b.disabled || b.getAttribute('aria-pressed') === 'true') return;
+  const all = $('#todo').querySelectorAll('button[data-tp], button[data-tpx]'), cancel = !!b.dataset.tpx;
+  if (!b.dataset.arm) {   // 第一下只是「準備」：滑頁面時手指碰到不會直接送出
+    all.forEach((x) => { if (x.dataset.arm) { delete x.dataset.arm; x.querySelector('.go').textContent = x.dataset.lbl; } });
+    b.dataset.lbl = b.querySelector('.go').textContent; b.dataset.arm = '1'; b.querySelector('.go').textContent = '再按一次確定';
+    setTimeout(() => { if (b.dataset.arm) { delete b.dataset.arm; b.querySelector('.go').textContent = b.dataset.lbl; } }, 4000);
+    return;
+  }
+  delete b.dataset.arm;
   all.forEach((x) => { x.disabled = true; });
   try {
-    const j = await askApi({ a: 'ask', text: `【下一篇題目】${b.dataset.tp}` });
-    if (!j) { all.forEach((x) => { x.disabled = false; }); return; }
-    try { localStorage.setItem('chiu189_topic', dayKey(new Date()) + '|' + b.dataset.tp); } catch (err) {}
-    b.setAttribute('aria-pressed', 'true'); b.querySelector('.go').textContent = '✓ 已選';
-    toast('收到！晚上 8:10 做稿會做這題。');
-  } catch (err) { all.forEach((x) => { x.disabled = false; }); toast(err.message === 'pin' ? '密碼不對，請再按一次。' : '沒送出去，請再按一次。'); }
+    const j = await askApi({ a: 'ask', text: cancel ? '【取消下一篇題目】' : `【下一篇題目】${b.dataset.tp}` });
+    if (!j) { all.forEach((x) => { x.disabled = false; }); b.querySelector('.go').textContent = b.dataset.lbl; return; }
+    try { localStorage.setItem('chiu189_topic', dayKey(new Date()) + '|' + (cancel ? '' : b.dataset.tp)); } catch (err) {}
+    toast(cancel ? '取消了，晚上 8:10 AI 自己挑。' : '收到！晚上 8:10 做稿會做這題。');
+    renderTodo();
+  } catch (err) { all.forEach((x) => { x.disabled = false; }); b.querySelector('.go').textContent = b.dataset.lbl; toast(err.message === 'pin' ? '密碼不對，請再按一次。' : '沒送出去，請再按一次。'); }
 });
 let todoN = 0;
 $('#todo').addEventListener('click', (e) => {
@@ -1601,6 +1611,13 @@ $('#sched').addEventListener('click', (e) => {
 });
 $('#sched').addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.sd.has')) { e.preventDefault(); e.target.click(); } });
 document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-tab]'); if (b) { setTab(b.dataset.tab); window.scrollTo({ top: 0 }); } });
+// 12/10 底部分頁列浮到畫面中間（用戶 14:16 截圖）：iPhone 主畫面 App 打完字收鍵盤後，固定在底部的東西會停在「鍵盤還在時」的位置。
+// 收鍵盤（打字框失焦、畫面高度變回來）時輕推一下捲動，逼 iPhone 重新排一次位置。
+(() => {
+  const nudge = () => { const y = window.scrollY; window.scrollTo(window.scrollX, y + 1); window.scrollTo(window.scrollX, y); };
+  document.addEventListener('focusout', (e) => { if (e.target.matches && e.target.matches('input, textarea, select, [contenteditable]')) setTimeout(nudge, 120); });
+  if (window.visualViewport) { let h = visualViewport.height; visualViewport.addEventListener('resize', () => { const nh = visualViewport.height; if (nh > h + 80) setTimeout(nudge, 60); h = nh; }); }
+})();
 async function askApi(body) {
   const pin = getPin() || askPin(); if (!pin) return null;
   const res = await apiPost(Object.assign({ pin }, body));
