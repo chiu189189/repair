@@ -991,7 +991,7 @@ function renderTodo() {
   const lhLeft = (lh && lh.items ? lh.items.filter((x) => !x.listed && !sentL[x.uid]).length : 0)
     + (lr && lr.items ? lr.items.filter((x) => !sentR[x.id]).length : 0);
   todoN = out.length + lhLeft;
-  const fixes = rv.filter((x) => ((data.decisions || {})[x.id] || {}).decision === 'fix' && !/^(hot|cmt)-/.test(x.id || '')).length;
+  const fixes = rv.filter((x) => ((data.decisions || {})[x.id] || {}).decision === 'fix' && ((data.decisions || {})[x.id] || {}).note !== '解說片不要' && !/^(hot|cmt)-/.test(x.id || '')).length;
   const nowait = !sortReview().n;
   const tpHtml = topicsHtml(st.topics, now);
   $('#todo').innerHTML = tpHtml + (out.length ? `<div class="sec">要你處理</div><div class="todo">` + out.map(([c, t, go, gl]) => /^https?:/.test(go)
@@ -1094,7 +1094,7 @@ function fullCard(r, i) {
       ${st === 'wait' ? `<div class="btns"><button type="button" class="okb" data-act="ok">通過，馬上發</button><button type="button" data-act="fix">要改</button><button type="button" data-act="hotno">不發</button></div>
       <div class="fixbox" hidden><div class="chips">${['文案再短一點', '口氣再好笑一點', '換一張圖', '圖上的字改一下', '傳聞要寫清楚'].map((c) => `<button type="button" data-chip="${esc(c)}" aria-pressed="false">${esc(c)}</button>`).join('')}</div><textarea placeholder="點上面的選項，或自己寫：例如文案改成「…」、圖換成背面"></textarea><div class="note2">Claude 改好會放回這裡、傳 LINE 給你，再按通過才發。熱議有時效，大約 10～20 分鐘改好。</div><div class="btns"><button type="button" class="okb" data-act="sendfix">送出意見</button><button type="button" data-act="cancel">取消</button></div></div>` : '<div class="btns"><button type="button" class="ghost" data-act="clear">按錯了，撤回決定</button></div>'}
     </div>`; }
-    const tag = st === 'ok' ? '<span class="tag ok">已通過・等自動排程</span>' : st === 'fix' ? '<span class="tag fix">已退回・等 Claude 改</span>' : '';
+    const tag = st === 'ok' ? '<span class="tag ok">已通過・等自動排程</span>' : st === 'fix' ? `<span class="tag fix">${d.note === '解說片不要' ? '不要・圖文照發，等系統拿掉' : '已退回・等 Claude 改'}</span>` : r.auto ? '<span class="tag wait">沒按「不要」會自動換成影片</span>' : '';
     const caps = r.caps || {}, n = (r.imgs || []).length || r.nimg || 0;
     return `<div>
       <h2>${esc(clean(r.title))}</h2>
@@ -1106,7 +1106,7 @@ function fullCard(r, i) {
       ${r.play ? `<div class="btns"><a class="vwatch" style="flex:1;background:var(--soft);color:var(--ink)" href="${esc(r.play)}" target="_blank" rel="noopener">▶ 看整支影片</a></div>` : ''}
       ${(() => { const ks = ['FB', 'IG', 'Threads'].filter((k) => caps[k]).filter((k) => !(k === 'IG' && caps.IG === caps.FB)); if (!ks.length) return ''; const lab = (k) => k === 'FB' && caps.IG === caps.FB ? 'FB／IG' : k;
         return `<div class="seg" role="group" aria-label="文案">${ks.map((k, j) => `<button type="button" data-cap="${k}" aria-pressed="${j === 0}">${lab(k)}</button>`).join('')}</div><div class="capbox">${esc(caps[ks[0]])}</div>`; })()}
-      <div class="btns"><button type="button" class="okb" data-act="ok"${st === 'ok' ? ' disabled' : ''}>${st === 'ok' ? '已通過 ✓' : '通過'}</button><button type="button" data-act="date">改日期</button><button type="button" data-act="fix">要改</button></div>
+      <div class="btns"><button type="button" class="okb" data-act="ok"${st === 'ok' ? ' disabled' : ''}>${st === 'ok' ? '已通過 ✓' : '通過'}</button>${r.auto ? '' : '<button type="button" data-act="date">改日期</button>'}<button type="button" data-act="fix">要改</button>${r.auto && st === 'wait' ? '<button type="button" data-act="expno">不要</button>' : ''}</div>
       <div class="datebox" hidden><input type="date" min="${dayKey(new Date(Date.now() + 864e5))}"><div class="note2">選好日期按「用這天通過」，${r.kind === 'vid' ? '晚上 7 點' : '中午 11 點'}發。那天已經有貼文會自動順延。不用 Claude 改稿。</div><div class="btns"><button type="button" class="okb" data-act="okdate">用這天通過</button><button type="button" data-act="cancel">取消</button></div></div>
       <div class="fixbox" hidden><div class="chips">${(r.kind === 'vid' ? ['開頭再好笑一點', '文案短一點', '換 hashtag', '機型寫錯了'] : ['換封面', '標題再短一點', '口氣再好笑一點', '圖片字太多', 'Threads 換一句']).map((c) => `<button type="button" data-chip="${esc(c)}" aria-pressed="false">${esc(c)}</button>`).join('')}</div><textarea placeholder="點上面的選項，或自己寫：例如第 3 張字太多、換題目"></textarea><div class="note2">一次把意見寫完整，Claude 只要改一次，比較省額度。</div><div class="btns"><button type="button" class="okb" data-act="sendfix">送出意見</button><button type="button" data-act="cancel">取消</button></div></div>
       ${st !== 'wait' ? '<div class="btns"><button type="button" class="ghost" data-act="clear">按錯了，撤回決定</button></div>' : ''}
@@ -1163,6 +1163,7 @@ function renderReview() {
     else if (vid) { pill = `<span class="pill vid">${ic('video')}影片</span>`;
       sub = past ? '<span class="due">日期過了</span>' : `<span class="dt">${esc(String(r.when).split('・')[0])}</span>`;
       btn = past ? '<button type="button" class="sm" data-act="pickdate">選日期</button>' : '<button type="button" class="okb sm" data-act="ok">通過</button>';
+      if (r.auto && !past) btn = '<button type="button" class="sm" data-act="expno">不要</button>';   // 12/12：解說片沒按不要會自動換輪播
       if (r.play) btn = `<a class="sm vplay" href="${esc(r.play)}" target="_blank" rel="noopener" aria-label="看影片">▶</a>` + btn; }
     else { pill = `<span class="pill img">${ic('doc')}${/冷知識/.test(r.id || '') ? '冷知識' : '教學文'}</span>`;
       sub = mode === 'backup' ? '<span>按通過排到最近空的一天</span>' : `<span class="dt">${esc(String(r.when).split('・')[0])}</span>`;
@@ -1181,14 +1182,14 @@ function renderReview() {
     + (cm ? `<div class="sec">💬 Threads 留言・${S.cmt.length} 則等你回</div><div class="lst">${cm}</div>` : '');
   const doneRows = S.done.map(([r, i]) => {
     const st = dec[r.id].decision, hot = (r.id || '').startsWith('hot-');
-    const lab = r.kind === 'cmt' ? (st === 'ok' ? '留言回覆・15 分鐘內送出' : '留言・不回') : hot ? (st === 'ok' ? '已通過・5 分鐘內發 Threads' : hotFixLab(dec[r.id])) : (st === 'ok' ? '已通過・等自動排程' : '已退回・等 Claude 改');
+    const lab = r.kind === 'cmt' ? (st === 'ok' ? '留言回覆・15 分鐘內送出' : '留言・不回') : hot ? (st === 'ok' ? '已通過・5 分鐘內發 Threads' : hotFixLab(dec[r.id])) : (st === 'ok' ? '已通過・等自動排程' : (dec[r.id] || {}).note === '解說片不要' ? '不要・圖文照發' : '已退回・等 Claude 改');
     return `<article class="card done" data-i="${i}"><div class="dn"><span class="dn-ic${st === 'ok' ? '' : ' fix'}">${ic(st === 'ok' ? 'check' : 'undo')}</span>
       <div class="dn-bd"><div class="dn-t">${ttl(r)}</div><div class="dn-s">${lab}</div></div>
       <button type="button" class="undo" data-act="clear">撤回</button></div>
       <div class="msg"></div></article>`;
   }).join('');
   const parts = [S.backup.length ? `備用稿 ${S.backup.length} 篇` : '', S.done.length ? `已處理 ${S.done.length} 篇` : ''].filter(Boolean).join('・');
-  const fixing = S.done.filter(([r]) => dec[r.id].decision === 'fix').length;
+  const fixing = S.done.filter(([r]) => dec[r.id].decision === 'fix' && dec[r.id].note !== '解說片不要').length;
   $('#done').innerHTML = parts ? `<details class="more"${moreOpen ? ' open' : ''}><summary>${parts}${fixing ? `<small>（${fixing} 篇等 Claude 改）</small>` : ''}</summary>
     ${S.backup.length ? `<div class="sec">備用稿・沒被選或日期過了</div><div class="lst">${S.backup.map((x) => row(x, 'backup')).join('')}</div>` : ''}
     ${S.done.length ? `<div class="sec">已處理</div>${doneRows}` : ''}</details>` : '';
@@ -1555,7 +1556,7 @@ async function decide(card, decision, note) {
     renderToday(); renderReview(); renderTodo();
     const idx = card.dataset.i;
     if (r.kind === 'cmt' && (decision === 'ok' || decision === 'fix')) toast(decision === 'ok' ? '💬 好，15 分鐘內回到 Threads' : '好，這則不回', () => { const c = document.querySelector(`.card[data-i="${idx}"]`); if (c) decide(c, 'clear'); });
-    else if (decision === 'ok' || decision === 'fix') toast(decision === 'ok' ? ((r.id || '').startsWith('hot-') ? '✅ 已通過，5 分鐘內發 Threads' : '✅ 已通過，會自動排程') : (note === '熱議不發' ? '好，這篇不發' : '意見收到，Claude 改好會傳 LINE'), () => { const c = document.querySelector(`.card[data-i="${idx}"]`); if (c) decide(c, 'clear'); });
+    else if (decision === 'ok' || decision === 'fix') toast(decision === 'ok' ? ((r.id || '').startsWith('hot-') ? '✅ 已通過，5 分鐘內發 Threads' : '✅ 已通過，會自動排程') : (note === '熱議不發' ? '好，這篇不發' : note === '解說片不要' ? '好，不換影片，圖文照發' : '意見收到，Claude 改好會傳 LINE'), () => { const c = document.querySelector(`.card[data-i="${idx}"]`); if (c) decide(c, 'clear'); });
     else toast('已復原');
   } catch (e) { msg.textContent = '沒存到，請再按一次。'; card.querySelectorAll('button').forEach((b) => (b.disabled = false)); }
 }
@@ -1589,6 +1590,7 @@ function listClick(e) {
   else if (act === 'sendfix') { const t = box.querySelector('textarea').value.trim(); if (!t) { box.querySelector('textarea').focus(); return; } decide(card, 'fix', t); }
   else if (act === 'clear') decide(card, 'clear');
   else if (act === 'hotno') decide(card, 'fix', '熱議不發');
+  else if (act === 'expno') decide(card, 'fix', '解說片不要');
   else if (act === 'cmtsend') { const ta = card.querySelector('.cmtta'), t = ta.value.trim(); if (!t) { ta.focus(); return; } decide(card, 'ok', t); }
   else if (act === 'cmtno') decide(card, 'fix', '留言不回');
 }
