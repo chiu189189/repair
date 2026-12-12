@@ -716,6 +716,7 @@ const ICON = {
   chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
 };
 const ic = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k] || ''}</svg>`;
+const lxWhen = () => { const h = new Date().getHours(); return h < 9 ? '早上 9 點處理' : h < 21 ? '晚上 9 點處理' : '明早 9 點處理'; };   // 12/12：精品同步 12/11 起只在 09:00、21:00 跑
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const WD = '日一二三四五六';
 const clean = (t) => String(t || '').replace(/[【】]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -854,7 +855,7 @@ function holdHtml(lh) {
         <div class="lxbtn"><button type="button" class="ok" data-lx="上架">${x.listed ? '改好重上' : '上架'}</button>${x.listed ? '' : '<button type="button" data-lx="不上">不上</button>'}<span class="lxmsg"></span></div>`;
       return `<div class="lxfix" data-uid="${esc(x.uid)}">${x.img ? `<img src="data:image/jpeg;base64,${x.img}" data-big="${esc((x.big || []).join(' '))}" alt="">` : ''}<div class="lxb">
         <div class="lxt">${esc(x.text).replace(/\n+/g, ' / ')}</div><small>${esc(x.t)}・${esc(x.r)}${x.n ? `・照片 ${x.n} 張` : ''}</small>
-        ${sent ? `<div class="lxok">✓ 已送出「${esc(sent)}」，5 分鐘內處理</div><div class="lxbtn"><button type="button" data-lxedit="1">送錯了，改</button></div><div class="lxform" hidden>${form}</div>`
+        ${sent ? `<div class="lxok">✓ 已送出「${esc(sent)}」，${lxWhen()}</div><div class="lxbtn"><button type="button" data-lxedit="1">送錯了，改</button></div><div class="lxform" hidden>${form}</div>`
           : x.listed ? `<div class="lxok">✓ 已收好：${esc(x.name)}・港幣 ${nf(x.hkd)}・賣 NT$ ${nf(x.sell)}（LINE 打「商品」發出後公開）</div><div class="lxbtn"><button type="button" data-lxedit="1">價錢／品名打錯，改</button></div><div class="lxform" hidden>${form}</div>`
           : form}
       </div></div>`;
@@ -895,7 +896,7 @@ function reviewHtml(lr) {
         <details class="lrd"><summary><span>${origLine(x)}</span><span class="lrd-t">原文</span></summary>${origHtml(x.orig)}<small class="lrsrc">${esc(x.text)}</small></details>
         <div class="why">⚠️ ${(x.why || []).map((w) => esc(w.includes('包包還是配件') ? '看不出類別' : w)).join('；')}</div>
         ${x.mate ? `<div class="mate">${(x.mate.photos || [])[0] ? `<img src="${esc(x.mate.photos[0])}" loading="lazy" alt="">` : ''}<span>已上架的那件：<b>${esc(x.mate.price)}</b> ${esc(nm(x.mate))}${x.mate.sku ? '・貨號 ' + esc(x.mate.sku) : ''}</span></div>` : ''}
-        ${done ? `<div class="lxok">✓ 已送出「${esc(done)}」，5 分鐘內處理</div><div class="lxbtn"><button type="button" data-lrredo="1">按錯了，重選</button></div>`
+        ${done ? `<div class="lxok">✓ 已送出「${esc(done)}」，${lxWhen()}</div><div class="lxbtn"><button type="button" data-lrredo="1">按錯了，重選</button></div>`
           : `${lost ? `<div class="why">上次送出的「${esc(lab)}」好像沒處理到，請再按一次</div>` : ''}<div class="lxbtn lrg">${(x.why || []).some((w) => w.includes('包包還是配件'))
               // 看不出類別：直接給分類選項，按了就上架到那一類（11/22 用戶）；版面 C 精簡格子（11/22 用戶選）
               ? `<div class="g3">${[['bag', '包包'], ['slg', '皮夾小物'], ['acc', '配件']].map(([k, t]) => `<button type="button" data-lr="上架" data-cat="${k}" data-catname="${t}">${t}</button>`).join('')}</div>`
@@ -937,7 +938,7 @@ function bindReview(root) {
       const j = await askApi({ a: 'ask', text });
       if (!j) { msg.textContent = ''; box.querySelectorAll('button').forEach((x) => { x.disabled = false; }); return; }
       try { const o = luxRevSent(); o[box.dataset.id] = { label, at: Date.now() }; localStorage.setItem('chiu189_luxrev', JSON.stringify(o)); } catch (e) {}
-      msg.textContent = `✓ 已送出（${label}），5 分鐘內處理`; setTimeout(renderTodo, 1200);
+      msg.textContent = `✓ 已送出（${label}），${lxWhen()}`; setTimeout(renderTodo, 1200);
     } catch (e) { msg.textContent = e.message === 'pin' ? '密碼不對，請再按一次' : '沒送出去，請再按一次'; box.querySelectorAll('button').forEach((x) => { x.disabled = false; }); }
   }));
 }
@@ -956,7 +957,7 @@ function bindHold(root) {
       if (!j) { msg.textContent = ''; box.querySelectorAll('button').forEach((x) => { x.disabled = false; }); return; }
       const label = act === '上架' ? `上架 ${name}・港幣 ${nf(+hkd)}` : '不上';
       try { const o = JSON.parse(localStorage.getItem('chiu189_luxfix') || '{}'); o[box.dataset.uid] = { label, hkd: act === '上架' ? +hkd : null }; localStorage.setItem('chiu189_luxfix', JSON.stringify(o)); } catch (e) {}
-      msg.textContent = `✓ 已送出（${label}），5 分鐘內處理`; setTimeout(renderTodo, 1200);
+      msg.textContent = `✓ 已送出（${label}），${lxWhen()}`; setTimeout(renderTodo, 1200);
     } catch (e) { msg.textContent = e.message === 'pin' ? '密碼不對，請再按一次' : '沒送出去，請再按一次'; box.querySelectorAll('button').forEach((x) => { x.disabled = false; }); }
   }));
 }
