@@ -1707,7 +1707,7 @@ function renderAppt(j) {
       ${kind === 'up' ? '' : '<button type="button" class="vbtn dim" data-a="done">✓ 處理了</button>'}</div>`;
   const sec = (ic, title, note, list, kind) => `<section class="card"><div class="ap-h">${ic} ${title} <span class="n">${list.length}</span></div>
       <div class="meta">${note}</div>${list.length ? list.map((x) => row(x, kind)).join('') : '<div class="ap-q" style="padding:10px 0 2px">沒有</div>'}</section>`;
-  $('#appt').innerHTML = `<div class="meta" style="margin:0 2px 10px">LINE／FB／IG 近 ${j.days || 14} 天的客人私訊${(j.bad || []).length ? '（⚠ ' + esc(j.bad.join('、')) + ' 這次讀不到）' : ''}　<button type="button" class="vbtn dim" style="min-height:32px;padding:0 10px;font-size:13px" onclick="loadAppt(1)">重新整理</button></div>`
+  $('#appt').innerHTML = `<div class="meta" style="margin:0 2px 10px">LINE／FB／IG 近 ${j.days || 14} 天的客人私訊${(j.bad || []).length ? '（⚠ ' + esc(j.bad.join('、')) + ' 這次讀不到）' : ''}</div>`
     + `<div class="meta" style="margin:0 2px 10px">${j.at ? esc(apptAgo(j.at)) : ''}　<span id="apptSt" style="color:var(--gold)">${esc(apptSt)}</span></div>`
     + '<div class="meta" style="margin:0 2px 10px">點名字直接開那位客人的對話</div>'
     + sec('🟢', '近期要來', '客人講好要來的時間', j.up || [], 'up');   // 12/10 16:00 用戶：「還沒回」取消、不要顯示（分頁紅點也不算它）
@@ -1732,9 +1732,11 @@ const vParse = (t) => {
   const s = /^【審片意見】([^｜]*)｜[^｜]*｜(\d+)\/\d+｜/.exec(t || ''); if (s) return s[2] === '1' ? { kind: '剪片修改', arg: s[1].trim(), note: '審片小幫手的修改' } : null;
   const m = /^【(剪片|剪片修改|剪片定案)】([^｜]*)(?:｜([\s\S]*))?$/.exec(t || ''); return m ? { kind: m[1], arg: m[2].trim(), note: (m[3] || '').trim() } : null; };
 const hm = (s) => (s ? String(s).slice(5, 16).replace('-', '/').replace('T', ' ') : '');
+// 12/14 用戶：同一個資料夾跳出兩張「排隊中」→ 重讀還在路上時按了剪片，舊清單晚回來蓋掉，「剪這個」又出現、又按一次；送出過就丟掉這次舊結果
+let vidGen = 0;
 async function loadVid() {
-  vidAt = Date.now();
-  try { const j = await askApi({ a: 'my_requests' }); if (j) { vidReqs = j.requests || []; renderVideo(); } } catch (e) {}
+  vidAt = Date.now(); const g = vidGen;
+  try { const j = await askApi({ a: 'my_requests' }); if (j && g === vidGen) { vidReqs = j.requests || []; renderVideo(); } } catch (e) {}
 }
 // 「觀看」：直接開 iPhone「檔案」App 裡 iCloud 雲碟的預覽片（11/21 用戶要把定案鈕換成觀看；11/24 定案以「✓ 好了」圓鈕加回來，不然卡片收不掉）
 const vidUrl = (name) => 'shareddocuments:///private/var/mobile/Library/Mobile%20Documents/com~apple~CloudDocs/' + ['維修影片', name].map(encodeURIComponent).join('/');
@@ -1839,7 +1841,7 @@ function renderVideo() {
 }
 async function vidSend(text, okMsg) {
   try {
-    const j = await askApi({ a: 'ask', text });
+    vidGen++; const j = await askApi({ a: 'ask', text });
     if (!j) return false;
     vidReqs = j.requests || vidReqs; vidOpen = ''; renderVideo(); toast(okMsg); return true;
   } catch (e) { toast(e.message === 'pin' ? '密碼不對，請再按一次。' : '沒送出去，請再按一次。'); return false; }
