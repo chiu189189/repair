@@ -200,6 +200,16 @@
     body.typing .stage, body.cutting .stage { height: 26vh; }
     body.cutting .dock { display: none; }   /* 剪的時候送出鈕先收起來，不擋「剪到這裡」 */   /* 打字時影片縮小，留言框不會被蓋住 */
     .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+    /* 12/15 用戶選 B：直式影片兩邊不留黑邊——框貼齊影片、放大，播放鍵改到右邊直排（橫式片照舊） */
+    .vcard.tall { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; }
+    .vcard.tall > * { grid-column: 1 / -1; }
+    .vcard.tall > .stage { grid-column: 1; grid-row: 2; aspect-ratio: var(--ar, 0.5625); height: min(58vh, calc((100vw - 110px) / var(--ar, 0.5625))); }
+    .vcard.tall > .pbar { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; justify-content: center; gap: 10px; margin: 0; }
+    .vcard.tall > .pbar button { width: 100%; flex: 1; max-height: 70px; }
+    body.editing .vcard.tall > .stage { height: min(44vh, calc((100vw - 110px) / var(--ar, 0.5625))); }   /* 編輯時小一點，留言框和「加入留言」才露得出來 */
+    body.typing .vcard.tall > .stage, body.cutting .vcard.tall > .stage { height: 26vh; }
+    body.typing .vcard.tall > .pbar, body.cutting .vcard.tall > .pbar { gap: 4px; }
+    .vcard.tall .inkbar { left: 4px; right: 4px; top: 4px; gap: 4px; padding: 4px 5px; } .vcard.tall .inkbar .hint { display: none; } .vcard.tall .inkbar .sw { width: 20px; height: 20px; } .vcard.tall .inkbar button { padding: 4px 7px; font-size: 12px; }   /* 影片變窄，畫筆列縮小才不會蓋掉半個畫面 */
   }
 </style>
 </head>
@@ -459,6 +469,7 @@ function start(job, url, durl) {
   var playToggle = function () { if (v.paused) { if (dur && ct() >= dur - 0.05) seek(0); v.play().catch(function () {}); } else v.pause(); };
   v.addEventListener('loadedmetadata', function () {
     dur = v.duration || (data && data.dur) || 0; $('#vst').textContent = Math.round(dur) + ' 秒';
+    if (v.videoWidth && v.videoHeight) { stage.style.setProperty('--ar', (v.videoWidth / v.videoHeight).toFixed(4)); $('.vcard').classList.toggle('tall', v.videoHeight > v.videoWidth); }
     setZoom(+$('#zoom').value); fit(); renderAll();
   });
   v.addEventListener('play', function () { $('#bPlay').textContent = '⏸ 暫停'; $('#bPlay2').textContent = '⏸'; $('#bigplay').style.display = 'none'; viewing = null; drawInk(); loop(); });
