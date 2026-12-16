@@ -889,8 +889,10 @@ function reviewHtml(lr) {
       // 送出後清單已經更新過（Mac 5 分鐘處理一次），這件還在＝沒處理到 → 按鈕叫回來
       const sv = sent[x.id], lab = sv && typeof sv === 'object' ? sv.label : sv, at = sv && sv.at ? sv.at : 0;
       const asOf = Date.parse(String(lr.asOf || '').replace(' ', 'T'));
-      const lost = sv && at && asOf && asOf - at > 6 * 60e3;
-      const done = lost ? '' : lab;
+      // 12/16：太久以前送的（>2 天）不算「沒處理到」——那是處理過、料商過期後又重貼同一件，當新的一件問
+      const stale = sv && at && asOf && asOf - at > 2 * 864e5;
+      const lost = !stale && sv && at && asOf && asOf - at > 6 * 60e3;
+      const done = lost || stale ? '' : lab;
       return `<div class="lrv" data-id="${esc(x.id)}"><div class="ph">${(x.photos || []).map((u) => `<img src="${esc(u)}" loading="lazy" alt="">`).join('')}</div>
         <div class="lxt"><b>${esc(x.price)}</b>　${esc(nm(x))}</div>
         <details class="lrd"><summary><span>${origLine(x)}</span><span class="lrd-t">原文</span></summary>${origHtml(x.orig)}<small class="lrsrc">${esc(x.text)}</small></details>
