@@ -17,8 +17,12 @@
 <title>CHIU189 秘書</title>
 <script>
 // 12/20 待辦最上面的 3D 卡片：主程式只丟要畫的稿，真正畫圖在下面的 module（載不到 three.js 就只剩大數字，不影響其他功能）
-let hero3dWant = null;
-function hero3d(items) { hero3dWant = items; if (window.__hero3d) window.__hero3d(items); }
+// 12/20 每個分頁最上面都有一塊：hero3d(要畫的東西, 放在哪個區塊, 'cards' 卡片／'bars' 長條)；不帶參數＝換分頁時重畫看得到的那塊
+const hero3dWant = {};
+function hero3d(items, host, mode) { if (items) hero3dWant[host || 'greet'] = { items, mode: mode || 'cards' }; if (window.__hero3d) window.__hero3d(); }
+function heroBox(id, hi, num, unit, stats) {
+  return `<div class="greet hero" id="${id}"><span class="hi">${hi}</span><b class="hn">${num}</b><span class="hu">${unit}</span><span class="hs">${(stats || []).filter((x) => x[0]).map(([n, t]) => `<span><b>${n}</b>${t}</span>`).join('')}</span></div>`;
+}
 </script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
 <style>
@@ -884,6 +888,7 @@ function setTab(t) {
   if (t === 'ask' && !askLoaded) { askLoaded = true; loadAsk(); }
   if (t === 'video' && Date.now() - vidAt > 30000) loadVid();
   if (t === 'appt' && Date.now() - apptAt > 60000) loadAppt();
+  hero3d();
 }
 
 let firstLoad = true, loading = false, lastLoad = 0;
@@ -1364,7 +1369,10 @@ function renderSched() {
   const vids7 = items.filter((x) => x.k === 'vid' && x.at.slice(0, 10) >= tk && x.at.slice(0, 10) < dayKey(new Date(now.getTime() + 7 * 864e5))).length;
   const vidNote = vids7 ? '' : `<div class="sd gap vidgap"><div class="sd-th">${ic('video')}</div><div class="sd-bd">接下來 7 天沒有影片・丟一支進「維修影片/待發」</div></div>`;
   const pastBox = past.length ? `<details class="more sd-past"><summary>已發 ${past.length} 篇（${[...new Set([past[0], past[past.length - 1]].map((x) => x.at.slice(5, 10).replace('-', '/')))].join('～')}）</summary><div class="lst">${past.map((x) => it(x, x.at.slice(0, 10))).join('')}</div></details>` : '';
-  $('#sched').innerHTML = `<div class="lst">${pastBox}${vidNote}${html}</div>` + (span > total ? `<button class="more" type="button" id="more">再看後面 ${span - total} 天</button>` : '');
+  const fut = items.filter((x) => x.at.slice(0, 10) >= tk);
+  const hero = heroBox('hero-sched', '接下來的行程', fut.length, '篇已經排好', [[fut.filter((x) => x.k !== 'vid').length, '篇圖文'], [fut.filter((x) => x.k === 'vid').length, '支影片'], [fut.filter((x) => x.th).length, '篇也發 Threads']]);
+  $('#sched').innerHTML = hero + `<div class="lst">${pastBox}${vidNote}${html}</div>` + (span > total ? `<button class="more" type="button" id="more">再看後面 ${span - total} 天</button>` : '');
+  hero3d(fut.filter((x) => x.img).slice(0, 4).map((x) => ({ id: x.at + x.k, cover: x.img })), 'hero-sched');
 }
 
 let stOpen = { tile: '', rows: {} };
@@ -1643,7 +1651,11 @@ function renderStats() {
   // 2026-11-21 用戶選「整塊拿掉」：這週建議沒叫人做事（評論跟待辦重複、其他只是數字），不顯示
   const simple = tileHtml + rowHtml;
   const more = `<details class="card fold" data-k="__more"${open.__more ? ' open' : ''}><summary><h2>看詳細數據</h2></summary><div class="note2">比較複雜，平常不用看；要問什麼直接到「問我」問就好。</div>${all}</details>`;   // 12/1：拿掉 sum（4 個數字上面都有）
-  $('#stats').innerHTML = simple + more;
+  // 12/20 C 版：最上面報價網站每天打開次數（3D 長條，最新一天金色）；下面 4 格是 7 天合計，不重複
+  const dly = ((st.site || {}).daily || []).slice(-14), dv = dly.map((x) => +x[1] || 0), dLast = dly[dly.length - 1];
+  const sHero = dly.length ? heroBox('hero-stats', '報價網站・每天打開', n(dv[dv.length - 1]), `${String(dLast[0]).replace('-', '/')} 打開次數`, [[n(Math.max(...dv)), '最多的一天'], [String(Math.round(dv.reduce((a2, b2) => a2 + b2, 0) / dv.length * 10) / 10), `近 ${dv.length} 天平均`]]) : '';
+  $('#stats').innerHTML = sHero + simple + more;
+  if (dly.length) hero3d(dv, 'hero-stats', 'bars');
   $('#stats').querySelectorAll('.st-tile[data-tile]').forEach((b2) => b2.addEventListener('click', () => {
     const pnl = $('#stats').querySelector(`.st-panel[data-panel="${b2.dataset.tile}"]`); if (!pnl) return;
     const show = pnl.hidden;
@@ -1822,11 +1834,13 @@ function renderAppt(j) {
       ${kind === 'up' ? '' : '<button type="button" class="vbtn dim" data-a="done">✓ 處理了</button>'}</div>`;
   const sec = (ic, title, note, list, kind) => `<section class="card"><div class="ap-h">${ic} ${title} <span class="n">${list.length}</span></div>
       <div class="meta">${note}</div>${list.length ? list.map((x) => row(x, kind)).join('') : '<div class="ap-q" style="padding:10px 0 2px">沒有</div>'}</section>`;
-  $('#appt').innerHTML = `<div class="meta" style="margin:0 2px 10px">LINE／FB／IG 近 ${j.days || 14} 天的客人私訊${(j.bad || []).length ? '（⚠ ' + esc(j.bad.join('、')) + ' 這次讀不到）' : ''}</div>`
+  const up = j.up || [];
+  $('#appt').innerHTML = heroBox('hero-appt', '客人預約', up.length, '位講好要來', [[j.days || 14, '天內的私訊都整理過']]) + `<div class="meta" style="margin:0 2px 10px">LINE／FB／IG 近 ${j.days || 14} 天的客人私訊${(j.bad || []).length ? '（⚠ ' + esc(j.bad.join('、')) + ' 這次讀不到）' : ''}</div>`
     + `<div class="meta" style="margin:0 2px 10px">${j.at ? esc(apptAgo(j.at)) : ''}　<span id="apptSt" style="color:var(--gold)">${esc(apptSt)}</span></div>`
     + '<div class="meta" style="margin:0 2px 10px">點名字直接開那位客人的對話</div>'
     + sec('🟢', '近期要來', '客人講好要來的時間', j.up || [], 'up');   // 12/10 16:00 用戶：「還沒回」取消、不要顯示（分頁紅點也不算它）
   $('#badgeA').hidden = true;
+  hero3d(up.slice(0, 4).map((x) => ({ id: x.uid, head: String(x.name || '').replace(/^(LINE|FB|IG)｜/, ''), text: x.what || x.last || '', btn: (/^\d{4}-(\d{2})-(\d{2})/.exec(x.when || '') || []).slice(1).map(Number).join('/') || String(x.whenTxt || '要來').slice(0, 6) })), 'hero-appt');
 }
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('#appt [data-a="done"]'); if (!b) return;
@@ -1903,6 +1917,7 @@ function renderVideo() {
     && !reqs.some((y) => y !== x && jobName(y) === jobName(x) && String(y.q.at) > String(x.q.at)));
   const cutting = new Set(live.filter((x) => x.kind === '剪片').map((x) => x.arg));
   const B = [];
+  B.push(heroBox('hero-video', '剪片', ready.length, '支剪好等你看', [[working.length, '支正在剪'], [(v.folders || []).filter((f) => !f.done).length, '個新素材']]));
   // 1 剪好等你看
   if (ready.length) {
     // 11/22 用戶選 A：橫排清單（左小縮圖、右片名＋第幾版＋剪好時間，按鈕一排；iCloud 路徑拿掉）
@@ -1951,6 +1966,7 @@ function renderVideo() {
   if (done.length) B.push(`<details class="vdone"${vidOpen.startsWith('cut:') && done.some((f) => 'cut:' + f.key === vidOpen) ? ' open' : ''}><summary>剪過的素材 ${done.length} 個</summary><div class="card vlist">${done.map(row).join('')}</div></details>`);
   if (!vidReqs) B.push('<div class="vfoot">進度讀取中…</div>');
   box.innerHTML = B.join('');
+  hero3d(ready.filter((j) => j.thumb).slice(0, 4).map((j) => ({ id: j.job + j.ver, cover: j.thumb })), 'hero-video');
   const n = ready.filter((j) => !pendingOn(j.job)).length, bv = $('#badgeV');
   bv.hidden = !n; bv.textContent = n;
 }
@@ -2189,7 +2205,7 @@ document.addEventListener('click', (e) => {
 </script>
 
 <script type="module">
-let initP, THREE, RB, scene, cam, renderer, group, bodyMat, sig = '', running = false, visible = true, last = 0, mx = 0, my = 0;
+let initP, THREE, RB, scene, cam, renderer, group, bodyMat, sig = '', running = false, visible = true, last = 0, mx = 0, my = 0, host = null;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const css = (k) => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
 async function init() {
@@ -2213,7 +2229,7 @@ async function init() {
   shadow.rotation.x = -Math.PI / 2; shadow.position.set(0.3, -1.45, -0.6); group.add(shadow);
   addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; }, { passive: true });
   document.addEventListener('visibilitychange', loop);
-  new IntersectionObserver((es) => { visible = es[0].isIntersecting; loop(); }).observe(renderer.domElement);
+  new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; loop(); }).observe(renderer.domElement);
   new ResizeObserver(() => size()).observe(renderer.domElement);
 }
 const roundTex = (draw) => {
@@ -2227,16 +2243,19 @@ async function tex(r, dark) {
   const src = r.cover || (r.imgs || [])[0];
   const im = src && r.kind !== 'cmt' ? await img(src) : null;
   if (im) return roundTex((g) => { const s = Math.max(512 / im.width, 512 / im.height); g.drawImage(im, (512 - im.width * s) / 2, (512 - im.height * s) / 2, im.width * s, im.height * s); });
-  // 留言（或沒有封面的稿）：畫一張白卡＋對話泡泡
-  const t = String(r.kind === 'cmt' ? (r.text || r.title || '') : (r.title || '')).replace(/^🎬\s*/, '');
+  // 留言、客人、沒有封面的稿：白卡＋對話泡泡
+  const head = r.head || (r.kind === 'cmt' ? '@' + (r.user || '') : '待審稿');
+  const t = String(r.text || r.title || '').replace(/^🎬\s*/, '');
+  const btn = r.btn || (r.kind === 'cmt' ? '回覆' : '通過');
   return roundTex((g) => {
     g.fillStyle = dark ? '#1b1b1b' : '#ffffff'; g.fillRect(0, 0, 512, 512);
-    g.fillStyle = dark ? '#ededed' : '#171717'; g.font = `600 36px ${FONT}`; g.fillText(r.kind === 'cmt' ? '@' + (r.user || '') : '待審稿', 44, 92);
+    g.strokeStyle = dark ? '#333' : '#d9d9d9'; g.lineWidth = 10; g.beginPath(); g.roundRect(5, 5, 502, 502, 36); g.stroke();
+    g.fillStyle = dark ? '#ededed' : '#171717'; g.font = `600 36px ${FONT}`; g.fillText(head.slice(0, 12), 44, 92);
     g.fillStyle = dark ? '#2a2a2a' : '#f1f1f1'; g.beginPath(); g.roundRect(40, 140, 432, 190, 34); g.fill();
     g.fillStyle = dark ? '#d0d0d0' : '#333'; g.font = `400 40px ${FONT}`;
     [t.slice(0, 9), t.slice(9, 18), t.length > 18 ? t.slice(18, 26) + '…' : ''].forEach((l, k) => l && g.fillText(l, 68, 205 + k * 54));
     g.fillStyle = dark ? '#ededed' : '#171717'; g.beginPath(); g.roundRect(262, 392, 210, 74, 37); g.fill();
-    g.fillStyle = dark ? '#0a0a0a' : '#fff'; g.font = `600 34px ${FONT}`; g.fillText(r.kind === 'cmt' ? '回覆' : '通過', 333, 440);
+    g.fillStyle = dark ? '#0a0a0a' : '#fff'; g.font = `600 34px ${FONT}`; g.textAlign = 'center'; g.fillText(btn, 367, 440);
   });
 }
 function size() {
@@ -2248,45 +2267,74 @@ function size() {
   if (!running) draw(0);
 }
 function draw(t) {
+  const now = performance.now();
   group.children.forEach((c) => { const u = c.userData; if (!u.card) return;
+    if (u.bars) {   // 長條圖：慢慢長出來＋輕輕左右擺
+      c.rotation.set(-0.1 + my * 0.1, -0.5 + mx * 0.3 + Math.sin(t * 0.4) * 0.06, 0);
+      c.children.forEach((b, i) => { const k = reduce ? 1 : Math.min(1, Math.max(0, (now - u.born - i * 45) / 700)); b.scale.y = Math.max(0.001, 1 - Math.pow(1 - k, 3)); });
+      return; }
     c.position.set(u.x, u.y + Math.sin(t * 0.9 + u.ph) * 0.05, u.z);
     c.rotation.set(-0.08 + my * 0.15, u.ry + mx * 0.3 + Math.sin(t * 0.5 + u.ph) * 0.03, u.rz); });
   renderer.render(scene, cam);
 }
 function loop() {
-  const on = !reduce && visible && !document.hidden && !!renderer.domElement.isConnected && group.children.length > 1;
+  const on = !reduce && visible && !document.hidden && !!renderer.domElement.isConnected && !!renderer.domElement.offsetParent && group.children.length > 1;
   if (on === running) return;
   running = on;
   renderer.setAnimationLoop(on ? (ms) => { if (ms - last < 33) return; last = ms; draw(ms / 1000); } : null);   // 30 格／秒就夠，省電
 }
-window.__hero3d = async (items) => {
+function clear() {
+  group.children.filter((c) => c.userData.card).forEach((c) => { group.remove(c); c.traverse((m) => { if (!m.isMesh) return; if (m.material !== bodyMat) { m.material.map?.dispose(); m.material.dispose(); } m.geometry.dispose(); }); });
+}
+function bars(vals, dark) {
+  // 每天一根；最後一根（最新那天）用金色
+  const c = new THREE.Group(), n = vals.length, max = Math.max(1, ...vals), gap = Math.min(0.46, 3.6 / Math.max(n, 1));
+  const ink = new THREE.MeshPhysicalMaterial({ color: dark ? 0xe6e6e6 : 0x1c1c1c, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.15 });
+  const gold = new THREE.MeshPhysicalMaterial({ color: dark ? 0xd4b37a : 0xb08a45, roughness: 0.25, metalness: 0.3, clearcoat: 1 });
+  vals.forEach((v, i) => {
+    const h = 0.12 + (v / max) * 2.3, w = gap * 0.66;
+    const geo = new RB(w, h, w, 3, Math.min(0.05, w / 3)); geo.translate(0, h / 2, 0);
+    const m = new THREE.Mesh(geo, i === n - 1 ? gold : ink); m.position.set((i - (n - 1) / 2) * gap, -1.4, 0); c.add(m);
+  });
+  c.position.set(0.15, 0, -0.3);
+  c.userData = { card: 1, bars: 1, born: performance.now() };
+  return c;
+}
+window.__hero3d = async () => {
   try {
+    const want = hero3dWant;
+    const id = Object.keys(want).find((k) => { const el = document.getElementById(k); return el && el.offsetParent; });
+    if (!id) { if (renderer) loop(); return; }
     await (initP = initP || init());
-    const host = document.getElementById('greet'); if (!host) return;
-    if (renderer.domElement.parentElement !== host) host.prepend(renderer.domElement);
+    const el = document.getElementById(id); if (!el) return;
+    if (renderer.domElement.parentElement !== el) el.prepend(renderer.domElement);
+    const { items, mode } = want[id];
     const dark = css('--bg').toLowerCase() === '#0a0a0a';
-    const key = (dark ? 'd' : 'l') + items.map((r) => r.id).join('|');
+    const key = id + (dark ? 'd' : 'l') + mode + JSON.stringify(items.map((r) => (mode === 'bars' ? r : r.id || r.cover || r.head || '')));
     if (key !== sig) {
       sig = key;
-      const list = items.length ? items : [{ id: 'logo', cover: 'icon.png' }];
-      const texs = await Promise.all(list.map((r) => tex(r, dark)));
-      if (sig !== key) { texs.forEach((t) => t.dispose()); return; }   // 等圖片時又來了新的一批：這批作廢，免得兩組卡片疊在一起
-      group.children.filter((c) => c.userData.card).forEach((c) => { group.remove(c); c.children.forEach((m) => { if (m.material !== bodyMat) { m.material.map?.dispose(); m.material.dispose(); } m.geometry.dispose(); }); });
-      bodyMat.color.set(dark ? 0x1b1b1b : 0xffffff);
-      texs.forEach((t, i) => {
-        const c = new THREE.Group(), k = i - (texs.length - 1) / 2;
-        const box = new THREE.Mesh(new RB(1.6, 1.6, 0.08, 6, 0.12), bodyMat);
-        const face = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.45 }));
-        face.position.z = 0.041; c.add(box, face); c.scale.setScalar(1.15);
-        c.userData = { card: 1, x: k * 0.42, y: 0.05 + k * 0.1, z: -k * 0.45, ry: -0.32, rz: 0.04 + k * 0.035, ph: i * 1.3 };
-        group.add(c);
-      });
+      let made;
+      if (mode === 'bars') made = [bars(items, dark)];
+      else {
+        const list = items.length ? items : [{ id: 'logo', cover: 'icon.png' }];
+        const texs = await Promise.all(list.map((r) => tex(r, dark)));
+        if (sig !== key) { texs.forEach((t) => t.dispose()); return; }   // 等圖片時又來了新的一批：這批作廢，免得兩組卡片疊在一起
+        made = texs.map((t, i) => {
+          const c = new THREE.Group(), k = i - (texs.length - 1) / 2;
+          const box = new THREE.Mesh(new RB(1.6, 1.6, 0.08, 6, 0.12), bodyMat);
+          const face = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }));
+          face.position.z = 0.041; c.add(box, face); c.scale.setScalar(1.15);
+          c.userData = { card: 1, x: k * 0.42, y: 0.05 + k * 0.1, z: -k * 0.45, ry: -0.32, rz: 0.04 + k * 0.035, ph: i * 1.3 };
+          return c;
+        });
+      }
+      clear(); bodyMat.color.set(dark ? 0x1b1b1b : 0xffffff); made.forEach((c) => group.add(c));
     }
     size(); running = false; renderer.setAnimationLoop(null); loop(); if (!running) draw(0);
     window.__hero3dReady = true;
-  } catch (e) { console.warn('3D 卡片沒載入：', e); }
+  } catch (e) { console.warn('3D 沒載入：', e); }
 };
-if (hero3dWant) window.__hero3d(hero3dWant);
+window.__hero3d();
 </script>
 </body>
 </html>
