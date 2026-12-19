@@ -1384,8 +1384,10 @@ function renderStats() {
     g ? `資料 ${esc(g.asOf || '')}・每週一更新` : '');
   // 2026-12-01 用戶：廣告區看不懂 → A＋B 款：只看正在跑的那則（一句話＋大數字＋已花／整檔預算）＋跟上次活動比；停掉的收到最下面
   const AD_PROMO = [{ m: '999', promo: '12月 電池 999', base: { name: '雙11', how: '加 LINE', spend: 3200, asks: 19, visits: 14 } }];   // 換活動改這裡；base＝上次成績（記憶 project-dec-battery-ad）
-  const liveAd = ads.find((a) => a.on && a.msgs != null) || ads.find((a) => a.on);
-  const oldAds = ads.filter((a) => a !== liveAd);
+  // 12/19 用戶：同一個廣告組合的幾則（999影片＋雙12圖片）合成一張卡（ads_stats live_group）；沒有 live 照舊抓單則
+  const grpAd = (st.ads || {}).live;
+  const liveAd = grpAd ? Object.assign({}, grpAd, { name: (grpAd.names || [grpAd.name]).map((x) => String(x).split(' ')[0]).join('＋') }) : (ads.find((a) => a.on && a.msgs != null) || ads.find((a) => a.on));
+  const oldAds = ads.filter((a) => a !== liveAd && !(grpAd && (grpAd.names || []).includes(a.name)));
   const oldRow = (a) => row(esc(a.name.replace('（Google 地圖）', '')), `${a.on ? '播到 ' + esc(a.end) : '已停'}・花 NT$${n(a.twd)}`, ...(a.msgs != null ? [`${n(a.msgs)} 人私訊`, `每人 NT$${a.per_msg_twd == null ? '—' : n(a.per_msg_twd)}`] : [`${n(a.clicks)} 次點擊`, `每次 NT$${a.cpc_twd == null ? '—' : a.cpc_twd}`]));
   const lfRow = lf && lf.n ? row('LINE 好友', `${esc(String(lf.asOf || '').slice(5, 16).replace('-', '/'))} 的數字`, `${n(lf.n)} 人`, perFriend ? `每個約 NT$${perFriend}` : '') : '';
   let adCard = '', adTile = ['廣告花費', '近 30 天', st.ads ? 'NT$' + n(st.ads.twd) : '—', ''];
@@ -1393,14 +1395,15 @@ function renderStats() {
     const a = liveAd, cfg = AD_PROMO.find((c) => a.name.includes(c.m)), b = cfg && cfg.base;
     const pr = cfg && ((st.shop || {}).promo || {})[cfg.promo], visits = pr ? pr.orders : 0;
     const isMsg = a.msgs != null, got = isMsg ? a.msgs : a.clicks, per = isMsg ? a.per_msg_twd : a.cpc_twd;
+    const hasTyped = isMsg && a.typed != null, perAsk = hasTyped ? a.per_typed_twd : per;   // 12/19：跟雙11（LINE 打字問）比要用「真的打字問」才公平
     const say = `<div class="ad-3"><div><small>花了</small><b>NT$${n(a.twd)}</b></div><div><small>${isMsg ? '私訊' : '點擊'}</small><b>${n(got)} ${isMsg ? '人' : '次'}</b></div><div class="k"><small>${isMsg ? '每人' : '每次'}</small><b>${per == null ? '—' : 'NT$' + n(per)}</b></div></div>`;   // 12/1 用戶選 1：三格並排；12/1 用戶選 B：有「跟上次比」時不顯示（數字跟左邊那格重複）
     const pct = a.budget_twd ? Math.min(100, a.twd / a.budget_twd * 100) : 0;
     const budget = a.budget_twd ? `<div class="ad-sec"><div class="ad-h">已花／整檔預算</div><div class="ad-amt">NT$${n(a.twd)} <small>/ NT$${n(a.budget_twd)}・剩 NT$${n(Math.max(0, a.budget_twd - a.twd))}</small></div>
       <div class="ad-bar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="ad-sm">${[a.daily_twd ? `每天 NT$${n(a.daily_twd)}` : '', a.days ? `共 ${a.days} 天` : '', a.day ? `今天第 ${a.day} 天` : ''].filter(Boolean).join('・')}</div></div>` : '';
     const kv = (k, v) => `<div class="ad-kv"><span>${k}</span><b>${v}</b></div>`;
     const vs = b && isMsg ? `<div class="ad-sec"><div class="ad-h">跟上次${esc(b.name)}比</div><div class="ad-vs">
-      <div class="now"><h4>這次（私訊）</h4><div class="n">NT$${per == null ? '—' : n(per)}</div><div class="u">每 1 人開口問</div>${kv('花費', 'NT$' + n(a.twd))}${kv('開口問', n(a.msgs) + ' 人')}${kv('來店', visits ? n(visits) + ' 人' : '—')}${kv('每來店', visits ? 'NT$' + n(Math.round(a.twd / visits)) : '—')}</div>
-      <div><h4>${esc(b.name)}（${esc(b.how)}）</h4><div class="n">NT$${n(Math.round(b.spend / b.asks))}</div><div class="u">每 1 人開口問</div>${kv('花費', 'NT$' + n(b.spend))}${kv('開口問', n(b.asks) + ' 人')}${kv('來店', n(b.visits) + ' 人')}${kv('每來店', 'NT$' + n(Math.round(b.spend / b.visits)))}</div></div></div>` : '';
+      <div class="now"><h4>這次（私訊）</h4><div class="n">NT$${perAsk == null ? '—' : n(perAsk)}</div><div class="u">每 1 人${hasTyped ? '真的打字問' : '開口問'}</div>${kv('花費', 'NT$' + n(a.twd))}${hasTyped ? kv('真的打字問', n(a.typed) + ' 人') + kv('只按預設題', n(a.tapped) + ' 人') : kv('開口問', n(a.msgs) + ' 人')}${kv('來店', visits ? n(visits) + ' 人' : '—')}${kv('每來店', visits ? 'NT$' + n(Math.round(a.twd / visits)) : '—')}</div>
+      <div><h4>${esc(b.name)}（${esc(b.how)}）</h4><div class="n">NT$${n(Math.round(b.spend / b.asks))}</div><div class="u">每 1 人${hasTyped ? '真的打字問' : '開口問'}</div>${kv('花費', 'NT$' + n(b.spend))}${kv(hasTyped ? '真的打字問' : '開口問', n(b.asks) + ' 人')}${hasTyped ? kv('只按預設題', '—') : ''}${kv('來店', n(b.visits) + ' 人')}${kv('每來店', 'NT$' + n(Math.round(b.spend / b.visits)))}</div></div></div>` : '';
     const visitRow = cfg && !vs ? row('這次來店', `收銀「${esc(cfg.promo)}」結帳筆數`, visits ? `${n(visits)} 筆` : '還沒有', visits ? `每來店 NT$${n(Math.round(a.twd / visits))}` : '有人結帳會自動算') : '';
     const oldTw = oldAds.reduce((x, y) => x + (y.twd || 0), 0);
     const old = oldAds.length || lfRow ? `<details class="ad-old"><summary>${oldAds.length ? `其他廣告：${oldAds.map((x) => esc(x.name.replace('（Google 地圖）', ''))).join('、')}（花 NT$${n(oldTw)}）` : 'LINE 好友'}</summary>${oldAds.map(oldRow).join('')}${lfRow}</details>` : '';
