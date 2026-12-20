@@ -807,6 +807,19 @@ body { font-size: 15px; letter-spacing: -.003em; }
 .dkbox { margin-bottom: 4px; }
 .dkbox > .fxhd .sec { margin-top: 4px; }
 .fxstage > .sc { margin: 0; border-radius: 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, .06); }
+/* 12/20 成效大卡一樣高：太長的收起來，下面淡出＋「看完整明細」 */
+.dkfix { position: relative; height: 470px; overflow: hidden; border-radius: 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, .06); }
+.dkfix > .sc { margin: 0; height: 100%; border-radius: 18px; }
+.dkfix.open, .dkfix.open > .sc { height: auto; }
+.dkfix.open { overflow: visible; } .dkfix.open > .sc { padding-bottom: 56px; }
+.dkfix:not(.open):not(.fits)::after { content: ""; position: absolute; left: 1px; right: 1px; bottom: 1px; height: 96px; border-radius: 0 0 18px 18px; background: linear-gradient(transparent, var(--card) 70%); pointer-events: none; }
+.dkmore { position: absolute; z-index: 1; left: 50%; bottom: 12px; transform: translateX(-50%); padding: 8px 18px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 13.5px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.dkfix.fits .dkmore { display: none; }
+/* 12/20 待辦留言卡跟文章卡一樣高：多的空間給回覆框 */
+.fxstage > .card.fx.cmt { min-height: calc(min(44vh, 340px) + 331px); display: flex; flex-direction: column; }
+.card.fx.cmt > .fxb { flex: 1; display: flex; flex-direction: column; }
+.card.fx.cmt > .fxb > div:last-child { flex: 1; display: flex; flex-direction: column; }
+.card.fx.cmt .cmtta { flex: 1; min-height: 96px; }
 .fxstage[data-deck] > .card.fx { border-radius: 18px; }
 .card.fx.dkc .fxcap { white-space: normal; }
 .card.fx.dkc.open .fxcap { -webkit-line-clamp: unset; display: block; white-space: pre-wrap; }
@@ -984,6 +997,7 @@ function setTab(t) {
   if (t === 'ask' && !askLoaded) { askLoaded = true; loadAsk(); }
   if (t === 'video' && Date.now() - vidAt > 30000) loadVid();
   if (t === 'appt' && Date.now() - apptAt > 60000) loadAppt();
+  if (t === 'stats') dkFits(document.getElementById('dk-stats'));
   hero3d();
 }
 
@@ -1498,6 +1512,10 @@ function fxShow(id) { fxId = id; fxAnim = 0; renderReview(); const c = document.
 // 12/20 E 版補到行程／成效／預約／剪片（用戶：其他四頁也要一次看一件）：共用一張大卡＋「接下來」清單。
 // dkBox(key) 先放一個空盒子；dk(key, 清單, 設定) 把大卡畫進去。換件只重畫這個盒子，最上面 3D 不會跟著重來。
 // 清單每項 { id, slide()＝大卡 HTML, lead＝小圖, sm＝小字, tt＝標題 }；設定 { label, unit, start＝第一次打開先看第幾件 }
+const dkFixOpen = new Set();
+// 放得下就不用「看完整明細」；分頁藏起來時量不到（高度 0）→ 先不判斷，切到那頁再量一次（12/20 code-review）
+function dkFits(box) { if (box) box.querySelectorAll('.dkfix:not(.open)').forEach((f) => { if (f.clientHeight) f.classList.toggle('fits', f.scrollHeight <= f.clientHeight + 2); }); }
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-dkfx]'); if (!b) return; const k = b.dataset.dkfx; if (dkFixOpen.has(k)) dkFixOpen.delete(k); else dkFixOpen.add(k); dkDraw('stats', 0); if (!dkFixOpen.has(k)) heroJump(document.querySelector('#dk-stats .fxstage > *'), false); });
 const dkPos = {}, dkId = {}, dkItems = {}, dkCfg = {}, dkMore = {}, dkTa = {};   // dkTa：大卡裡打到一半的字（換件、自動更新後放回去）
 const dkBox = (key) => `<div class="dkbox" id="dk-${key}"></div>`;
 function dk(key, items, cfg) {
@@ -1517,6 +1535,7 @@ function dkDraw(key, anim) {
     <div class="fxstage${anim ? (anim > 0 ? ' in-r' : ' in-l') : ''}" data-deck="${key}">${items[p].slide()}</div>
     ${N > 1 && N <= 12 ? `<div class="fxdots">${items.map((_, k) => `<button type="button" data-dk="${key}" data-dkk="${k}" class="${k === p ? 'on' : ''}" aria-label="第 ${k + 1} ${u}"></button>`).join('')}</div>` : ''}
     ${rest.length ? `<div class="sec">接下來<i>${rest.length}</i></div><div class="nx">${shown.map(([x, k]) => `<button type="button" class="nx-r" data-dk="${key}" data-dkk="${k}">${x.lead || ''}<span class="nx-bd"><small>${x.sm || ''}</small><b>${x.tt || ''}</b></span>${ic('chev')}</button>`).join('')}${rest.length > shown.length ? `<button type="button" class="nx-more" data-dkmore="${key}">還有 ${rest.length - shown.length} ${u}</button>` : ''}</div>` : ''}`;
+  dkFits(box);
   box.querySelectorAll('.fxstage textarea').forEach((t, k) => { const v = dkTa[key + '|' + dkId[key] + '|' + k]; if (v) t.value = v; });
   if (anim) { const st = box.querySelector('.fxstage'); st.classList.add('cool'); setTimeout(() => st.classList.remove('cool'), 400); }   // 剛換件 0.4 秒內不收點擊，免得滑完手指剛好按到新卡的按鈕
 }
@@ -1892,7 +1911,8 @@ function renderStats() {
   // 12/20 E 版：原本 4 格點了才展開 → 改成一次看一項大卡（直接看到明細），左右滑換下一項，下面「接下來」列另外幾項的數字
   const TIC = { shop: 'wrench', q: 'search', visit: 'pin', ad: 'mega' };
   const tileHtml = dkBox('stats');
-  const deckStats = tiles.filter((x) => x[1]).map(([k, c, l, per, v, u]) => ({ id: k, slide: () => c, lead: `<span class="st-ic">${ic(TIC[k] || 'doc')}</span>`, sm: `${l}・${per}`, tt: `${v} ${u}` }));
+  // 12/20 用戶：大小要一致 → 每張一樣高，太長的（報價網站）先收起來，點「看完整明細」才展開
+  const deckStats = tiles.filter((x) => x[1]).map(([k, c, l, per, v, u]) => ({ id: k, slide: () => `<div class="dkfix${dkFixOpen.has(k) ? ' open' : ''}">${c}<button type="button" class="dkmore" data-dkfx="${k}">${dkFixOpen.has(k) ? '收起 ︿' : '看完整明細 ﹀'}</button></div>`, lead: `<span class="st-ic">${ic(TIC[k] || 'doc')}</span>`, sm: `${l}・${per}`, tt: `${v} ${u}` }));
   // 12/1 用戶說細項「看了好吃力」→ 選 A 分組清單：維修／精品批發／其他三組，每行同一格式＝左名稱＋小字（一律先寫期間）、右數字＋單位＋跟上週比
   const fanOld = (() => { if (!so || so.fb == null) return null; const wk = dayKey(new Date(Date.now() - 7 * 864e5)); const o = (so.hist || []).filter((x) => x[0] <= wk).slice(-1)[0]; return o && o[1] != null && o[2] != null ? o : null; })();
   const fanTot = so && so.fb != null ? (so.fb || 0) + (so.ig || 0) + (thr.followers || 0) : null;
