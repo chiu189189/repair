@@ -813,6 +813,10 @@ body { font-size: 15px; letter-spacing: -.003em; }
 .dkh { font-size: 12px; font-weight: 600; color: var(--mute); margin: 12px 0 0; }
 .dkst { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12.5px; }
 .dkpad { height: 14px; }
+.fxcov { position: relative; display: flex; justify-content: center; width: 100%; padding: 12px 12px 0; border: 0; background: none; cursor: pointer; }
+.fxcov img { height: min(44vh, 340px); aspect-ratio: 4 / 5; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); display: block; }
+.fxcw { position: relative; display: block; }
+.fxcov i { font-style: normal; position: absolute; right: 8px; bottom: 8px; padding: 3px 9px; border-radius: 99px; background: rgba(0, 0, 0, .62); color: #fff; font-size: 12px; font-weight: 500; backdrop-filter: blur(4px); }
 .card.fx.dkc > .fxa { padding-bottom: 16px; }
 .dkv { display: block; width: 100%; max-height: 62vh; background: #000; }
 .dkmv { position: relative; display: block; background: var(--soft); aspect-ratio: 16 / 9; overflow: hidden; }
@@ -944,6 +948,11 @@ const reviews = () => (data.reviews || []).filter((r) => r.id !== '__schedule__'
 // 2026-11-19 加速：清單只帶小封面 cover＋張數 nimg，點開那篇才去拿大圖（a=imgs），拿過的記在 imgCache
 const imgCache = {};
 const imgList = (r) => r.imgs || imgCache[r.id] || null;
+// 12/20 用戶：大卡在圖上左右滑只換圖、文章沒跟著換 → 大卡只放一張封面（整張卡滑＝換下一件），點封面才展開看全部圖
+function fxCover(src, n, attr) {
+  if (!src) return '';
+  return `<button type="button" class="fxcov" ${attr} aria-label="${n > 1 ? `看全部 ${n} 張圖` : '看大圖和全文'}"><span class="fxcw"><img src="${esc(src)}" alt="" loading="lazy">${n > 1 ? `<i>${n} 張・點圖看全部</i>` : ''}</span></button>`;
+}
 function imgBox(r) {
   const L = imgList(r), n = L ? L.length : (r.nimg || 0);
   if (L) return `<div class="imgs">${L.map((src, k) => `<img src="${esc(src)}" alt="第 ${k + 1} 張圖" loading="lazy">`).join('')}</div>`;
@@ -1408,7 +1417,7 @@ function renderReview() {
     else { pill = `<span class="pill img">${ic('doc')}${/冷知識/.test(r.id || '') ? '冷知識' : '教學文'}</span>`; when = `<span class="dt">${esc(String(r.when).split('・')[0])}</span>`; plat = `${n ? n + ' 張・' : ''}FB／IG／Threads`;
       acts = (r.auto ? '' : '<button type="button" data-act="pickdate">改日期</button>') + `<button type="button" data-act="fixopen">要改</button><button type="button" class="okb" data-act="ok">${ic('check')}通過</button>`; }
     return `<article class="card fx${hot ? ' hot' : ''}" data-i="${i}" id="c-${esc(r.id)}">
-      <div class="fxsum">${imgBox(r)}<div class="fxb"><div class="fxmeta">${pill}${when}<span class="dim">${plat}</span></div>
+      <div class="fxsum">${fxCover(r.cover || (r.imgs || [])[0] || (imgList(r) || [])[0], n, 'data-act="toggle"')}<div class="fxb"><div class="fxmeta">${pill}${when}<span class="dim">${plat}</span></div>
       <h3 class="fxt">${ttl(r)}</h3>${cap ? `<p class="fxcap">${esc(cap)}</p>` : ''}${ckLine}</div>
       <div class="fxa n${(acts.match(/<(button|a) /g) || []).length}">${acts}</div>
       <button type="button" class="linkb" data-act="toggle">看全文・查證・各平台文案 ﹀</button></div>
@@ -1602,13 +1611,14 @@ function renderSched() {
   const slide = (x) => {
     const pics = x.pics && x.pics.length ? x.pics : x.img && !x.vurl ? [x.img] : [], [kn, kc] = kind(x), op = sdBig.has(sid(x));
     const media = x.vurl ? `<video class="dkv" src="${esc(x.vurl)}"${x.img ? ` poster="${esc(x.img)}"` : ''} controls playsinline preload="metadata"></video>`
-      : pics.length ? `<div class="imgs">${pics.map((u2, k2) => `<img src="${esc(u2)}" alt="第 ${k2 + 1} 張圖" loading="lazy">`).join('')}</div>` : '';
+      : !pics.length ? '' : op ? `<div class="imgs">${pics.map((u2, k2) => `<img src="${esc(u2)}" alt="第 ${k2 + 1} 張圖" loading="lazy">`).join('')}</div>`
+      : fxCover(pics[0], pics.length, `data-sdbig="${esc(sid(x))}"`);
     const fb = x.k === 'vid' || x.p.some((v) => v !== 'Threads'), cap = String((fb ? x.cap : '') || x.cth || '').trim(), cth = fb && x.cth ? String(x.cth).trim() : '';
     return `<article class="card fx dkc${op ? ' open' : ''}${x.ck === 'fail' ? ' hot' : ''}">${media}<div class="fxb">
       <div class="fxmeta"><span class="pill ${kc}">${kn}</span><span class="dt">${dayTx(x.at.slice(0, 10))} ${esc(x.at.slice(11, 16))}</span>${x.pics && x.pics.length > 1 ? `<span class="dim">${x.pics.length} 張</span>` : ''}</div>
       <h3 class="fxt">${esc(ttl(x))}</h3><div class="sd-st dkst">${stOf(x)}</div>
       ${cap ? `${op && cth ? '<h4 class="dkh">FB／IG</h4>' : ''}<p class="fxcap">${esc(cap)}</p>` : ''}${op && cth ? `<h4 class="dkh">Threads</h4><p class="fxcap">${esc(cth)}</p>` : ''}</div>
-      ${cap ? `<button type="button" class="linkb" data-sdbig="${esc(sid(x))}">${op ? '收起 ︿' : `看完整文案${cth ? '・Threads' : ''} ﹀`}</button>` : '<div class="dkpad"></div>'}</article>`;
+      ${cap || pics.length > 1 ? `<button type="button" class="linkb" data-sdbig="${esc(sid(x))}">${op ? '收起 ︿' : `看${pics.length > 1 ? '全部圖・' : ''}完整文案${cth ? '・Threads' : ''} ﹀`}</button>` : '<div class="dkpad"></div>'}</article>`;
   };
   dk('sched', fut.map((x) => ({ id: sid(x), slide: () => slide(x), lead: `<span class="li-th">${x.img ? `<img src="${esc(x.img)}" alt="" loading="lazy">` : ic(x.k === 'vid' ? 'video' : 'doc')}</span>`,
     sm: `${kind(x)[0]}・${dayTx(x.at.slice(0, 10))} ${esc(x.at.slice(11, 16))}${x.ck === 'fail' ? '・<span class="bad">沒發出去</span>' : ''}`, tt: esc(ttl(x)) })),
