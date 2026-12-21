@@ -28,15 +28,6 @@
   .cnt[hidden] { display: none; }
   .vhead .r { display: flex; align-items: center; gap: 8px; }
   .vhead .r button { padding: 3px 10px; font-size: 12px; }
-  .swap { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, .6); display: flex; align-items: flex-start; justify-content: center; padding: 60px 12px; }
-  .swap[hidden] { display: none; }
-  .swap .box { width: 100%; max-width: 460px; max-height: 80vh; overflow: auto; background: var(--panel); border: 1px solid var(--lime2); border-radius: 14px; padding: 12px; }
-  .swap h3 { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; font-size: 15px; }
-  .swap a { display: flex; gap: 10px; align-items: center; padding: 8px; margin-top: 8px; border: 1px solid var(--line); border-radius: 10px; color: var(--fg); text-decoration: none; background: var(--panel2); }
-  .swap a.cur { border-color: var(--lime); }
-  .swap a img, .swap a .ph { width: 44px; height: 60px; object-fit: cover; border-radius: 4px; background: #000; flex: none; }
-  .swap .t1 { font-weight: 600; }
-  .swap .t2 { color: var(--muted); font-size: 12px; }
   .help { color: var(--muted); font-size: 12px; font-weight: 400; }
   .vhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; color: var(--muted); }
   .vhead b { color: var(--orange); font-weight: 600; }
@@ -211,12 +202,57 @@
     body.typing .vcard.tall > .pbar, body.cutting .vcard.tall > .pbar { gap: 4px; }
     .vcard.tall .inkbar { left: 4px; right: 4px; top: 4px; gap: 4px; padding: 4px 5px; } .vcard.tall .inkbar .hint { display: none; } .vcard.tall .inkbar .sw { width: 20px; height: 20px; } .vcard.tall .inkbar button { padding: 4px 7px; font-size: 12px; }   /* 影片變窄，畫筆列縮小才不會蓋掉半個畫面 */
   }
+  /* 12/22 換影片＝影片牆（用戶選：小樣 1 的牆＋點開的大卡配小樣 2 的換色） */
+  .swap { position: fixed; inset: 0; z-index: 40; background: #070806; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .swap[hidden] { display: none; }
+  .swap .wh { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: calc(12px + env(safe-area-inset-top)) 20px 12px; background: linear-gradient(#070806 65%, #07080600); }
+  .swap .wh b { font-size: 20px; }
+  .swap .wh .help { flex: 1; }
+  .wx { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 0; background: #ffffff1f; font-size: 18px; flex: none; }
+  #swapList { max-width: 1240px; margin: 0 auto; padding: 6px 20px calc(50px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 26px 18px; align-items: start; }
+  #swapList .empty { grid-column: 1 / -1; padding: 50px 0; text-align: center; color: var(--muted); font-size: 16px; }
+  .wc { display: block; width: 100%; padding: 0; border: 0; border-radius: 14px; background: none; text-align: left; white-space: normal; }
+  .wc .p { position: relative; display: block; aspect-ratio: 9 / 16; border-radius: 14px; overflow: hidden; background: #151810; box-shadow: 0 0 0 1px var(--line); transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s; }
+  .wc.cur .p { box-shadow: 0 0 0 3px var(--lime); }
+  .wc .p em { position: absolute; left: 8px; bottom: 8px; padding: 4px 10px; border-radius: 99px; background: var(--lime); color: #14180a; font-style: normal; font-weight: 700; font-size: 12px; }
+  .wc video, .wc img, .wd .v video, .wd .v img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .wc strong { display: block; margin-top: 10px; font-size: 16px; line-height: 1.4; }
+  .wc small { display: block; margin-top: 3px; color: #959c88; font-size: 13px; font-variant-numeric: tabular-nums; }
+  @media (hover: hover) { .wc:hover .p { transform: translateY(-5px); box-shadow: 0 0 0 2px var(--lime), 0 18px 40px #000; } }
+  .wc:active .p { transform: scale(.97); }
+  .wd { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; color: #fff; background: var(--k, #0a6fa8); transition: background-color .55s; }
+  .wd[open] { display: grid; place-items: center; }
+  .wd .big { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; pointer-events: none; font-size: min(38vw, 62vh); font-weight: 900; line-height: 1; letter-spacing: -.04em; white-space: nowrap; }
+  .wd .big span { opacity: .17; }
+  .wd .bc { position: relative; width: min(400px, calc(100vw - 32px), 62dvh); min-width: min(300px, calc(100vw - 32px)); border-radius: 22px; overflow: hidden; background: #0d0f0a; box-shadow: 0 26px 70px #0009; touch-action: pan-y; }
+  .wd .v { position: relative; height: min(56dvh, 560px); }
+  .wd .v::after { content: ""; position: absolute; inset: 60% 0 -1px; background: linear-gradient(#0d0f0a00, #0d0f0a); }
+  .wd .i { position: relative; padding: 2px 20px 20px; }
+  .wd h2 { margin: 0; font-size: 22px; line-height: 1.35; }
+  .wd .mt { margin-top: 4px; color: #a5ac98; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .wd p { margin: 8px 0 15px; color: #c3c9b6; font-size: 15px; line-height: 1.6; }
+  .wd p:empty { margin: 0 0 15px; }
+  .wd .b { display: flex; gap: 10px; }
+  .wd .b a, .wd .b button { display: grid; place-items: center; min-height: 48px; border-radius: 99px; font-size: 16px; }
+  .wd .b a { flex: 1; background: var(--lime); color: #14180a; font-weight: 700; text-decoration: none; }
+  .wd .b button { padding: 0 20px; background: none; border: 1px solid #ffffff55; }
+  .wd .wx { position: absolute; right: 14px; top: calc(10px + env(safe-area-inset-top)); z-index: 2; background: #0008; }
+  .wd .v video, .wd .v img { object-position: 50% 15%; }
+  .wd .nav { position: absolute; top: calc(50% - 28px); width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: #0005; font-size: 26px; }
+  .wd .nav:disabled { opacity: .25; }
+  #wPv { left: max(20px, calc(50% - 320px)); } #wNx { right: max(20px, calc(50% - 320px)); }
+  .swap :focus-visible, .wd :focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
+  .wd .b a:focus-visible { outline-color: #fff; outline-offset: -5px; }
+  @media (max-width: 700px) { .wd .nav { display: none; } .wd .big { place-items: start center; padding-top: calc(8px + env(safe-area-inset-top)); font-size: 25vw; } .wd .bc { margin-top: 30px; } #swapList { grid-template-columns: 1fr 1fr; gap: 22px 12px; padding-left: 14px; padding-right: 14px; } .swap .wh { padding-left: 14px; padding-right: 14px; } .wc strong { font-size: 15px; } }
+  @media (prefers-reduced-motion: reduce) { .wc .p, .wd { transition: none; } }
+  .toast { z-index: 60; }
 </style>
 </head>
 <body>
 <div class="app" id="app"></div>
 <div class="toast" id="toast" role="status"></div>
-<div class="swap" id="swap" hidden><div class="box"><h3>🎬 換影片<span class="sp"></span><button id="bSwapX" aria-label="關掉">✕</button></h3><div class="help">最近剪好的片（7 天內）；標記會各自留著，換回來還在。</div><div id="swapList"><div class="empty">讀取中…</div></div></div></div>
+<div class="swap" id="swap" hidden><div class="wh"><b>選影片</b><span class="help">標記會各自留著，換回來還在</span><button class="wx" id="bSwapX" aria-label="關掉">✕</button></div><div id="swapList"><div class="empty">讀取中…</div></div></div>
+<dialog class="wd" id="wd" aria-labelledby="wdT"><div class="big" aria-hidden="true"><span id="wdB"></span></div><button class="nav" id="wPv" aria-label="上一支">‹</button><button class="nav" id="wNx" aria-label="下一支">›</button><button class="wx" id="wdX" aria-label="關掉">✕</button><div class="bc" id="wdC"><div class="v" id="wdV"></div><div class="i"><h2 id="wdT"></h2><div class="mt" id="wdM"></div><p id="wdP"></p><div class="b"><a id="wdGo" href="#">開始審片</a><button id="wdN">下一支</button></div></div></div></dialog>
 <script>
 // 2026-11-30 審片小幫手（用戶：要跟 Threads 那支「小關」的審片小幫手一樣）：剪好的預覽 → 逐格留言／畫記、波形時間軸框選刪除、字幕校對
 //   → 「送給 Mac」＝分段送【審片意見】片名｜批號｜k/n｜內容（Apps Script 交代一則 500 字），Mac line_video.merge_shen 收齊合成一則【剪片修改】重剪
@@ -306,10 +342,21 @@ function swapItems(list, curJob) {
   var sc = ((list && list.reviews) || []).find(function (r) { return r.id === '__schedule__'; }) || {};
   var jobs = ((sc.video || {}).jobs || []).filter(function (j) { return j.play && jobOk(j.job) && /^https:\/\/[0-9a-f]{32}\.r2\.cloudflarestorage\.com\//.test(j.play); });
   return jobs.sort(function (a, b) { return String(b.end || '').localeCompare(String(a.end || '')); }).map(function (j) {
-    return { job: j.job, title: j.title || j.job, ver: j.ver || 0, end: j.end || '', thumb: j.thumb || '', full: !!j.shen, cur: j.job === curJob,
+    return { job: j.job, title: j.title || j.job, ver: j.ver || 0, end: j.end || '', thumb: j.thumb || '', full: !!j.shen,
+             clip: /^https:\/\/[0-9a-f]{32}\.r2\.cloudflarestorage\.com\//.test(j.clip || '') ? j.clip : '', hook: j.hook || '', lead: j.lead || '', dur: +j.dur || 0, cur: j.job === curJob,
              href: 'shen.html#b=' + b64u(j.play) + '&j=' + b64u(j.job) + (j.shen ? '&d=' + b64u(j.shen) : '') };
   });
 }
+// 大卡背後的大字：片名／片頭問句裡挑一個重點詞；沒有就用機型，再沒有用片名前 4 個字
+var BIGW = ['不開機', '進水', '膨脹', '摔裂', '背板', '後殼', '螢幕', 'CPU', '主機板', '主機', '充電', '鏡頭', '電池'];
+function bigWord(x) {
+  var t = (x.title || '') + ' ' + (x.hook || ''), w = BIGW.filter(function (k) { return t.indexOf(k) >= 0; })[0];
+  if (w) return w;
+  var m = t.match(/(?:iPhone|iPad|三星|S)\s*\d{1,2}/i);
+  return m ? m[0].replace(/\s+/g, ' ') : Array.from(x.title || x.job || '').slice(0, 4).join('');
+}
+function freshen(old, now) { return old.map(function (x) { return now.filter(function (y) { return y.job === x.job; })[0] || x; }); }
+function wallMeta(x) { return [x.ver ? '第 ' + x.ver + ' 版' : '', x.dur ? Math.floor(x.dur / 60) + ':' + ('0' + Math.round(x.dur % 60)).slice(-2) : '', String(x.end).slice(5).replace('-', '/').replace('T', ' ')].filter(Boolean).join('・'); }
 function makeChunks(job, batch, text, limit) {
   limit = limit || 500;
   var chars = Array.from(text), head = function (k, n) { return '【審片意見】' + job + '｜' + batch + '｜' + k + '/' + n + '｜'; };
@@ -352,7 +399,8 @@ function sendStage(req, jobs, job, curPlay) {
   if (st === 'need_you') return { k: 'fail', txt: '⚠️ Mac 回：' + clean(rp || '要你處理', 160) };
   if (st === 'done') {
     var ready = !!(j.play && j.status === 'done' && (!ver || +j.ver === ver));
-    if (ready && j.play === curPlay) return { k: 'here', txt: '✅ 現在看的就是改好的第 ' + j.ver + ' 版' };
+    if (ready && String(j.play).split('?')[0] === String(curPlay).split('?')[0])   // 連結會自動續期，簽名不一樣也是同一支
+      return { k: 'here', txt: '✅ 現在看的就是改好的第 ' + j.ver + ' 版' };
     return { k: 'done', txt: '✅ 改好了' + (ver ? '：第 ' + ver + ' 版' : '') + (ready ? '' : '（播放連結整理中，1～15 分鐘）'),
              href: ready ? 'shen.html#b=' + b64u(j.play) + '&j=' + b64u(job) + (j.shen ? '&d=' + b64u(j.shen) : '') : '' };
   }
@@ -364,9 +412,117 @@ function sendStage(req, jobs, job, curPlay) {
   return { k: 'wait', txt: '📨 已送到，等 Mac 接手（Mac 每 15 分鐘看一次）' };
 }
 /*END*/
+var API = 'https://script.google.com/macros/s/AKfycbwcStF05qkS0cKT8l6PoTTzj21ijwnnyyJkoSDqPYZjDxFVG6EadZCwCp2GrKpV7wNSow/exec';
+var pinGet = function () { try { return localStorage.getItem('chiu189_pin') || ''; } catch (e) { return ''; } };
+var pinSet = function (p) { try { localStorage.setItem('chiu189_pin', p); } catch (e) {} };
+async function api(body, quiet) {
+  var pin = pinGet() || (quiet ? '' : (prompt('請輸入審稿密碼（只要輸入一次）') || '').trim()); if (!pin) throw new Error('nopin');
+  pinSet(pin); body.pin = pin;
+  var dev = ''; try { dev = localStorage.getItem('chiu189_dev') || ''; } catch (e) {}
+  if (dev) body.dev = dev;
+  var res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+  var j = await res.json();
+  if (j && j.dev) try { localStorage.setItem('chiu189_dev', j.dev); } catch (e) {}
+  if (!j.ok) { if (j.error === 'pin') pinSet(''); throw new Error(j.error || 'x'); }
+  return j;
+}
+
+// ── 影片牆（12/22）：每格播無聲小預覽 → 點開大卡（整頁換色）→ 開始審片。沒帶連結直接開 shen.html 也會看到這面牆
+function makeWall(curJob, onOpen, onGo) {
+  var $ = function (s) { return document.querySelector(s); }, D = $('#wd'), L = [], at = 0, src = null, busy = false, pend = null;
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var KS = ['#0a6fa8', '#b4501a', '#0f5a3c', '#8f1d4f', '#56407f', '#14708c', '#8a1f2b', '#3f6b16'];
+  var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (E) { E.forEach(function (e) { if (e.isIntersecting && !calm && !D.open) e.target.play().catch(function () {}); else e.target.pause(); }); }, { threshold: .35 }) : null;
+  var pic = function (x) { return x.clip ? '<video muted loop playsinline preload="none"' + (x.thumb ? ' poster="' + esc(x.thumb) + '"' : '') + ' src="' + esc(x.clip) + '"></video>' : x.thumb ? '<img src="' + esc(x.thumb) + '" alt="">' : ''; };
+  var name = function (x) { return x.hook || x.title; };
+  var same = function (x) { return x.cur && x.href.split('&d=')[0] === 'shen.html' + location.hash.split('&d=')[0]; };   // 同一支但有新版、或連結續期過 → 要重新載入
+  var cards = function () { return $('#swapList').querySelectorAll('.wc'); };
+  function playSeen() { if (!calm) cards().forEach(function (c) { var v = c.querySelector('video'); if (!v) return; var r = c.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) v.play().catch(function () {}); }); }
+  function render(items) {
+    if (D.open) {   // 大卡開著時不重畫，免得跳掉；但連結先換成最新的（手機存的可能過期），關掉大卡再重畫
+      pend = items; L = freshen(L, items); $('#wdGo').setAttribute('href', L[at].href); $('#wdGo').textContent = same(L[at]) ? '繼續審這支' : '開始審片'; return;
+    }
+    var sig = JSON.stringify(items.map(function (x) { return [x.job, x.ver, x.cur, x.clip.split('?')[0], x.hook, x.title, x.end, x.thumb.length]; }));   // 只是連結續期就不重畫（剛好點下去那一下會被吃掉、影片也會閃）
+    if (sig === render.sig && cards().length) {
+      L = items; cards().forEach(function (c, i) { var v = c.querySelector('video'); if (v && v.readyState === 0 && L[i].clip) v.src = L[i].clip; }); playSeen(); return;   // 還沒載到的小預覽換新連結
+    }
+    render.sig = sig; L = items; if (io) io.disconnect();
+    $('#swapList').innerHTML = L.length ? L.map(function (x, i) {
+      return '<button class="wc' + (x.cur ? ' cur' : '') + '" data-i="' + i + '"><span class="p">' + pic(x) + (x.cur ? '<em>現在這支</em>' : '') + '</span><strong>' + esc(name(x)) + '</strong><small>' + esc(wallMeta(x)) + '</small></button>';
+    }).join('') : '<div class="empty">現在沒有可以審的片，剪好會出現在這裡</div>';
+    if (io) $('#swapList').querySelectorAll('video').forEach(function (v) { io.observe(v); });
+  }
+  function fill(i) {
+    at = i; var x = L[i];
+    D.style.setProperty('--k', KS[i % KS.length]);
+    $('#wdV').innerHTML = pic(x); var v = $('#wdV video'); if (v && !calm) { v.muted = true; v.play().catch(function () {}); }
+    $('#wdB').textContent = bigWord(x); $('#wdT').textContent = name(x);
+    $('#wdM').textContent = (x.hook && x.title !== x.hook ? x.title + '・' : '') + wallMeta(x);
+    $('#wdP').textContent = x.lead ? '開頭：' + x.lead : x.full ? '' : '舊版，沒有波形和字幕';
+    $('#wdGo').textContent = same(x) ? '繼續審這支' : '開始審片'; $('#wdGo').setAttribute('href', x.href);
+    $('#wPv').disabled = i === 0; $('#wNx').disabled = i === L.length - 1; $('#wdN').hidden = L.length < 2;
+    if (!calm && D.open) $('#wdB').animate([{ transform: 'translateX(10%)', opacity: 0 }, { transform: 'none', opacity: .17 }], { duration: 500, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }
+  function turn(i, dir) {
+    if (busy || i === at || i < 0 || i >= L.length) return;
+    src = cards()[i]; if (src) src.scrollIntoView({ block: 'nearest' });
+    if (calm) { fill(i); return; }
+    busy = true;
+    $('#wdC').animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(' + (-60 * dir) + 'px)', opacity: 0 }], { duration: 130, easing: 'ease-in' }).onfinish = function () {
+      busy = false; if (!D.open) return; fill(i);
+      $('#wdC').animate([{ transform: 'translateX(' + 90 * dir + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    };
+  }
+  function show(i) {
+    src = cards()[i]; busy = false; cards().forEach(function (c) { var v = c.querySelector('video'); if (v) v.pause(); });
+    fill(i); D.showModal(); $('#wdGo').focus({ preventScroll: true });
+    if (calm) return;
+    var a = src.querySelector('.p').getBoundingClientRect(), b = $('#wdC').getBoundingClientRect();
+    D.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 });
+    $('#wdC').animate([{ transform: 'translate(' + (a.x + a.width / 2 - b.x - b.width / 2) + 'px,' + (a.y + a.height / 2 - b.y - b.height / 2) + 'px) scale(' + a.width / b.width + ')' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.85,.2,1)' });
+  }
+  function hide() { if (!D.open) return; D.close(); $('#wdV').innerHTML = ''; if (src) src.focus({ preventScroll: true }); if (pend) { var p = pend; pend = null; render(p); } playSeen(); }
+  function close() { hide(); $('#swap').hidden = true; document.documentElement.style.overflow = ''; $('#swapList').querySelectorAll('video').forEach(function (v) { v.pause(); }); }
+  function go(href) { if (onGo) onGo(); location.replace(href); location.reload(); }   // 只換 # 後面不會重新載入，要自己 reload
+  async function open() {
+    if (onOpen) onOpen();
+    $('#swap').hidden = false; document.documentElement.style.overflow = 'hidden'; playSeen();
+    var cache = null; try { cache = JSON.parse(localStorage.getItem('chiu189_cache') || 'null'); } catch (e) {}
+    if (cache) render(swapItems(cache, curJob));   // 先用手機存的秒開，再換最新的
+    try {
+      var j = await api({ a: 'list' });
+      try { localStorage.setItem('chiu189_cache', JSON.stringify(j)); } catch (e) {}
+      render(swapItems(j, curJob));
+    } catch (e) {
+      var m = e.message === 'nopin' ? '要輸入審稿密碼才看得到，請重新整理再試' : e.message === 'pin' ? '密碼不對，請重新整理再輸入' : e.message === 'locked' ? '密碼錯太多次，1 小時後再試' : '讀不到最新清單，請稍後再試';
+      if (!cards().length) $('#swapList').innerHTML = '<div class="empty">' + m + '</div>';
+      else { var t = $('#toast'); t.textContent = m + '（現在顯示的是上次的清單）'; t.style.display = 'block'; setTimeout(function () { t.style.display = 'none'; }, 2600); }   // 有舊清單也要講
+    }
+  }
+  $('#swapList').onclick = function (e) { var c = e.target.closest('.wc'); if (c) show(+c.dataset.i); };
+  $('#bSwapX').onclick = close;
+  $('#wdX').onclick = hide;
+  D.addEventListener('cancel', function (e) { e.preventDefault(); hide(); });
+  D.addEventListener('click', function (e) { if (e.target === D) hide(); });
+  $('#wPv').onclick = function () { turn(at - 1, -1); };
+  $('#wNx').onclick = function () { turn(at + 1, 1); };
+  $('#wdN').onclick = function () { turn((at + 1) % L.length, 1); };
+  $('#wdGo').onclick = function (e) { e.preventDefault(); if (same(L[at])) close(); else go(this.getAttribute('href')); };
+  document.addEventListener('keydown', function (e) {
+    if ($('#swap').hidden) return;
+    if (D.open) { if (e.key === 'ArrowRight') { e.preventDefault(); turn(at + 1, 1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); turn(at - 1, -1); } }
+    else if (e.key === 'Escape' && !$('#bSwapX').hidden) close();
+  });
+  var sx = 0, sy = 0;
+  $('#wdC').addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  $('#wdC').addEventListener('touchend', function (e) { var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) turn(at + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); }, { passive: true });
+  return { open: open, close: close, go: go };
+}
+
 
 (function () {
-  var hs = location.hash.slice(1), P = {};
+  var hs = location.hash.slice(1), P = {}, $w = function (s) { return document.querySelector(s); };
   hs.split('&').forEach(function (p) { var i = p.indexOf('='); if (i > 0) P[p.slice(0, i)] = p.slice(i + 1); });
   var unb = function (s) { s = String(s || '').replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return decodeURIComponent(escape(atob(s))); };
   var url = '', job = '', durl = '';
@@ -374,13 +530,13 @@ function sendStage(req, jobs, job, curPlay) {
   try { job = unb(P.j); } catch (e) {}
   try { durl = P.d ? unb(P.d) : ''; } catch (e) {}
   var R2 = /^https:\/\/[0-9a-f]{32}\.r2\.cloudflarestorage\.com\/[^\s"'<>]+$/;
-  if (!R2.test(url) || !jobOk(job)) { document.getElementById('app').innerHTML = '<div class="msg">連結不對或已經過期。<br>預覽也在 iPhone「檔案」→ iCloud 雲碟 → 維修影片。<br><br><a href="./">回審稿頁</a></div>'; return; }
+  if (!hs) { document.title = '選影片'; $w('#bSwapX').hidden = true; $w('#swap .help').textContent = '點一支開始審'; makeWall('').open(); return; }
+  if (!R2.test(url) || !jobOk(job)) { document.getElementById('app').innerHTML = '<div class="msg">連結不對或已經過期。<br>預覽也在 iPhone「檔案」→ iCloud 雲碟 → 維修影片。<br><br><a href="shen.html">選別支影片</a>　<a href="./">回審稿頁</a></div>'; return; }
   if (durl && !R2.test(durl)) durl = '';
   start(job, url, durl);
 })();
 
 function start(job, url, durl) {
-  var API = 'https://script.google.com/macros/s/AKfycbwcStF05qkS0cKT8l6PoTTzj21ijwnnyyJkoSDqPYZjDxFVG6EadZCwCp2GrKpV7wNSow/exec';
   var FPS = 30, $ = function (s) { return document.querySelector(s); };
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var fileId = url.split('?')[0].split('/').pop(), KEY = 'chiu189_shen2_' + job + '_' + fileId;
@@ -432,7 +588,7 @@ function start(job, url, durl) {
   v.crossOrigin = 'anonymous'; v.src = url;   // 要截縮圖得用 CORS（R2 有開 chiu189.com.tw）；不行就退回不帶、只是沒縮圖
   v.addEventListener('error', function () {
     if (v.crossOrigin) { thumbsOK = false; v.removeAttribute('crossorigin'); v.src = url; return; }
-    $('#vst').textContent = '影片打不開（連結過期？）';
+    $('#vst').textContent = '連結過期了，按「換影片」重開這支';
   });
   var toast = function (t) { var e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(function () { e.style.display = 'none'; }, 2600); };
   var save = function () { S.extra = $('#extra').value; ls.set(KEY, S); };
@@ -934,19 +1090,6 @@ function start(job, url, durl) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' })); a.download = '審片意見_' + vname + '.md'; a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
   };
-  var pinGet = function () { try { return localStorage.getItem('chiu189_pin') || ''; } catch (e) { return ''; } };
-  var pinSet = function (p) { try { localStorage.setItem('chiu189_pin', p); } catch (e) {} };
-  async function api(body, quiet) {
-    var pin = pinGet() || (quiet ? '' : (prompt('請輸入審稿密碼（只要輸入一次）') || '').trim()); if (!pin) throw new Error('nopin');
-    pinSet(pin); body.pin = pin;
-    var dev = ''; try { dev = localStorage.getItem('chiu189_dev') || ''; } catch (e) {}
-    if (dev) body.dev = dev;
-    var res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
-    var j = await res.json();
-    if (j && j.dev) try { localStorage.setItem('chiu189_dev', j.dev); } catch (e) {}
-    if (!j.ok) { if (j.error === 'pin') pinSet(''); throw new Error(j.error || 'x'); }
-    return j;
-  }
   var ask = function (text) { return api({ a: 'ask', text: text }); };
   // ── 送出後看進度（12/5）：記第 1 段交代的 id（Mac 合併後就回覆在這一則），每分鐘問一次；畫面在背景就不問
   var TK = 'chiu189_shen_track_' + job, trk = ls.get(TK), pollH = 0, pollN = 0, jobsNow = null;
@@ -1016,37 +1159,14 @@ function start(job, url, durl) {
     }
   };
 
-  // ── 換影片
-  function renderSwap(L) {
-    $('#swapList').innerHTML = L.length ? L.map(function (x) {
-      return '<a href="' + x.href + '" class="' + (x.cur ? 'cur' : '') + '" data-swap="1">' + (x.thumb ? '<img src="' + esc(x.thumb) + '" alt="">' : '<span class="ph"></span>') +
-        '<span><span class="t1">' + esc(x.title) + (x.ver ? ' <span class="tag">v' + x.ver + '</span>' : '') + (x.cur ? ' <span class="tag">現在這支</span>' : '') + '</span><br>' +
-        '<span class="t2">' + esc(String(x.end).replace('T', ' ').slice(5)) + ' 剪好' + (x.full ? '' : '・舊版沒有波形字幕') + '</span></span></a>';
-    }).join('') : '<div class="empty">7 天內沒有其他剪好的片</div>';
-  }
-  $('#bSwap').onclick = async function () {
-    $('#swap').hidden = false;
-    var cache = null; try { cache = JSON.parse(localStorage.getItem('chiu189_cache') || 'null'); } catch (e) {}
-    if (cache) renderSwap(swapItems(cache, job));
-    try {
-      var j = await api({ a: 'list' });
-      try { localStorage.setItem('chiu189_cache', JSON.stringify(j)); } catch (e) {}
-      renderSwap(swapItems(j, job));
-    } catch (e) {
-      if (e.message === 'nopin') return;
-      var m = e.message === 'pin' ? '密碼不對，關掉再按一次' : e.message === 'locked' ? '密碼錯太多次，1 小時後再試' : '讀不到最新清單，請稍後再試';
-      if (!cache) $('#swapList').innerHTML = '<div class="empty">' + m + '</div>'; else toast(m + '（現在顯示的是上次的清單）');   // Gemini 11/30：有舊清單也要講
-    }
-  };
-  $('#bSwapX').onclick = function () { $('#swap').hidden = true; };
-  $('#swap').addEventListener('click', function (e) {
-    if (e.target === this) { this.hidden = true; return; }
-    var a = e.target.closest('[data-swap]'); if (!a) return;
-    e.preventDefault(); save(); location.replace(a.getAttribute('href')); location.reload();   // 只換 # 後面不會重新載入，要自己 reload
-  });
+  // ── 換影片（影片牆，見 makeWall）
+  var wall = makeWall(job, function () { v.pause(); }, save);
+  $('#bSwap').onclick = wall.open;
+  document.addEventListener('click', function (e) { var a = e.target.closest('#prog [data-swap]'); if (!a) return; e.preventDefault(); wall.go(a.getAttribute('href')); });
 
   // ── 快捷鍵
   document.addEventListener('keydown', function (e) {
+    if (!$('#swap').hidden) return;   // 影片牆開著：方向鍵是換片，不要動到後面的影片
     var tg = e.target, typing = tg && (tg.tagName === 'INPUT' && tg.type !== 'range' && tg.type !== 'checkbox' || tg.tagName === 'TEXTAREA');
     if (e.key === 'Escape') { if (drawing) setDraw(false); if (typing) tg.blur(); return; }
     if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
