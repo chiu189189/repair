@@ -224,10 +224,11 @@
   .wd[open] { display: grid; place-items: center; }
   .wd .big { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; pointer-events: none; font-size: min(38vw, 62vh); font-weight: 900; line-height: 1; letter-spacing: -.04em; white-space: nowrap; }
   .wd .big span { opacity: .17; }
-  .wd .bc { position: relative; width: min(400px, calc(100vw - 32px), 62dvh); min-width: min(300px, calc(100vw - 32px)); border-radius: 22px; overflow: hidden; background: #0d0f0a; box-shadow: 0 26px 70px #0009; touch-action: pan-y; }
-  .wd .v { position: relative; height: min(56dvh, 560px); }
+  .wd .bc { position: relative; width: min(400px, calc(100vw - 32px), 62dvh); min-width: min(300px, calc(100vw - 32px)); height: min(calc(100dvh - 90px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), calc(56dvh + 215px)); display: flex; flex-direction: column; border-radius: 22px; overflow: hidden; background: #0d0f0a; box-shadow: 0 26px 70px #0009; touch-action: pan-y; }
+  .wd .v { position: relative; flex: 1 1 0; min-height: 90px; }   /* 每支同高，換片按鈕不會跳 */
   .wd .v::after { content: ""; position: absolute; inset: 60% 0 -1px; background: linear-gradient(#0d0f0a00, #0d0f0a); }
-  .wd .i { position: relative; padding: 2px 20px 20px; }
+  .wd .v > video, .wd .v > img { position: absolute; inset: 0; }
+  .wd .i { position: relative; flex: none; padding: 2px 20px 20px; }
   .wd h2 { margin: 0; font-size: 22px; line-height: 1.35; }
   .wd .mt { margin-top: 4px; color: #a5ac98; font-size: 13px; font-variant-numeric: tabular-nums; }
   .wd p { margin: 8px 0 15px; color: #c3c9b6; font-size: 15px; line-height: 1.6; }
@@ -243,7 +244,7 @@
   #wPv { left: max(20px, calc(50% - 320px)); } #wNx { right: max(20px, calc(50% - 320px)); }
   .swap :focus-visible, .wd :focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
   .wd .b a:focus-visible { outline-color: #fff; outline-offset: -5px; }
-  @media (max-width: 700px) { .wd .nav { display: none; } .wd .big { place-items: start center; padding-top: calc(8px + env(safe-area-inset-top)); font-size: 25vw; } .wd .bc { margin-top: 30px; } #swapList { grid-template-columns: 1fr 1fr; gap: 22px 12px; padding-left: 14px; padding-right: 14px; } .swap .wh { padding-left: 14px; padding-right: 14px; } .wc strong { font-size: 15px; } }
+  @media (max-width: 700px) { .wd .nav { display: none; } .wd .big { place-items: start center; padding-top: calc(8px + env(safe-area-inset-top)); font-size: 25vw; } .wd .bc { margin-top: 44px; } #swapList { grid-template-columns: 1fr 1fr; gap: 22px 12px; padding-left: 14px; padding-right: 14px; } .swap .wh { padding-left: 14px; padding-right: 14px; } .wc strong { font-size: 15px; } }
   @media (prefers-reduced-motion: reduce) { .wc .p, .wd { transition: none; } }
   .toast { z-index: 60; }
 </style>
