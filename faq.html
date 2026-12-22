@@ -233,6 +233,12 @@
 }
 </script>
 <link rel="stylesheet" href="top.css?v=10">
+<style>
+/* 2026-12-22 常見問題滑順展開（AIMRAN Smooth accordion 改寫） */
+.faq summary::after{content:"+";transition:transform .35s cubic-bezier(.22,1,.36,1)}
+.faq details[open]:not(.shut) summary::after{content:"+";transform:rotate(45deg)}
+.faq details p{overflow:hidden}
+</style>
 </head>
 <body class="svc">
 <header class="top"><div class="in">
@@ -306,6 +312,14 @@ document.querySelectorAll("[data-line]").forEach(a => a.onclick = e => {
 // 從目錄點進來時，順便把該分類第一題打開
 function openFirst(){ const s = location.hash && document.querySelector(location.hash + " details"); if (s) s.open = true; }
 window.addEventListener("hashchange", openFirst); openFirst();
+</script>
+<script>
+(()=>{if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+document.querySelectorAll(".faq details").forEach(d=>{const sm=d.querySelector("summary"),body=d.querySelector("p");let busy=false;
+ sm.addEventListener("click",e=>{e.preventDefault();if(busy)return;busy=true;
+  if(d.open){const h=body.offsetHeight;d.classList.add("shut");body.animate([{height:h+"px",opacity:1,marginTop:"8px"},{height:"0px",opacity:0,marginTop:"0px"}],{duration:320,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});setTimeout(()=>{d.open=false;d.classList.remove("shut");body.getAnimations().forEach(a=>a.cancel());busy=false},330)}
+  else{d.open=true;const h=body.offsetHeight;body.animate([{height:"0px",opacity:0,marginTop:"0px"},{height:h+"px",opacity:1,marginTop:"8px"}],{duration:380,easing:"cubic-bezier(.22,1,.36,1)"});setTimeout(()=>{busy=false},390)}
+ })})})();
 </script>
 </body>
 </html>
