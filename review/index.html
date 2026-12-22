@@ -1080,8 +1080,15 @@ body { background: transparent !important; }
 main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* 底列貼底後，最後一張卡不要被蓋住 */
 /* 手機設定「降低透明度」的人：改回實心 */
 @media (prefers-reduced-transparency: reduce) { .tabs, .top, .icb, .btile, .fxstage > .card.fx, .fxstage > .sc, .dkfix, .nx-r, .todo, .tpick, .st-grp, .sd, .sd-day, .nx-more { background: var(--gl) !important; -webkit-backdrop-filter: none; backdrop-filter: none; } }
-/* 12/22 用戶：底部分頁要貼在最下面（不要浮起膠囊），底色加實一點，下面的圖不透上來 */
-.tabs { left: 0 !important; right: 0 !important; bottom: 0 !important; border-radius: 0 !important; border-width: 1px 0 0 !important; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)) !important; background: color-mix(in srgb, var(--gl) 88%, transparent) !important; box-shadow: 0 -6px 20px rgba(0,0,0,.05) !important; }
+/* 12/22 用戶選 1：底部分頁照 iOS 浮起玻璃膠囊；底色加實（下面的圖不蓋字）；選到那格是會滑動的玻璃泡泡 */
+.tabs { left: 12px !important; right: 12px !important; bottom: calc(8px + env(safe-area-inset-bottom)) !important; border-radius: 999px !important; border: 1px solid rgba(255,255,255,.8) !important; padding: 5px !important; background: color-mix(in srgb, var(--gl) 80%, transparent) !important; -webkit-backdrop-filter: blur(24px) saturate(2); backdrop-filter: blur(24px) saturate(2); box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 10px 30px rgba(20,30,50,.16), 0 1px 3px rgba(20,30,50,.08) !important; }
+.tabs button { z-index: 1; min-height: 54px; color: #4a4f58 !important; }
+.tabs button[aria-selected="true"], .tabs button[aria-selected="true"] .ti-ic { color: var(--accent) !important; }
+.tabs button[aria-selected="true"] .ti-ic, .tabs .ti-ic { background: none !important; }
+.tabs .tlens { position: absolute; left: 0; top: 5px; bottom: 5px; width: 0; border-radius: 999px; pointer-events: none; z-index: 0; background: color-mix(in srgb, var(--accent) 10%, rgba(255,255,255,.7)); box-shadow: inset 0 1px 1px rgba(255,255,255,.9), inset 0 -1px 2px rgba(20,30,50,.06), 0 2px 8px rgba(20,30,50,.08); transition: transform .45s cubic-bezier(.3,1.35,.5,1), width .45s cubic-bezier(.3,1.35,.5,1); }
+.tabs.nolens .tlens { display: none; }
+@media (prefers-reduced-motion: reduce) { .tabs .tlens { transition: none; } }
+main { padding-bottom: calc(100px + env(safe-area-inset-bottom)) !important; }
 </style>
 </head>
 <body>
@@ -1215,9 +1222,19 @@ async function loadImgs(card) {
 }
 
 document.getElementById('askBtn').addEventListener('click', () => { setTab('ask'); window.scrollTo({ top: 0 }); });
+/* 12/22 iOS 玻璃泡泡：跟著選到的分頁滑過去 */
+function moveLens() {
+  const nav = document.querySelector('.tabs'); if (!nav) return;
+  let l = nav.querySelector('.tlens'); if (!l) { l = document.createElement('span'); l.className = 'tlens'; l.setAttribute('aria-hidden', 'true'); nav.prepend(l); }
+  const b = nav.querySelector('button[aria-selected="true"]');
+  if (!b) { nav.classList.add('nolens'); return; }
+  nav.classList.remove('nolens');
+  l.style.width = b.offsetWidth + 'px'; l.style.transform = 'translateX(' + b.offsetLeft + 'px)';
+}
+window.addEventListener('resize', moveLens);
 function setTab(t) {
   const ab = document.getElementById('askBtn'); if (ab) ab.setAttribute('aria-pressed', String(t === 'ask'));
-  document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+  document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t))); moveLens();
   ['review', 'sched', 'stats', 'appt', 'video', 'ask'].forEach((k) => { $('#pane-' + k).hidden = k !== t; });
   $('#today').hidden = t !== 'sched' || !$('#today').dataset.has;
   try { sessionStorage.setItem('chiu189_tab', t); } catch (e) {}
