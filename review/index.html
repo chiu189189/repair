@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15140f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f3ee" media="(prefers-color-scheme: light)">
 <meta name="apple-mobile-web-app-title" content="秘書">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,6 +14,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&display=swap">
 <title>CHIU189 秘書</title>
 <script>
 // 12/20 待辦最上面的 3D 卡片：主程式只丟要畫的稿，真正畫圖在下面的 module（載不到 three.js 就只剩大數字，不影響其他功能）
@@ -952,6 +953,102 @@ button.btile { cursor: pointer; } button.btile:active { transform: scale(.98); }
 .nx-bd b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 13px; line-height: 1.4; order: 1; }
 .nx-bd small { order: 2; margin-top: 4px; }
 .nx-more { grid-column: span 2; border: 1px solid var(--line) !important; border-radius: 12px; background: var(--card); }
+
+/* ===== 12/22 晚 用戶選「C 雜誌」（嫌不夠高級、太亂）：米白紙色、明體標題、拿掉方框改細線、重點色只留深墨藍。只換外觀 ===== */
+:root {
+  --bg: #f6f3ee; --card: #f6f3ee; --soft: #ebe5da; --ink: #1b1a18; --sub: #6b655b; --mute: #a29a8c; --line: #dcd4c6;
+  --accent: #1f3a5f; --accent-ink: #ffffff; --gold: #1f3a5f; --vio: #1f3a5f;
+  --ok: #3e6b50; --red: #9a4a1c; --fix: #9a4a1c; --hot: #9a4a1c; --vid: #1f3a5f;
+  --shadow: none; --r-lg: 0; --r-md: 0; --r-sm: 0;
+  --serif: "Noto Serif TC", "Songti TC", "STSong", serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15140f; --card: #15140f; --soft: #24221c; --ink: #ece6da; --sub: #a9a195; --mute: #6f685c; --line: #34312a;
+  --accent: #a9bfdc; --accent-ink: #15140f; --gold: #a9bfdc; --vio: #a9bfdc;
+  --ok: #8fbf9f; --red: #e09a6e; --fix: #e09a6e; --hot: #e09a6e; --vid: #a9bfdc;
+} }
+:root[data-theme="dark"] {
+  --bg: #15140f; --card: #15140f; --soft: #24221c; --ink: #ece6da; --sub: #a9a195; --mute: #6f685c; --line: #34312a;
+  --accent: #a9bfdc; --accent-ink: #15140f; --gold: #a9bfdc; --vio: #a9bfdc;
+  --ok: #8fbf9f; --red: #e09a6e; --fix: #e09a6e; --hot: #e09a6e; --vid: #a9bfdc;
+}
+.top { border-bottom-color: var(--ink); }
+.brand h1 { font-family: var(--serif); font-weight: 700; letter-spacing: .04em; }
+.icb { border-color: var(--line); background: none; }
+/* 標題：明體、底下一條黑線，像雜誌欄目 */
+.bhd { margin: 8px 0 14px; }
+.bhd h2 { font-family: var(--serif); font-size: 32px; font-weight: 700; letter-spacing: .01em; }
+.sec { font-family: var(--serif); font-size: 20px; font-weight: 700; color: var(--ink); letter-spacing: .02em; margin: 34px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--ink); }
+.sec i { font-family: -apple-system, "PingFang TC", sans-serif; font-style: normal; font-size: 12px; font-weight: 400; color: var(--mute); margin-left: auto; letter-spacing: 0; }
+.fxhd { border-bottom: 1px solid var(--ink); margin: 34px 0 14px; padding-bottom: 8px; }
+.fxhd .sec { border: 0; margin: 0 !important; padding: 0; }
+.dkbox > .fxhd { margin-top: 4px; }
+/* 數字方塊 → 沒有框，只用細線分格，數字用明體 */
+.bento { gap: 0; border-top: 1px solid var(--ink); }
+.btile, .btile.hi { background: none; color: var(--ink); border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 14px 12px 12px 0; min-height: 0; }
+.bento > .btile:nth-child(2n):not(.wide) { border-left: 1px solid var(--line); padding-left: 16px; }
+.btile .bn { font-family: var(--serif); font-size: 42px; font-weight: 700; letter-spacing: 0; line-height: 1.05; }
+.btile.hi .bn { color: var(--accent); }
+.btile.wide.hi .bn { font-size: 26px; }
+.btile .bl, .btile.hi .bl, .btile.hi .bs, .btile.hi .bn small { color: var(--sub); }
+.bhot b { font-weight: 500; } .bhot em { color: var(--accent); font-weight: 600; }
+.bspark i { border-radius: 0; background: var(--soft); } .bspark i.on { background: var(--accent); }
+.bcal > span { border-radius: 0; } .bcal > span.td { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); } .bcal > span.td.has { color: var(--accent-ink); }
+/* 卡片：拿掉方框和陰影，直接放在紙上 */
+.card, .sc, .todo, .tpick, .statebox, .nsheet .ni { background: none; border: 0; border-radius: 0; box-shadow: none; }
+.todo, .remind { border-left: 0 !important; }
+.todo, .tpick { padding: 0; }
+.todo a, .todo button.ti, .tpick button { border-top: 0; border-bottom: 1px solid var(--line); }
+.todo > :first-child, .tpick button:first-child { border-top: 0; }
+.fxstage > .card.fx, .fxstage > .pairbox, .fxstage > .sc, .fxstage[data-deck] > .card.fx, .dkfix, .dkfix > .sc { border: 0; border-radius: 0; box-shadow: none; background: none; }
+.card.fx.hot { border: 0; }
+.fxcov { padding: 0; } .fxcov img, .dkv, .card.fx .imgs img, .card.fx .imgs .imgph { border-radius: 0; border: 0; }
+.fxcov i { border-radius: 0; }
+.fxb, .card.fx.cmt .fxb { padding-left: 0; padding-right: 0; }
+.fxt { font-family: var(--serif); font-size: 23px; font-weight: 700; letter-spacing: .01em; line-height: 1.4; }
+.fxmeta { letter-spacing: .06em; }
+.fxa { padding-left: 0; padding-right: 0; }
+.fxa button, .fxa a, .btns button, .btns a.vwatch, .statebox button { border-radius: 0; border: 1px solid var(--ink); background: none; color: var(--ink); }
+.fxa .okb, .btns .okb, .statebox button { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btns .ghost { border: 1px dashed var(--line); }
+.card.fx > .msg, .card.fx .full { padding-left: 0; padding-right: 0; }
+.dkfix:not(.open):not(.fits)::after { border-radius: 0; background: linear-gradient(transparent, var(--bg) 70%); }
+.dkmore { border-radius: 0; border-color: var(--ink); background: var(--bg); }
+.fxdots button.on::before { border-radius: 0; background: var(--accent); }
+/* 接下來：兩欄格子不加框，圖方角，字在下面 */
+.nx { gap: 22px 14px; }
+.nx-r { border: 0 !important; border-radius: 0; background: none; }
+.nx-r .li-th { border-radius: 0 !important; }
+.nx-bd { padding: 8px 0 0; }
+.nx-bd b { font-size: 14px; font-weight: 600; }
+.nx-r:not(:has(.li-th)) { background: var(--soft); padding-bottom: 4px; }
+.nx-r:not(:has(.li-th)) .nx-bd { padding: 8px 10px 10px; }
+.nx-more { border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0; background: none; text-align: right; color: var(--ink); }
+/* 選題、其他：標籤方框、按鈕改成底線字 */
+.tpick .k { border-radius: 0; background: none; border: 1px solid var(--accent); color: var(--accent); }
+.tpick .go, .todo .go { background: none; color: var(--ink); border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; padding: 2px 0; font-weight: 600; }
+.tpick button[aria-pressed="true"] .go, .tpick button[data-arm] .go { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); padding: 4px 10px; }
+.todo .ic { border-radius: 50%; }
+/* 底部分頁 */
+.tabs { border-top: 1px solid var(--ink); background: color-mix(in srgb, var(--bg) 92%, transparent); }
+.tabs button[aria-selected="true"], .tabs button[aria-selected="true"] .ti-ic { color: var(--accent); }
+.tabs button[aria-selected="true"]::before { border-radius: 0; background: var(--accent); }
+.badge { background: var(--accent); color: var(--accent-ink); }
+:root[data-theme="dark"] .badge { color: var(--accent-ink); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .badge { color: var(--accent-ink); } }
+/* 剪片影片牆：方角 */
+.vwc .p { border-radius: 0; box-shadow: none; }
+.vwc strong { font-family: var(--serif); font-weight: 700; }
+/* 修：待辦最上面 3 個數字排一列；標題旁的小灰膠囊拿掉；成效／行程的框框改細線 */
+.bento:has(> .btile:nth-child(3).wide + .btile.wide) { grid-template-columns: repeat(3, 1fr); }
+.bento:has(> .btile:nth-child(3).wide + .btile.wide) > .btile:nth-child(3) { grid-column: auto; border-left: 1px solid var(--line); padding-left: 16px; }
+.bento:has(> .btile:nth-child(3).wide + .btile.wide) > .btile:nth-child(4) { grid-column: 1 / -1; }
+.btile .bn { white-space: nowrap; }
+.sec i, .fxhd > span { background: none !important; padding: 0 !important; border-radius: 0; }
+.st-grp { border: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--line); }
+.sd, .sd-day, .sd.gap, details.more { border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+.sd-day.today { border-top: 2px solid var(--accent) !important; }
+.lxtog { font-family: -apple-system, "PingFang TC", sans-serif; }
 </style>
 </head>
 <body>
