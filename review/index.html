@@ -1077,9 +1077,11 @@ body { background: transparent !important; }
 .dkfix:not(.open):not(.fits)::after { background: linear-gradient(transparent, color-mix(in srgb, var(--gl) 85%, transparent) 70%); border-radius: 0 0 22px 22px; }
 .dkmore { border-radius: 99px; }
 .dkfix > .sc { background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
-main { padding-bottom: 30px; }
+main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* 底列貼底後，最後一張卡不要被蓋住 */
 /* 手機設定「降低透明度」的人：改回實心 */
 @media (prefers-reduced-transparency: reduce) { .tabs, .top, .icb, .btile, .fxstage > .card.fx, .fxstage > .sc, .dkfix, .nx-r, .todo, .tpick, .st-grp, .sd, .sd-day, .nx-more { background: var(--gl) !important; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+/* 12/22 用戶：底部分頁要貼在最下面（不要浮起膠囊），底色加實一點，下面的圖不透上來 */
+.tabs { left: 0 !important; right: 0 !important; bottom: 0 !important; border-radius: 0 !important; border-width: 1px 0 0 !important; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)) !important; background: color-mix(in srgb, var(--gl) 88%, transparent) !important; box-shadow: 0 -6px 20px rgba(0,0,0,.05) !important; }
 </style>
 </head>
 <body>
