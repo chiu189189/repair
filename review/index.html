@@ -19,18 +19,31 @@
 // 12/20 待辦最上面的 3D 卡片：主程式只丟要畫的稿，真正畫圖在下面的 module（載不到 three.js 就只剩大數字，不影響其他功能）
 // 12/20 每個分頁最上面都有一塊：hero3d(要畫的東西, 放在哪個區塊, 'cards' 卡片／'bars' 長條)；不帶參數＝換分頁時重畫看得到的那塊
 const hero3dWant = {};
-function hero3d(items, host, mode, pick) { if (items) hero3dWant[host || 'greet'] = { items, mode: mode || 'cards', pick }; if (window.__hero3d) window.__hero3d(); }
+function hero3d() {}   // 12/22 用戶選 C 格子版：3D 拿掉（呼叫保留、不做事）
 // 12/20 用戶：點 3D 卡片要能用 → 捲到那一張、閃一下框；open＝順便展開（已展開就不再按，免得收起來）
 function heroJump(el, open) {
   if (!el) return;
   if (open && !el.classList.contains('open')) { const t = el.querySelector('[data-act="toggle"]') || (el.matches('[role="button"]') ? el : null); if (t) t.click(); }
   el.scrollIntoView({ behavior: 'smooth', block: open ? 'start' : 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1800);
 }
-function heroBox(id, hi, num, unit, stats) {
-  return `<div class="greet hero" id="${id}"><span class="hi">${hi}</span><b class="hn">${num}</b><span class="hu">${unit}</span><span class="hs">${(stats || []).filter((x) => x[0]).map(([n, t]) => `<span><b>${n}</b>${t}</span>`).join('')}</span></div>`;
+// 12/22 用戶選 C「格子儀表板」：每頁最上面＝標題列＋數字方塊（第一格白底），可帶小長條 spark、整排寬的 wide 格；格子有 go 就能點
+// tiles：[數字, 說明, { hi, wide, spark:[...], sub, go:'js', html }]
+const bTile = ([n, l, o]) => { o = o || {}; const sp = o.spark && o.spark.length ? `<span class="bspark" aria-hidden="true">${o.spark.map((v, k, a) => `<i style="height:${Math.max(8, Math.round(v / Math.max(1, ...a) * 100))}%"${k === a.length - 1 ? ' class="on"' : ''}></i>`).join('')}</span>` : '';
+  const tag = o.go ? 'button type="button"' : 'div';
+  return `<${tag} class="btile${o.hi ? ' hi' : ''}${o.wide ? ' wide' : ''}"${o.go ? ` data-bgo="${o.go}"` : ''}>${o.html || (o.top ? `<span class="bl">${l}</span><b class="bn">${n}</b>` : `<b class="bn">${n}</b><span class="bl">${l}</span>`) + (o.sub ? `<span class="bs">${o.sub}</span>` : '')}${sp}</${o.go ? 'button' : 'div'}>`; };
+function bento(id, title, right, tiles) {
+  const T = tiles.filter(Boolean).map(([n, l, o]) => [n, l, Object.assign({}, o)]), sm = T.filter((t) => !t[2].wide);
+  if (sm.length % 2) sm[sm.length - 1][2].wide = 1;   // 單數格：最後一小格拉滿整排，不留空洞
+  return `<div class="bhero" id="${id}"><div class="bhd"><h2>${title}</h2><span>${right || ''}</span></div><div class="bento">${T.map(bTile).join('')}</div></div>`;
 }
+function heroBox(id, hi, num, unit, stats, extra) {
+  return bento(id, hi, '', [[num, unit, { hi: 1 }], ...(stats || []).filter((x) => x[0] !== '' && x[0] != null).map(([n, t]) => [n, t]), ...(extra || [])]);
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-bgo]'); if (!b) return; const g = b.dataset.bgo, c = g.indexOf(':'), k = c < 0 ? g : g.slice(0, c), id = c < 0 ? '' : g.slice(c + 1);   // 客人代號可能自己帶「:」，只切第一個
+  if (k === 'todo') { const t = document.getElementById('todo'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  else if (k === 'list') { const t = document.querySelector('#list .fxhd') || document.getElementById('list'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  else if (k === 'fx') fxShow(id); else dkShow(k, id); });
 </script>
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
 <style>
 /* 2026-11-10 排版整理：顏色、字級、間距、圓角都從這裡的設定拿，下面的元件不再各寫各的 */
 :root {
@@ -894,6 +907,51 @@ body { font-size: 15px; letter-spacing: -.003em; }
 .nx-r > .i { color: var(--mute); flex: none; }
 .nx-more { display: block; width: 100%; padding: 11px 12px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--sub); font-size: 13px; cursor: pointer; }
 .todo .go.sub { background: none; color: var(--sub); border: 1px solid var(--line); }
+
+/* ===== 12/22 用戶選 C「格子儀表板」：每頁最上面數字方塊＋「接下來」兩欄縮圖格子（3D 拿掉） ===== */
+:root { --vio: #6b6bf0; } :root[data-theme="dark"] { --vio: #8a8aff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --vio: #8a8aff; } }
+.greet:has(.bhero) { margin: 0; }
+.bhero { margin: 2px 0 18px; }
+.bhd { display: flex; justify-content: space-between; align-items: baseline; margin: 2px 2px 10px; }
+.bhd h2 { font-size: 22px; font-weight: 700; letter-spacing: -.01em; margin: 0; }
+.bhd > span { font-size: 13px; color: var(--sub); }
+.bento { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.btile { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-height: 92px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); font: inherit; }
+button.btile { cursor: pointer; } button.btile:active { transform: scale(.98); }
+.btile.wide { grid-column: span 2; min-height: 0; }
+.btile.hi { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btile .bl { font-size: 12px; color: var(--sub); margin-top: 2px; }
+.btile .bn { font-size: 34px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.btile .bn small { font-size: 13px; font-weight: 500; letter-spacing: 0; margin-left: 3px; color: var(--sub); }
+.btile .bn .bd2 { font-size: 12px; font-weight: 500; letter-spacing: 0; margin-left: 6px; }
+.btile .bs { font-size: 11.5px; color: var(--mute); margin-top: 2px; }
+.btile.hi .bl, .btile.hi .bs, .btile.hi .bn small { color: color-mix(in srgb, var(--bg) 65%, var(--ink)); }
+.btile.wide.hi .bn { font-size: 24px; }
+.bspark { position: absolute; right: 12px; bottom: 12px; height: 34px; display: flex; align-items: flex-end; gap: 3px; }
+.bspark i { width: 6px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 18%, transparent); }
+.bspark i.on { background: var(--vio); }
+.bhot { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; margin-top: 3px; }
+.bhot b { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bhot em { font-style: normal; font-size: 13px; color: var(--red); white-space: nowrap; }
+.bcal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; width: 100%; margin-top: 8px; }
+.bcal > span { aspect-ratio: 1; border: 1px solid var(--line); border-radius: 8px; padding: 3px 5px; font-size: 11px; color: var(--mute); display: flex; flex-direction: column; justify-content: space-between; }
+.bcal > span i { font-style: normal; }
+.bcal > span.td { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.bcal > span.has { border-color: var(--vio); color: var(--ink); cursor: pointer; }
+.bcal > span.td.has { color: var(--bg); }
+.bcal em { font-style: normal; font-size: 11px; color: var(--vio); font-weight: 600; white-space: nowrap; overflow: hidden; }
+/* 「接下來」：一行一件 → 兩欄格子，有圖的放大縮圖 */
+.nx { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: none; border: 0; border-radius: 0; overflow: visible; }
+.nx-r { flex-direction: column; align-items: stretch; gap: 0; padding: 0; border: 1px solid var(--line) !important; border-radius: 14px; background: var(--card); overflow: hidden; min-height: 64px; }
+.nx-r > .i { display: none; }
+.nx-r .li-th { width: 100% !important; height: 150px !important; border-radius: 0; margin: 0; }
+.nx-r .li-th img { width: 100%; height: 100%; object-fit: cover; }
+.nx-r .li-av, .nx-r > .ap-b, .nx-r > .st-ic { align-self: flex-start; margin: 10px 10px 0; }
+.nx-bd { padding: 8px 10px 10px; }
+.nx-bd b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 13px; line-height: 1.4; order: 1; }
+.nx-bd small { order: 2; margin-top: 4px; }
+.nx-more { grid-column: span 2; border: 1px solid var(--line) !important; border-radius: 12px; background: var(--card); }
 </style>
 </head>
 <body>
@@ -1266,14 +1324,18 @@ function renderTodo() {
   // 招呼語＋總件數
   const hr = now.getHours(), hi = hr < 11 ? '早安' : hr < 18 ? '午安' : '晚安';
   const SR = sortReview(), waitN = SR.n, cmtN = SR.c, total = waitN + cmtN + out.length + lhLeft;
-  // 12/20 用戶選 C：大數字＋右邊 3D 卡片（等你按的封面、留言），hero3d() 另外畫
   const hs = [[waitN, '等你按'], [out.length + lhLeft, '要處理'], [cmtN, '則留言'], [fixes, '篇 Claude 改稿中']].filter((x) => x[0]);
-  const ge = $('#greet'); ge.classList.add('hero'); ge.classList.toggle('zero', !total);
-  ge.innerHTML = total
-    ? `<span class="hi">${hi}，老闆</span><b class="hn">${total}</b><span class="hu">件事等你處理</span><span class="hs">${hs.map(([n, t]) => `<span><b>${n}</b>${t}</span>`).join('')}</span>`
-    : `<span class="hi">${hi}，老闆</span><b class="hn">今天沒事了</b><span class="hu">${nowait ? '新稿做好會傳 LINE 給你' : ''}</span>`;
-  const h3 = [...SR.hot, ...SR.pairs.flat(), ...SR.single, ...SR.vid, ...SR.cmt].map(([r]) => r).slice(0, 4);
-  hero3d(h3, 'greet', 'cards', (i) => h3[i] && fxShow(h3[i].id));
+  // 12/22 C 格子版：等你按（白底）／留言／要處理／改稿中，熱議另起一整排倒數；點了跳到那一件
+  const ge = $('#greet'), d0 = new Date(), hot0 = SR.hot[0] && SR.hot[0][0];
+  const hotLeft = hot0 ? (() => { const ex = hotExpire(hot0.id), l = ex ? (ex - Date.now()) / 36e5 : 9; return l < 1 ? `剩 ${Math.max(1, Math.round(l * 60))} 分` : `剩 ${Math.round(l)} 小時`; })() : '';
+  ge.className = 'greet';
+  ge.innerHTML = bento('hero-review', `${hi}，老闆`, `${d0.getMonth() + 1}/${d0.getDate()} 週${WD[d0.getDay()]}`, total ? [
+    [waitN, '等你按', { hi: 1, go: 'list' }],
+    [cmtN, '則留言要回', cmtN ? { go: 'fx:' + SR.cmt[0][0].id } : {}],
+    out.length + lhLeft ? [out.length + lhLeft, '要處理', { go: 'todo' }] : null,
+    fixes ? [fixes, '篇 Claude 改稿中'] : null,
+    hot0 ? ['', '', { wide: 1, go: 'fx:' + hot0.id, html: `<span class="bl">熱議快訊・只發 Threads</span><span class="bhot"><b>${esc(clean(String(hot0.title || '').split('｜')[0]))}</b><em>${hotLeft}</em></span>` }] : null,
+  ] : [['今天沒事了', nowait ? '新稿做好會傳 LINE 給你' : '', { hi: 1, wide: 1 }]]);
 }
 // 12/1：中午 Gemini 挑 4 個候選題目（topic_pick.py），按一下＝指定今晚 8:10 做這題；沒選 AI 自己挑
 function topicPicked(t) { try { const v = localStorage.getItem('chiu189_topic') || ''; return v.startsWith(dayKey(new Date()) + '|') ? v.slice(11) : (t.picked || ''); } catch (e) { return t.picked || ''; } }
@@ -1971,10 +2033,10 @@ function renderStats() {
   const more = `<details class="card fold" data-k="__more"${open.__more ? ' open' : ''}><summary><h2>看詳細數據</h2></summary><div class="note2">比較複雜，平常不用看；要問什麼直接到「問我」問就好。</div>${all}</details>`;   // 12/1：拿掉 sum（4 個數字上面都有）
   // 12/20 C 版：最上面報價網站每天打開次數（3D 長條，最新一天金色）；下面 4 格是 7 天合計，不重複
   const dly = ((st.site || {}).daily || []).slice(-14), dv = dly.map((x) => +x[1] || 0), dLast = dly[dly.length - 1];
-  const sHero = dly.length ? heroBox('hero-stats', '報價網站・每天打開', n(dv[dv.length - 1]), `${String(dLast[0]).replace('-', '/')} 打開次數`, [[n(Math.max(...dv)), '最多的一天'], [String(Math.round(dv.reduce((a2, b2) => a2 + b2, 0) / dv.length * 10) / 10), `近 ${dv.length} 天平均`]]) : '';
+  // 12/22 C 格子版：最上面 4 格＝下面大卡那 4 項（點了換那項），報價網站那格帶每天打開小長條
+  const sHero = bento('hero-stats', '成效', '近 7 天', tiles.filter((x) => x[1]).map(([k, , l, per, v, u, d], i2) => [`${v}<small>${u}</small>${d ? `<span class="bd2">${d}</span>` : ''}`, esc(l), { top: 1, hi: !i2, go: 'stats:' + k, sub: esc(per), spark: k === 'q' && dly.length ? dv : null }]));
   $('#stats').innerHTML = sHero + simple + more;
   dk('stats', deckStats, { label: '一次看一項', unit: '項' });
-  if (dly.length) hero3d(dv, 'hero-stats', 'bars', () => dkShow('stats', 'q'));
   $('#stats').querySelectorAll('details.st-row').forEach((d2) => d2.addEventListener('toggle', () => { stOpen.rows[d2.dataset.k] = d2.open; }));
   $('#stats').querySelectorAll('details.fold').forEach((d) => d.addEventListener('toggle', () => { try { const o = JSON.parse(localStorage.getItem('chiu189_open') || '{}'); o[d.dataset.k] = d.open; localStorage.setItem('chiu189_open', JSON.stringify(o)); } catch (e) {} }));
 }
@@ -2152,7 +2214,11 @@ function renderAppt(j) {
   const sec = (ic, title, note, list, kind) => `<section class="card"><div class="ap-h">${ic} ${title} <span class="n">${list.length}</span></div>
       <div class="meta">${note}</div>${list.length ? list.map((x) => row(x, kind)).join('') : '<div class="ap-q" style="padding:10px 0 2px">沒有</div>'}</section>`;
   const up = j.up || [];
-  $('#appt').innerHTML = heroBox('hero-appt', '客人預約', up.length, '位講好要來', [[j.days || 14, '天內的私訊都整理過']]) + `<div class="meta" style="margin:0 2px 10px">LINE／FB／IG 近 ${j.days || 14} 天的客人私訊${(j.bad || []).length ? '（⚠ ' + esc(j.bad.join('、')) + ' 這次讀不到）' : ''}</div>`
+  // 12/22 C 格子版：兩週月曆，有人要來的日子標名字第一個字，點了換那位
+  const nm0 = (x) => String(x.name || '').replace(/^(LINE|FB|IG)｜/, '');
+  const cal = (() => { const t0 = new Date(); t0.setHours(0, 0, 0, 0); return `<span class="bl">這兩週</span><span class="bcal">${Array.from({ length: 14 }, (_, k) => { const d = new Date(t0.getTime() + k * 864e5), key = dayKey(d), who = up.filter((x) => String(x.when || '').slice(0, 10) === key);
+    return `<span class="${k ? '' : 'td'}${who.length ? ' has' : ''}"${who.length ? ` data-bgo="appt:${esc(who[0].uid)}"` : ''}><i>${d.getDate()}</i>${who.length ? `<em>${esc(who.map((x) => [...nm0(x)][0] || '?').join(''))}</em>` : ''}</span>`; }).join('')}</span>`; })();
+  $('#appt').innerHTML = heroBox('hero-appt', '客人預約', up.length, '位講好要來', [[j.days || 14, '天內的私訊都整理過']], [['', '', { wide: 1, html: cal }]]) + `<div class="meta" style="margin:0 2px 10px">LINE／FB／IG 近 ${j.days || 14} 天的客人私訊${(j.bad || []).length ? '（⚠ ' + esc(j.bad.join('、')) + ' 這次讀不到）' : ''}</div>`
     + `<div class="meta" style="margin:0 2px 10px">${j.at ? esc(apptAgo(j.at)) : ''}　<span id="apptSt" style="color:var(--gold)">${esc(apptSt)}</span></div>`
     + (up.length ? dkBox('appt') : sec('🟢', '近期要來', '客人講好要來的時間', up, 'up'));   // 12/10 16:00 用戶：「還沒回」取消、不要顯示（分頁紅點也不算它）
   // 12/20 E 版：講好要來的客人一位一張大卡（大日期、名字、要修什麼、最後一句話、開對話鈕），下面接下來清單
@@ -2602,156 +2668,6 @@ document.addEventListener('click', (e) => {
 }, true);
 </script>
 
-<script type="module">
-let initP, THREE, RB, scene, cam, renderer, group, bodyMat, sig = '', running = false, visible = true, last = 0, mx = 0, my = 0, host = null;
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const css = (k) => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
-async function init() {
-  THREE = await import('three');
-  const [{ RoundedBoxGeometry }, { RoomEnvironment }] = await Promise.all([import('three/addons/geometries/RoundedBoxGeometry.js'), import('three/addons/environments/RoomEnvironment.js')]);
-  RB = RoundedBoxGeometry;
-  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  scene = new THREE.Scene();
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-  cam = new THREE.PerspectiveCamera(30, 1.4, 0.1, 50); cam.position.set(0, 0.15, 9);
-  scene.add(new THREE.DirectionalLight(0xffffff, 1.2).translateX(-2).translateY(3).translateZ(4));
-  bodyMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.1 });
-  group = new THREE.Group(); scene.add(group);
-  const sh = document.createElement('canvas'); sh.width = sh.height = 128;
-  const sg = sh.getContext('2d'), gr = sg.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gr.addColorStop(0, 'rgba(0,0,0,.26)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); sg.fillStyle = gr; sg.fillRect(0, 0, 128, 128);
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sh), transparent: true, depthWrite: false }));
-  shadow.rotation.x = -Math.PI / 2; shadow.position.set(0.3, -1.45, -0.6); group.add(shadow);
-  addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; }, { passive: true });
-  document.addEventListener('visibilitychange', loop);
-  new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; loop(); }).observe(renderer.domElement);
-  new ResizeObserver(() => size()).observe(renderer.domElement);
-  // 點到卡片（或長條）才算；點到空白不做事。手機用 pointerup，手指滑動超過 10px 當作捲動不算點
-  const ray = new THREE.Raycaster(), v2 = new THREE.Vector2(); let down = null;
-  const hit = (e) => {
-    const r = renderer.domElement.getBoundingClientRect();
-    v2.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(v2, cam);
-    const cards = group.children.filter((c) => c.userData.card), hs = ray.intersectObjects(cards, true);
-    if (!hs.length) return -1;
-    let o = hs[0].object; while (o.parent && !o.userData.card) o = o.parent;
-    return o.userData.bars ? 0 : cards.indexOf(o);
-  };
-  const cv = renderer.domElement;
-  cv.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
-  cv.addEventListener('pointerup', (e) => {
-    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 10) return; down = null;
-    const i = hit(e), w = host && hero3dWant[host]; if (i < 0 || !w || !w.pick) return;
-    w.pick(w.mode === 'bars' ? 0 : (w.items.length ? i : -1));
-  });
-  cv.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') cv.style.cursor = hit(e) >= 0 ? 'pointer' : ''; });
-}
-const roundTex = (draw) => {
-  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
-  g.beginPath(); g.roundRect(0, 0, 512, 512, 40); g.clip(); draw(g);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
-};
-const img = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
-const FONT = '-apple-system, "PingFang TC", "Noto Sans TC", sans-serif';
-async function tex(r, dark) {
-  const src = r.cover || (r.imgs || [])[0];
-  const im = src && r.kind !== 'cmt' ? await img(src) : null;
-  if (im) return roundTex((g) => { const s = Math.max(512 / im.width, 512 / im.height); g.drawImage(im, (512 - im.width * s) / 2, (512 - im.height * s) / 2, im.width * s, im.height * s); });
-  // 留言、客人、沒有封面的稿：白卡＋對話泡泡
-  const head = r.head || (r.kind === 'cmt' ? '@' + (r.user || '') : '待審稿');
-  const t = String(r.text || r.title || '').replace(/^🎬\s*/, '');
-  const btn = r.btn || (r.kind === 'cmt' ? '回覆' : '通過');
-  return roundTex((g) => {
-    g.fillStyle = dark ? '#1b1b1b' : '#ffffff'; g.fillRect(0, 0, 512, 512);
-    g.strokeStyle = dark ? '#333' : '#d9d9d9'; g.lineWidth = 10; g.beginPath(); g.roundRect(5, 5, 502, 502, 36); g.stroke();
-    g.fillStyle = dark ? '#ededed' : '#171717'; g.font = `600 36px ${FONT}`; g.fillText(head.slice(0, 12), 44, 92);
-    g.fillStyle = dark ? '#2a2a2a' : '#f1f1f1'; g.beginPath(); g.roundRect(40, 140, 432, 190, 34); g.fill();
-    g.fillStyle = dark ? '#d0d0d0' : '#333'; g.font = `400 40px ${FONT}`;
-    [t.slice(0, 9), t.slice(9, 18), t.length > 18 ? t.slice(18, 26) + '…' : ''].forEach((l, k) => l && g.fillText(l, 68, 205 + k * 54));
-    g.fillStyle = dark ? '#ededed' : '#171717'; g.beginPath(); g.roundRect(262, 392, 210, 74, 37); g.fill();
-    g.fillStyle = dark ? '#0a0a0a' : '#fff'; g.font = `600 34px ${FONT}`; g.textAlign = 'center'; g.fillText(btn, 367, 440);
-  });
-}
-function size() {
-  const el = renderer.domElement.parentElement; if (!el) return;
-  const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
-  renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
-  const vw = 2 * Math.tan(THREE.MathUtils.degToRad(15)) * 9 * cam.aspect;   // 畫面在卡片那層有多寬
-  group.position.x = vw / 2 - 1.85;
-  if (!running) draw(0);
-}
-function draw(t) {
-  const now = performance.now();
-  group.children.forEach((c) => { const u = c.userData; if (!u.card) return;
-    if (u.bars) {   // 長條圖：慢慢長出來＋輕輕左右擺
-      c.rotation.set(-0.1 + my * 0.1, -0.5 + mx * 0.3 + Math.sin(t * 0.4) * 0.06, 0);
-      c.children.forEach((b, i) => { const k = reduce ? 1 : Math.min(1, Math.max(0, (now - u.born - i * 45) / 700)); b.scale.y = Math.max(0.001, 1 - Math.pow(1 - k, 3)); });
-      return; }
-    c.position.set(u.x, u.y + Math.sin(t * 0.9 + u.ph) * 0.05, u.z);
-    c.rotation.set(-0.08 + my * 0.15, u.ry + mx * 0.3 + Math.sin(t * 0.5 + u.ph) * 0.03, u.rz); });
-  renderer.render(scene, cam);
-}
-function loop() {
-  const on = !reduce && visible && !document.hidden && !!renderer.domElement.isConnected && !!renderer.domElement.offsetParent && group.children.length > 1;
-  if (on === running) return;
-  running = on;
-  renderer.setAnimationLoop(on ? (ms) => { if (ms - last < 33) return; last = ms; draw(ms / 1000); } : null);   // 30 格／秒就夠，省電
-}
-function clear() {
-  group.children.filter((c) => c.userData.card).forEach((c) => { group.remove(c); c.traverse((m) => { if (!m.isMesh) return; if (m.material !== bodyMat) { m.material.map?.dispose(); m.material.dispose(); } m.geometry.dispose(); }); });
-}
-function bars(vals, dark) {
-  // 每天一根；最後一根（最新那天）用金色
-  const c = new THREE.Group(), n = vals.length, max = Math.max(1, ...vals), gap = Math.min(0.46, 3.6 / Math.max(n, 1));
-  const ink = new THREE.MeshPhysicalMaterial({ color: dark ? 0xe6e6e6 : 0x1c1c1c, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.15 });
-  const gold = new THREE.MeshPhysicalMaterial({ color: dark ? 0xd4b37a : 0xb08a45, roughness: 0.25, metalness: 0.3, clearcoat: 1 });
-  vals.forEach((v, i) => {
-    const h = 0.12 + (v / max) * 2.3, w = gap * 0.66;
-    const geo = new RB(w, h, w, 3, Math.min(0.05, w / 3)); geo.translate(0, h / 2, 0);
-    const m = new THREE.Mesh(geo, i === n - 1 ? gold : ink); m.position.set((i - (n - 1) / 2) * gap, -1.4, 0); c.add(m);
-  });
-  c.position.set(0.15, 0, -0.3);
-  c.userData = { card: 1, bars: 1, born: performance.now() };
-  return c;
-}
-window.__hero3d = async () => {
-  try {
-    const want = hero3dWant;
-    const id = Object.keys(want).find((k) => { const el = document.getElementById(k); return el && el.offsetParent; });
-    if (!id) { if (renderer) loop(); return; }
-    await (initP = initP || init());
-    const el = document.getElementById(id); if (!el) return;
-    if (renderer.domElement.parentElement !== el) el.prepend(renderer.domElement);
-    host = id;
-    const { items, mode } = want[id];
-    const dark = css('--bg').toLowerCase() === '#0a0a0a';
-    const key = id + (dark ? 'd' : 'l') + mode + JSON.stringify(items.map((r) => (mode === 'bars' ? r : r.id || r.cover || r.head || '')));
-    if (key !== sig) {
-      sig = key;
-      let made;
-      if (mode === 'bars') made = [bars(items, dark)];
-      else {
-        const list = items.length ? items : [{ id: 'logo', cover: 'icon.png' }];
-        const texs = await Promise.all(list.map((r) => tex(r, dark)));
-        if (sig !== key) { texs.forEach((t) => t.dispose()); return; }   // 等圖片時又來了新的一批：這批作廢，免得兩組卡片疊在一起
-        made = texs.map((t, i) => {
-          const c = new THREE.Group(), k = i - (texs.length - 1) / 2;
-          const box = new THREE.Mesh(new RB(1.6, 1.6, 0.08, 6, 0.12), bodyMat);
-          const face = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }));
-          face.position.z = 0.041; c.add(box, face); c.scale.setScalar(1.15);
-          c.userData = { card: 1, x: k * 0.42, y: 0.05 + k * 0.1, z: -k * 0.45, ry: -0.32, rz: 0.04 + k * 0.035, ph: i * 1.3 };
-          return c;
-        });
-      }
-      clear(); bodyMat.color.set(dark ? 0x1b1b1b : 0xffffff); made.forEach((c) => group.add(c));
-    }
-    size(); running = false; renderer.setAnimationLoop(null); loop(); if (!running) draw(0);
-    window.__hero3dReady = true;
-  } catch (e) { console.warn('3D 沒載入：', e); }
-};
-window.__hero3d();
-</script>
+<!-- 12/22 C 格子版：3D（three.js）模組已拿掉，舊版在 備份/review_index_20261222_C格子前.html -->
 </body>
 </html>
