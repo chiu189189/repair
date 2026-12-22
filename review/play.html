@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>預覽播放</title>
 <style>
-  :root { --bg: #000; --fg: #eee; --muted: #999; --accent: #4da3ff; --bad: #ff6b6b; }
+  :root { --bg: #0a0a0a; --fg: #ededed; --muted: #a1a1a1; --accent: #fff; --bad: #ff6b6b; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
     font: 16px -apple-system, "PingFang TC", sans-serif; }
   body { display: flex; flex-direction: column; }
@@ -16,6 +16,9 @@
   .st { width: 100%; text-align: center; font-size: 13px; color: var(--muted); }
   .st.bad { color: var(--bad); }
   a { color: var(--accent); text-decoration: none; }
+  /* 12/22 跟審片頁同一套黑白 */
+  .bar { border-top: 1px solid #2e2e2e; }
+  a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #555; }
   .msg { margin: auto; padding: 24px 16px; text-align: center; color: var(--muted); line-height: 1.6; }
 </style>
 </head>
