@@ -1049,6 +1049,38 @@ button.btile { cursor: pointer; } button.btile:active { transform: scale(.98); }
 .sd, .sd-day, .sd.gap, details.more { border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
 .sd-day.today { border-top: 2px solid var(--accent) !important; }
 .lxtog { font-family: -apple-system, "PingFang TC", sans-serif; }
+/* ===== 12/22 晚 用戶選「玻璃 2」（像 Apple 玻璃透明）：背景淡彩光暈、卡片＋頂列＋浮起底列都是毛玻璃；明體標題、深藍重點色留著 ===== */
+:root { --gl: #ffffff; --glb: rgba(255,255,255,.7); --glh: rgba(255,255,255,.9);
+  --glbg: radial-gradient(60% 40% at 10% 5%, #c9d6ea 0, transparent 70%), radial-gradient(50% 35% at 95% 30%, #f0d2b8 0, transparent 70%), radial-gradient(60% 40% at 30% 80%, #d6e3d4 0, transparent 70%), #efe9df; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --gl: #1b2230; --glb: rgba(255,255,255,.14); --glh: rgba(255,255,255,.18); --bg: #0e1116; --card: #0e1116; --soft: #1c212a; --line: rgba(255,255,255,.12);
+  --glbg: radial-gradient(55% 35% at 15% 8%, #24406e 0, transparent 70%), radial-gradient(45% 30% at 95% 35%, #5a2f5e 0, transparent 70%), radial-gradient(60% 40% at 25% 85%, #1f4d4a 0, transparent 70%), #0b0e13; } }
+:root[data-theme="dark"] { --gl: #1b2230; --glb: rgba(255,255,255,.14); --glh: rgba(255,255,255,.18); --bg: #0e1116; --card: #0e1116; --soft: #1c212a; --line: rgba(255,255,255,.12);
+  --glbg: radial-gradient(55% 35% at 15% 8%, #24406e 0, transparent 70%), radial-gradient(45% 30% at 95% 35%, #5a2f5e 0, transparent 70%), radial-gradient(60% 40% at 25% 85%, #1f4d4a 0, transparent 70%), #0b0e13; }
+html { background: var(--glbg); min-height: 100%; }
+body { background: transparent !important; }
+.tabs { left: 14px !important; right: 14px !important; bottom: calc(10px + env(safe-area-inset-bottom)) !important; padding: 6px 4px !important; border-radius: 30px; background: color-mix(in srgb, var(--gl) 52%, transparent) !important; -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); border: 1px solid var(--glb) !important; box-shadow: inset 0 1px 0 var(--glh), 0 10px 30px rgba(0,0,0,.07) !important; }
+.tabs button[aria-selected="true"] .ti-ic { background: color-mix(in srgb, var(--accent) 14%, transparent) !important; border-radius: 99px; }
+.tabs button[aria-selected="true"]::before { display: none; }
+.top { background: color-mix(in srgb, var(--gl) 52%, transparent) !important; -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); border: 1px solid var(--glb) !important; box-shadow: inset 0 1px 0 var(--glh), 0 10px 30px rgba(0,0,0,.07) !important; border-width: 0 0 1px !important; border-radius: 0; }
+.icb { background: color-mix(in srgb, var(--gl) 52%, transparent) !important; -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); border: 1px solid var(--glb) !important; box-shadow: inset 0 1px 0 var(--glh), 0 10px 30px rgba(0,0,0,.07) !important; }
+.btile, .fxstage > .card.fx, .fxstage > .sc, .dkfix, .nx-r, .todo, .tpick, .st-grp, .sd, .sd-day, .nx-more { border-radius: 22px !important; background: color-mix(in srgb, var(--gl) 52%, transparent) !important; -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); border: 1px solid var(--glb) !important; box-shadow: inset 0 1px 0 var(--glh), 0 10px 30px rgba(0,0,0,.07) !important; }
+.bento { gap: 10px !important; border-top: 0 !important; }
+.btile { padding: 14px 16px !important; }
+.bento > .btile:nth-child(n) { border-left: 1px solid var(--glb) !important; padding-left: 16px !important; }
+.fxstage > .card.fx { padding: 14px !important; overflow: hidden; }
+.fxcov img { border-radius: 16px !important; }
+.nx-r .li-th { border-radius: 16px 16px 0 0 !important; }
+.nx-bd { padding: 8px 12px 12px !important; }
+.todo, .tpick { padding: 0 16px !important; }
+.sd, .sd-day { margin-bottom: 8px; padding-left: 12px; padding-right: 12px; }
+.fxa button, .fxa a { border-radius: 99px !important; }
+.tpick .k { border-radius: 99px; }
+.dkfix:not(.open):not(.fits)::after { background: linear-gradient(transparent, color-mix(in srgb, var(--gl) 85%, transparent) 70%); border-radius: 0 0 22px 22px; }
+.dkmore { border-radius: 99px; }
+.dkfix > .sc { background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+main { padding-bottom: 30px; }
+/* 手機設定「降低透明度」的人：改回實心 */
+@media (prefers-reduced-transparency: reduce) { .tabs, .top, .icb, .btile, .fxstage > .card.fx, .fxstage > .sc, .dkfix, .nx-r, .todo, .tpick, .st-grp, .sd, .sd-day, .nx-more { background: var(--gl) !important; -webkit-backdrop-filter: none; backdrop-filter: none; } }
 </style>
 </head>
 <body>
