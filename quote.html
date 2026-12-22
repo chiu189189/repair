@@ -2,6 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<script>try{var P=JSON.parse(localStorage.getItem("pb_slot")),H=P&&P[(/^en/i.test(document.documentElement.lang)?"e":"")+(innerWidth>=900?"d":"m")];if(H&&Date.now()<P.end&&!sessionStorage.getItem("promo_x_"+P.id)){var T=document.createElement("style");T.id="pbslot";T.textContent="body::before{content:\"\";display:block;height:"+H+"px}";document.head.appendChild(T)}}catch(e){}</script>
 <link rel="canonical" href="https://chiu189.com.tw/quote.html">
 <link rel="alternate" hreflang="zh-Hant" href="https://chiu189.com.tw/quote.html"><link rel="alternate" hreflang="en" href="https://chiu189.com.tw/en/quote.html"><link rel="alternate" hreflang="x-default" href="https://chiu189.com.tw/quote.html">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -337,9 +338,12 @@ function loadSources(onText){
   const need=CONFIG.SHEET_CSV_URL?2:1;
   const bust=u=>u+(u.includes("?")?"&":"?")+"t="+Date.now();
   const ok=t=>t.split("\n").length>2;
-  const got=(t,sheet)=>{ if(fromSheet) return; if(sheet) fromSheet=true; if(t===shown) return; shown=t; onText(t); };
+  // 12/22 切頁不跳：上次讀到的價目記在手機裡，進來先用它馬上畫好；網路來的不一樣才換（備份／試算表照舊比對）
+  const KEY="price_csv_v1", keep=t=>{ try{ localStorage.setItem(KEY,t); }catch(e){} };
+  const got=(t,sheet)=>{ if(fromSheet) return; if(sheet) fromSheet=true; keep(t); if(t===shown) return; shown=t; onText(t); };
   const fail=()=>{ if(++fails===need&&!shown) onText(null); };
   const get=(u,sheet)=>fetch(u).then(r=>r.ok?r.text():Promise.reject()).then(t=>ok(t)?got(t,sheet):fail()).catch(fail);
+  try{ const c=localStorage.getItem(KEY); if(c&&ok(c)){ shown=c; onText(c); } }catch(e){}
   get(CONFIG.LOCAL_CSV,false);
   if(CONFIG.SHEET_CSV_URL) get(bust(CONFIG.SHEET_CSV_URL),true);
 }
@@ -511,7 +515,7 @@ syncPicked();
 load();
 hit("view");
 </script>
-<script src="site.js?v=44"></script>
+<script src="site.js?v=45"></script>
 <script>hit("src", window.chiu189Src ? chiu189Src() : "直接打開");</script>
 <script>
 // 12/22 動態 A（用戶選 A＋B）：價格跳出來：選型號後項目一列列浮上來、價格從 0 數上去

@@ -187,7 +187,8 @@ document.addEventListener("click", function(e){
     CTA: "看活動詳情 ›", CTA_EN: "See details ›",                                            // 電腦版才顯示
   };
   const now = Date.now(), start = new Date(PROMO.START).getTime(), end = new Date(PROMO.END).getTime();
-  if (!(now >= start && now <= end)) return;   // 日期打錯（NaN）也不顯示
+  const dropSlot = function(){ const t = document.getElementById("pbslot"); if (t) t.remove(); };   // 2026-12-22 活動條不出現時也拿掉 <head> 先留的空位
+  if (!(now >= start && now <= end)) { dropSlot(); return; }   // 日期打錯（NaN）也不顯示
   const en = /^en/i.test(document.documentElement.lang);
   // 2026-12-01：活動條「看活動詳情」和 Google 商家優惠貼文都連到 battery.html → 那頁標題上面放活動說明（跟活動條同時間消失；客人關掉活動條也照樣顯示）
   const DETAIL = {
@@ -228,7 +229,7 @@ document.addEventListener("click", function(e){
       location.href = (window.lineUrl || String)("https://line.me/R/oaMessage/" + encodeURIComponent("@891llnje") + "/?" + encodeURIComponent(en ? DETAIL.MSG_EN : DETAIL.MSG)); }; };
     if (document.readyState === "loading") window.addEventListener("DOMContentLoaded", bind); else setTimeout(bind, 0);
   }
-  try { if (sessionStorage.getItem("promo_x_" + PROMO.ID)) return; } catch (e) {}
+  try { if (sessionStorage.getItem("promo_x_" + PROMO.ID)) { dropSlot(); return; } } catch (e) {}
   const st = document.createElement("style");
   st.textContent = `
   .pb{position:relative;line-height:1.35;color:#fff;background:linear-gradient(100deg,#0a1f3d 0%,#12345f 60%,#1a4a85 100%);font-family:system-ui,-apple-system,"PingFang TC",sans-serif;overflow:hidden}
@@ -273,4 +274,10 @@ document.addEventListener("click", function(e){
     cd.innerHTML = (en ? "Ends in " : "倒數 ") + `<span>${D}</span>${en ? "d" : "天"} <span>${p(h)}</span>:<span>${p(m)}</span>:<span>${p(s)}</span>`;
     setTimeout(tick, 1000 - (Date.now() % 1000));
   })();
+  // 2026-12-22 切頁不跳（用戶錄影：切頁時閃一下）：活動條是頁面畫完才補上 → 記下高度，下一頁 <head> 先在 body 最上面留同樣高的空位，活動條出來再拿掉（倒數字填好後才量）
+  try { const k = (en ? "e" : "") + (innerWidth >= 900 ? "d" : "m"), o = JSON.parse(localStorage.getItem("pb_slot") || "{}");
+    if (o.id !== PROMO.ID) { o.m = o.d = o.em = o.ed = 0; }
+    o.id = PROMO.ID; o.end = end; o[k] = Math.round(d.getBoundingClientRect().height);
+    localStorage.setItem("pb_slot", JSON.stringify(o)); } catch (e) {}
+  dropSlot();
 })();
