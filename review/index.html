@@ -1432,7 +1432,7 @@ function renderTodo() {
   const waiting = rv.filter((x) => !(data.decisions || {})[x.id]).length;
   todoN = out.length;
   const g = st.gbp;
-  if (g && g.unreplied) out.push(['r', `${g.unreplied} 則 Google 評論還沒回｜${String(g.reviewsAsOf || g.asOf || '').slice(5, 16).replace('-', '/')} 的資料・每週一更新`, 'https://business.google.com/reviews', '去回覆']);
+  if (g && g.unreplied) out.push(['r', `${g.unreplied} 則 Google 評論還沒回｜${String(g.perfAt || g.asOf || '').slice(5, 16).replace('-', '/')} 查的・每天 8:30、21:00 更新`, 'https://business.google.com/reviews', '去回覆']);
   const ago = new Date(now.getTime() - 3 * 864e5);
   items.filter((x) => x.ck === 'fail' && new Date(x.at.replace(' ', 'T')) > ago).forEach((x) => out.push(['r', `${md(x.at.slice(0, 10))}「${clean(x.t).split('｜')[0].slice(0, 18)}」沒發出去`, 'sched', '看行程']));
   // 接下來 7 天：中午沒圖文、週二／五晚上沒影片（已審待排的也算有；影片 11/21 起一週 2 支）
@@ -1951,7 +1951,7 @@ function renderStats() {
       <div class="kpi"><b>${n(m.calls)}</b><span>${mm} 月打電話</span></div></div>
       <div class="note2">${n(g.views)} 人看過商家檔案（${esc(g.viewsRange || '')}）${top ? `，${top[1]}% 來自${esc(top[0])}` : ''}</div>
       ${(g.terms || []).length ? `<div class="note2">大家搜尋：${g.terms.map(esc).join('、')}</div>` : ''}
-      <div class="note2">資料 ${esc(g.asOf || '')}・每週一更新</div></section>`;
+      <div class="note2">資料 ${esc(g.asOf || '')}・每天 8:30、21:00 更新</div></section>`;
   }
   if (t) {
     const ps = (t.posts || []).slice().sort((a, b) => b.views - a.views);
@@ -2061,7 +2061,7 @@ function renderStats() {
     + (g ? row('Google 評分', `${n(g.reviews)} 則評論${g.unreplied ? `・<b class="w">${g.unreplied} 則沒回</b>` : ''}`, g.rating ? g.rating.toFixed(1) + ' ★' : '—', '')
       + row('看過商家檔案', esc(g.viewsRange || ''), `${n(g.views)} 人`, (g.platform || [])[0] ? `${g.platform[0][1]}% 來自${esc(g.platform[0][0])}` : '')
       + ((g.terms || []).length ? `<div class="sc-desc">大家搜尋：${g.terms.map(esc).join('、')}</div>` : '') : ''),
-    g ? `資料 ${esc(g.asOf || '')}・每週一更新` : '');
+    g ? `資料 ${esc(g.asOf || '')}・每天 8:30、21:00 更新` : '');
   // 2026-12-01 用戶：廣告區看不懂 → A＋B 款：只看正在跑的那則（一句話＋大數字＋已花／整檔預算）＋跟上次活動比；停掉的收到最下面
   const AD_PROMO = [{ m: '999', promo: '12月 電池 999', base: { name: '雙11', how: '加 LINE', spend: 3200, asks: 19, visits: 14 } }];   // 換活動改這裡；base＝上次成績（記憶 project-dec-battery-ad）
   // 12/19 用戶：同一個廣告組合的幾則（999影片＋雙12圖片）合成一張卡（ads_stats live_group）；沒有 live 照舊抓單則
