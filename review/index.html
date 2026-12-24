@@ -665,6 +665,10 @@ details.lxwrap[open] .lxtog::after { content: "收起 ▴"; }
 .lrv .lxform .lxbtn button { border-radius: 10px; padding: 9px 18px; font-size: 15px; }
 .lrv .ph { display: flex; gap: 6px; overflow-x: auto; }
 .lrv .ph img { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; flex: none; background: #8882; }
+.lrv .ph .qrph { position: relative; flex: none; }
+.lrv .lrnoqr { display: flex; align-items: center; gap: 6px; font-size: 13px; margin: 6px 0 2px; }
+.lrv .ph .qrph img { outline: 2px solid #e5484d; outline-offset: -2px; }
+.lrv .ph .qrph i { position: absolute; left: 4px; top: 4px; font: 700 10px/1 -apple-system, sans-serif; font-style: normal; color: #fff; background: #e5484d; border-radius: 4px; padding: 2px 4px; pointer-events: none; }
 .lrv .why { color: #c0392b; font-size: 13px; margin: 8px 0 0; }
 .lrv .mate { display: flex; gap: 8px; align-items: center; font-size: 13px; margin: 6px 0; padding: 6px; border-radius: 8px; background: #8881; }
 .lrv .mate img { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; flex: none; }
@@ -1355,7 +1359,9 @@ function reviewHtml(lr) {
       const stale = sv && at && asOf && asOf - at > 2 * 864e5;
       const lost = !stale && sv && at && asOf && asOf - at > 6 * 60e3;
       const done = lost || stale ? '' : lab;
-      return `<div class="lrv" data-id="${esc(x.id)}"><div class="ph">${(x.photos || []).map((u) => `<img src="${esc(u)}" loading="lazy" alt="">`).join('')}</div>
+      // 12/24：有 QR 碼的照片排前面、紅框標「QR」（只有審稿頁看得到，客人看不到）
+      const qr = x.qr || [];
+      return `<div class="lrv" data-id="${esc(x.id)}"><div class="ph">${qr.map((u) => `<span class="qrph"><img src="${esc(u)}" loading="lazy" alt=""><i>QR</i></span>`).join('')}${(x.photos || []).map((u) => `<img src="${esc(u)}" loading="lazy" alt="">`).join('')}</div>
         <div class="lxt"><b>${esc(x.price)}</b>　${esc(nm(x))}</div>
         <details class="lrd"><summary><span>${origLine(x)}</span><span class="lrd-t">原文</span></summary>${origHtml(x.orig)}<small class="lrsrc">${esc(x.text)}</small></details>
         <div class="why">⚠️ ${(x.why || []).map((w) => esc(w.includes('包包還是配件') ? '看不出類別' : w)).join('；')}</div>
@@ -1363,7 +1369,8 @@ function reviewHtml(lr) {
         ${done ? `<div class="lxok">✓ 已送出「${esc(done)}」，${lxWhen()}</div><div class="lxbtn"><button type="button" data-lrredo="1">按錯了，重選</button></div>`
           : `${lost ? `<div class="why">上次送出的「${esc(lab)}」好像沒處理到，請再按一次</div>` : ''}<div class="lxbtn lrg">${(x.why || []).some((w) => w.includes('包包還是配件'))
               // 看不出類別：直接給分類選項，按了就上架到那一類（11/22 用戶）；版面 C 精簡格子（11/22 用戶選）
-              ? `<div class="g3">${[['bag', '包包'], ['slg', '皮夾小物'], ['acc', '配件']].map(([k, t]) => `<button type="button" data-lr="上架" data-cat="${k}" data-catname="${t}">${t}</button>`).join('')}</div>`
+              ? `<div class="g3">${[['bag', '包包'], ['slg', '皮夾小物'], ['acc', '配件']].map(([k, t]) => `<button type="button" data-lr="上架" data-cat="${k}" data-catname="${t}">${t}</button>`).join('')}</div>${qr.length && (x.photos || []).length ? '<label class="lrnoqr"><input type="checkbox"> 拿掉 QR 照</label>' : ''}`
+              : qr.length ? `<div class="g1"><button type="button" data-lr="上架">上架（QR 照也用）</button></div>${(x.photos || []).length ? '<div class="g1"><button type="button" data-lr="拿掉QR上架">拿掉 QR 照再上架</button></div>' : ''}`
               : `<div class="g1"><button type="button" data-lr="上架">${x.mate ? '不是重複，上架' : '上架'}</button></div>`}<div class="g2"><button type="button" data-lredit="1">改</button><button type="button" data-lr="不上">不上</button></div><span class="lxmsg"></span></div>
             <div class="lxform" hidden><label>品名<input class="lrn" value="${esc(x.name || '')}" placeholder="例：Ivy 手拿包"></label>
               <label>台幣售價<input class="lrp" inputmode="numeric" value="${esc(String(x.price || '').replace(/[^0-9]/g, ''))}" placeholder="例：45000"></label>
@@ -1387,9 +1394,9 @@ function bindReview(root) {
     const box = b.closest('.lrv'); box.querySelector('.lxform').hidden = true; box.querySelector('.lxbtn').hidden = false;
   }));
   root.querySelectorAll('.lrv [data-lr]').forEach((b) => b.addEventListener('click', async () => {
-    const box = b.closest('.lrv'), act = b.dataset.lr, msg = b.closest('.lxbtn').querySelector('.lxmsg');
+    const box = b.closest('.lrv'), nq = box.querySelector('.lrnoqr input'), act = b.dataset.lr === '上架' && nq && nq.checked ? '拿掉QR上架' : b.dataset.lr, msg = b.closest('.lxbtn').querySelector('.lxmsg');
     let text = `【精品校正】審核:${box.dataset.id}｜${act}`, label = act;
-    if (b.dataset.cat) { text += `｜分類=${b.dataset.cat}`; label = `上架到「${b.dataset.catname}」`; }
+    if (b.dataset.cat) { text += `｜分類=${b.dataset.cat}`; label = `${act === '拿掉QR上架' ? '拿掉 QR 照、' : ''}上架到「${b.dataset.catname}」`; }
     if (act === '改') {
       const name = box.querySelector('.lrn').value.trim().replace(/[｜|=]/g, ' '), tw = box.querySelector('.lrp').value.replace(/[^\d]/g, '');
       const cs = box.querySelector('.lrc'), cat = cs ? cs.value : '', catn = cat ? cs.options[cs.selectedIndex].text : '';
