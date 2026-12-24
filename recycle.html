@@ -37,15 +37,14 @@
   header .eyebrow{color:var(--accent-text);font-size:13px;font-weight:700;letter-spacing:.05em}
   header h1{margin:4px 0 6px;font-size:26px}
   header p{margin:0;color:var(--muted);font-size:14px}
-  @media (max-width:760px){ header h1{font-size:24px} }  /* 跟維修頁一樣大小 */
   .lang{display:flex;width:max-content;margin:-8px 0 10px auto;border:1px solid var(--line);border-radius:999px;overflow:hidden;font-size:13px;font-weight:700;line-height:1.4}
   .lang>*{padding:7px 14px;color:var(--ink);text-decoration:none;background:var(--card)}
   .lang b{background:var(--ink);color:var(--bg)}
   .notice{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:var(--accent-soft);color:var(--accent-text);font-size:13px;font-weight:600}
   .notice div{padding-left:1em;text-indent:-1em;line-height:1.6;text-align:justify}
   .notice div+div{margin-top:6px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px}
-  .card h2{margin:0 0 12px;font-size:17px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:16px}
+  .card h2{margin:0 0 12px;font-size:19px}
   .card h2 small{color:var(--muted);font-weight:400;font-size:13px;margin-left:6px}
   .grp-t{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.05em;margin:0 0 6px}
   .grp-t:not(:first-child){margin-top:12px}
@@ -162,7 +161,7 @@ const CONFIG = {
   PHONE: "0905-584-846",
   ADDRESS: "臺中市龍井區東海里遠東街189號",
   MAP_URL: "https://maps.app.goo.gl/GdYtfryHyToNYyn66",  // Google 商家「Chiu189 手機維修-東海店」
-  HOURS: "營業時間 中午12:00-下午22:00（週一公休）",
+  HOURS: "營業時間 週二～週日 12:00–22:00（週一公休）",
 };
 
 // 機況扣款：以基本回收價的百分比計算，各項分開扣（不連乘）
@@ -435,6 +434,6 @@ $("#fTel").href="tel:"+CONFIG.PHONE.replace(/[^\d+]/g,"");
 brand = "iPhone"; renderConds(); brand = null;
 load();
 </script>
-<script src="site.js?v=46"></script>
+<script src="site.js?v=47"></script>
 </body>
 </html>

@@ -56,7 +56,8 @@ window.lineUrl = function(u){
   .sitefoot .sf-line a{color:var(--ink);text-decoration:none}
   .sitefoot .sf-cols{margin:14px 0 0;padding:12px 0 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
   .sitefoot.compact .sf-cols{margin:0;padding:0 0 10px;border-top:0}
-  .sitefoot .sf-cols nav{display:grid;grid-template-columns:repeat(3,1fr);gap:0 10px;margin-bottom:6px}
+  .sitefoot .sf-cols nav{display:grid;grid-template-columns:repeat(2,1fr);gap:0 10px;margin-bottom:6px}
+  @media (min-width:700px){.sitefoot .sf-cols nav{grid-template-columns:repeat(4,1fr)}}
   .sitefoot .sf-cols b{grid-column:1/-1;margin-bottom:2px;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.05em}
   .sitefoot .sf-cols a{padding:5px 0;color:var(--ink);text-decoration:none;font-size:14px;line-height:1.4;white-space:nowrap}
   .sitefoot .sf-biz{margin:12px 0 0;font-size:13px;font-weight:600;color:var(--ink)}
@@ -213,14 +214,14 @@ document.addEventListener("click", function(e){
     .promo-card .pp b{font-size:44px;font-weight:900;color:#e0281e;letter-spacing:-.02em;line-height:1.15}.promo-card .pp b small{font-size:20px;margin-right:2px}
     .promo-card .pp s{color:var(--muted);font-size:14px;white-space:nowrap}
     .promo-card .psub{font-size:13.5px !important;color:var(--muted);margin:2px 0 10px !important}
-    .promo-card ul{list-style:none;padding:0;margin:0;font-size:15px;line-height:1.9}.promo-card li{margin:0}
+    .promo-card ul{list-style:none;padding:0;margin:0;font-size:15px;line-height:1.9}.promo-card li{margin:0;display:flex;align-items:center}.promo-card li i{font-style:normal;flex:none;width:22px;margin-right:6px;text-align:center}
     .promo-card .pn{font-size:13px !important;color:var(--muted);margin:8px 0 0 !important}`;
     document.head.appendChild(s2);
     const c = document.createElement("section");
     c.className = "card cta promo-card"; c.id = "promo";
     const L = k => DETAIL[en ? k + "_EN" : k];
     c.innerHTML = `<span class="ptag">${L("TAG")}</span><h2>${L("T")}</h2><div class="pp"><b><small>NT$</small>${PROMO.PRICE}</b><s>${L("WAS")}</s></div>`
-      + `<p class="psub">${L("SUB")}</p><ul>${L("LI").map(x => "<li>" + x + "</li>").join("")}</ul><p class="pn">${L("NOTE")}</p>`
+      + `<p class="psub">${L("SUB")}</p><ul>${L("LI").map(x => "<li>" + x.replace(/^(\S+) /, "<i>$1</i>") + "</li>").join("")}</ul><p class="pn">${L("NOTE")}</p>`
       + `<div class="btns"><a class="ln" href="#" data-line>${en ? "💬 Hold a battery on LINE" : "💬 LINE 留電池"}</a><a class="pri" href="quote.html">${en ? "See prices →" : "查機型價目 →"}</a></div>`;
     host.before(c);
     // 頁面自己的 LINE 按鈕程式在 site.js 後面才跑、會蓋掉 onclick → 等它跑完再綁活動版訊息

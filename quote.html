@@ -38,7 +38,7 @@
   header h1{margin:4px 0 6px;font-size:26px}
   header p{margin:0;color:var(--muted);font-size:14px}
   .sample{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:var(--accent-soft);color:var(--accent-text);font-size:13px;font-weight:600}
-  .status{display:flex;justify-content:space-between;align-items:center;margin:18px 0 12px;font-size:13px;color:var(--muted)}
+  .status{display:flex;justify-content:space-between;align-items:center;margin:4px 0;font-size:13px;color:var(--muted)}
   .tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;min-height:44px}
   .status{min-height:16px}
   .tabs button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 18px;font-size:15px;cursor:pointer}
@@ -46,7 +46,7 @@
   .grid{display:grid;grid-template-columns:320px 1fr;gap:20px;margin-top:16px;align-items:start}
   .search{position:relative}
   .search input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:16px}
-  .count{margin:14px 2px 8px;color:var(--muted);font-size:14px}
+  .count{margin:14px 0 8px;color:var(--muted);font-size:14px}
   .models{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;max-height:70vh;overflow-y:auto}
   .models li button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;width:100%;padding:13px 16px;border-bottom:1px solid var(--line);cursor:pointer;font-size:15px}
   .models li:last-child button{border-bottom:0}
@@ -56,7 +56,7 @@
   .models small{color:var(--muted);font-weight:400}
   .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;min-height:260px;padding:20px}
   .panel.empty{display:flex;align-items:center;justify-content:center;border-style:dashed;color:var(--muted);text-align:center}
-  .panel h2{margin:0 0 4px;font-size:20px}
+  .panel h2{margin:0 0 4px;font-size:19px}
   .panel .hint{margin:0 0 14px;color:var(--muted);font-size:13px}
   .item{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
   .item .name{flex:1}
@@ -83,14 +83,14 @@
   .terms ul{margin:6px 0 0;padding-left:18px}
   .about{margin-top:22px;padding:20px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
   .about .eyebrow{color:var(--accent-text);font-weight:700;font-size:13px;letter-spacing:.05em}
-  .about h2{margin:4px 0 8px;font-size:20px}
+  .about h2{margin:4px 0 8px;font-size:19px}
   .about > p{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.7}
   .about ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .about li{padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:14px;line-height:1.6}
   .about li b{display:block;margin-bottom:2px;font-size:15px}
   @media (max-width:640px){.about ul{grid-template-columns:1fr}}
   .book{margin-top:22px;padding:20px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
-  .book h2{margin:0 0 4px;font-size:20px}
+  .book h2{margin:0 0 4px;font-size:19px}
   .book p{margin:0 0 14px;color:var(--muted);font-size:13px}
   .book label{display:block;font-size:14px;margin:10px 0 4px}
   .book input,.book textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:16px;font-family:inherit}
@@ -128,7 +128,6 @@
   @media (max-width:760px){
     .grid{grid-template-columns:1fr}
     .models{max-height:46vh}
-    header h1{font-size:24px}
     .tabs{flex-wrap:wrap;overflow:visible;min-height:90px}  /* 品牌換行排滿，不會有被藏在右邊的 */
     .item{flex-wrap:wrap;row-gap:8px}  /* 手機上品項名稱佔整行，價錢和加入按鈕排在下面 */
     .item .name{flex:1 1 100%}
@@ -265,7 +264,7 @@ const CONFIG = {
   PHONE: "0905-584-846",
   ADDRESS: "臺中市龍井區東海里遠東街189號",
   MAP_URL: "https://maps.app.goo.gl/GdYtfryHyToNYyn66",  // Google 商家「Chiu189 手機維修-東海店」
-  HOURS: "營業時間 中午12:00-下午22:00（週一公休）",
+  HOURS: "營業時間 週二～週日 12:00–22:00（週一公休）",
 };
 // 活動價（2026-12）：iPhone 11～15 副廠電池 999，原價劃線＋紅字；START～END 以外自動回原價。換活動改這裡（頂端活動條在 site.js PROMO）
 const SALE={START:"2026-12-01T00:00:00+08:00", END:"2026-12-31T23:59:59+08:00", PRICE:"999", TAG:"12月限定",
@@ -515,7 +514,7 @@ syncPicked();
 load();
 hit("view");
 </script>
-<script src="site.js?v=46"></script>
+<script src="site.js?v=47"></script>
 <script>hit("src", window.chiu189Src ? chiu189Src() : "直接打開");</script>
 <script>
 // 12/22 動態 A（用戶選 A＋B）：價格跳出來：選型號後項目一列列浮上來、價格從 0 數上去
