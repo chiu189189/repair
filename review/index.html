@@ -1098,9 +1098,12 @@ main { padding-bottom: calc(100px + env(safe-area-inset-bottom)) !important; }
 #scene3d { position: fixed; inset: 0; z-index: 0; opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s; }
 #scene3d canvas { display: block; width: 100%; height: 100%; }
 body[data-scene="shop"] #scene3d { opacity: 1; visibility: visible; } body[data-scene="shop"] #scene3d canvas { cursor: grab; touch-action: none; }
-body[data-scene="strip"] #scene3d { opacity: 1; visibility: visible; pointer-events: none; }
+body[data-scene="strip"] #scene3d { opacity: 1; visibility: visible; } body[data-scene="strip"] #scene3d canvas { cursor: grab; touch-action: pan-y; }
+.s3tip { position: absolute; left: 0; top: 0; padding: 6px 12px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; pointer-events: none; } .s3tip[hidden] { display: none; }
+.fxstage[data-deck] { perspective: 900px; } .fxstage[data-deck].in-r > * { animation: s3tr .5s cubic-bezier(.2,.9,.3,1); } .fxstage[data-deck].in-l > * { animation: s3tl .5s cubic-bezier(.2,.9,.3,1); }
+@keyframes s3tr { from { opacity: .2; transform: translateX(45%) rotateY(-70deg); } } @keyframes s3tl { from { opacity: .2; transform: translateX(-45%) rotateY(70deg); } }
 body.no3d #scene3d, body.nopin #scene3d, body.no3d .tabs [data-tab="shop"] { display: none; }
-body { --strip: 0px; overflow-x: clip; } body[data-scene="strip"]:not(.no3d):not(.nopin) { --strip: clamp(150px, 25vh, 230px); }
+body { --strip: 0px; overflow-x: clip; } body[data-scene="strip"]:not(.no3d):not(.nopin) { --strip: clamp(170px, 31vh, 290px); }
 main { position: relative; z-index: 1; }
 body[data-scene="shop"] main { pointer-events: none; } body[data-scene="shop"] main > * { pointer-events: auto; } body[data-scene="shop"] { overflow: hidden; }
 body[data-scene="strip"]:not(.no3d):not(.nopin) main { margin-top: var(--strip); background: var(--bg); border-radius: 26px 26px 0 0; box-shadow: 0 -10px 30px rgba(59,47,28,.10); }
@@ -1284,14 +1287,27 @@ window.addEventListener('resize', moveLens);
 const no3d = () => document.body.classList.contains('no3d');
 const HOME = () => (no3d() ? 'review' : 'shop');
 function s3Fail() { if (no3d()) return; document.body.classList.add('no3d'); window.shop3d = null; if (!$('#pane-shop').hidden) setTab('review'); }
-function s3Tab(t) { document.body.dataset.scene = t === 'shop' ? 'shop' : ['sched', 'stats', 'appt', 'video'].includes(t) ? 'strip' : ''; if (window.shop3d) window.shop3d.tab(t); if (t === 'shop') renderShop(); }
+function s3Tab(t) { document.body.dataset.scene = t === 'shop' ? 'shop' : ['sched', 'stats', 'appt', 'video'].includes(t) ? 'strip' : ''; if (window.shop3d) { window.shop3d.tab(t); s3Sel(t); } if (t === 'shop') renderShop(); }
 function shopData() {
   const S = sortReview(), W = [...S.hot, ...S.pairs.flat(), ...S.single, ...S.vid].map(([r]) => r), s = sched(), days = Array(20).fill(0), t0 = new Date(); t0.setHours(0, 0, 0, 0);
   (s.schedule || []).forEach((x) => { const k = Math.round((new Date(String(x.at).slice(0, 10) + 'T00:00:00') - t0) / 864e5); if (k >= 0 && k < 20) days[k] = 1; });
   let ap = null; try { ap = JSON.parse(localStorage.getItem(APPT_LS) || 'null'); } catch (e) {}
   const rd = ((s.video || {}).jobs || []).filter((j) => j.status === 'done'), bd = (id) => { const b = $(id); return b && !b.hidden ? parseInt(b.textContent, 10) || 0 : 0; };
   return { n: { review: bd('#badge'), video: bd('#badgeV'), appt: ap && Date.now() - (ap.at || 0) < 864e5 ? (ap.up || []).length : 0 },
-    covers: W.map((r) => r.cover || (r.imgs || [])[0]).filter(Boolean).slice(0, 3), days, bars: (((s.stats || {}).site || {}).daily || []).map((x) => +x[1] || 0), thumb: (rd[0] || {}).thumb || '' };
+    covers: W.map((r) => r.cover || (r.imgs || [])[0]).filter(Boolean).slice(0, 3), days, dates: days.map((_, k) => new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + k).getDate()), bars: ((s.stats || {}).site || {}).daily || [], thumb: (rd[0] || {}).thumb || '' };
+}
+// 各頁上方的 3D 點了要做什麼（成效的長條在 shop3d.js 裡自己跳數字）
+function s3Act(k, i) {
+  if (k === 'sched' && i >= 0) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + i); const L = (dkItems.sched || []).filter((x) => String(x.id).startsWith(dayKey(d)));
+    if (!L.length) { toast(`${d.getMonth() + 1}/${d.getDate()} 沒有排程`); return; }
+    const at = L.findIndex((x) => x.id === dkId.sched); dkId.sched = L[(at + 1) % L.length].id; dkDraw('sched', 1); }   // 同一天有兩篇：再點一次換下一篇
+  else if (k === 'appt') { if ((dkItems.appt || []).length > 1) dkGo('appt', (dkPos.appt || 0) + 1, 1); }
+  else if (k === 'video') { const v = ((sched().video || {}).jobs || []).find((j) => j.status === 'done'); if (v) vwOpen(v.job); else toast('沒有剪好的片'); }
+}
+function s3Sel(key) {
+  if (!window.shop3d) return; const x = (dkItems[key] || [])[dkPos[key]];
+  if (key === 'sched') { const t0 = new Date(); t0.setHours(0, 0, 0, 0); window.shop3d.sel('sched', x ? Math.round((new Date(String(x.id).slice(0, 10) + 'T00:00:00') - t0) / 864e5) : -1); }
+  if (key === 'appt') { const e = document.createElement('i'); e.innerHTML = x ? String(x.sm).split('・')[0] + ' ' + x.tt : ''; window.shop3d.sel('appt', e.textContent); }
 }
 function renderShop() {
   const d = shopData(), n = d.n.review;
@@ -1925,7 +1941,7 @@ function dkDraw(key, anim) {
     <div class="fxstage${anim ? (anim > 0 ? ' in-r' : ' in-l') : ''}" data-deck="${key}">${items[p].slide()}</div>
     ${N > 1 && N <= 12 ? `<div class="fxdots">${items.map((_, k) => `<button type="button" data-dk="${key}" data-dkk="${k}" class="${k === p ? 'on' : ''}" aria-label="第 ${k + 1} ${u}"></button>`).join('')}</div>` : ''}
     ${rest.length && !cfg.noRest ? `<div class="sec">接下來<i>${rest.length}</i></div><div class="nx">${shown.map(([x, k]) => `<button type="button" class="nx-r" data-dk="${key}" data-dkk="${k}">${x.lead || ''}<span class="nx-bd"><small>${x.sm || ''}</small><b>${x.tt || ''}</b></span>${ic('chev')}</button>`).join('')}${rest.length > shown.length ? `<button type="button" class="nx-more" data-dkmore="${key}">還有 ${rest.length - shown.length} ${u}</button>` : ''}</div>` : ''}`;
-  dkFits(box);
+  dkFits(box); if (key !== 'stats') s3Sel(key);
   box.querySelectorAll('.fxstage textarea').forEach((t, k) => { const v = dkTa[key + '|' + dkId[key] + '|' + k]; if (v) t.value = v; });
   if (anim) { const st = box.querySelector('.fxstage'); st.classList.add('cool'); setTimeout(() => st.classList.remove('cool'), 400); }   // 剛換件 0.4 秒內不收點擊，免得滑完手指剛好按到新卡的按鈕
 }
@@ -2783,7 +2799,7 @@ $('#video').addEventListener('click', vidClick); $('#vwd').addEventListener('cli
   }
   // 從這些地方開始拉不算（通知面板、看大圖、打字框、左右滑的照片列）
   const skip = (el) => {
-    if (el.closest && el.closest('#scene3d, .dk3c.on, .nsheet, .zbox, textarea, input, select, .sd-pics, [contenteditable]')) return true;
+    if (el.closest && el.closest('body[data-scene="shop"] #scene3d, .dk3c.on, .nsheet, .zbox, textarea, input, select, .sd-pics, [contenteditable]')) return true;
     for (let n = el; n && n !== document.body; n = n.parentElement) if (n.scrollTop > 0) return true;   // 文案框等裡面捲到一半：讓它自己捲
     return false;
   };
@@ -2963,10 +2979,10 @@ document.addEventListener('click', (e) => {
 <script>
 (() => {
   const fail = (e) => { if (e) console.warn('小店 3D 沒開成', e); s3Fail(); }, js = document.createElement('script'), late = setTimeout(fail, 12000);
-  js.src = 'shop3d.js?v=1224b'; js.onerror = fail;
+  js.src = 'shop3d.js?v=1224c'; js.onerror = fail;
   js.onload = () => { clearTimeout(late); if (no3d()) return; try {
     const root = $('#scene3d'), main = document.querySelector('main');
-    window.shop3d = window.shop3dInit({ root, fail, open: (k) => { setTab(k); window.scrollTo({ top: 0 }); }, top: () => document.querySelector('.top').offsetHeight,
+    window.shop3d = window.shop3dInit({ root, fail, act: s3Act, open: (k) => { setTab(k); window.scrollTo({ top: 0 }); }, top: () => document.querySelector('.top').offsetHeight,
       free: () => { const h = $('.s3hi'); return [h ? h.getBoundingClientRect().bottom + 8 : 80, innerHeight - 24]; }, strip: () => (document.body.dataset.scene === 'strip' ? parseFloat(getComputedStyle(main).marginTop) || 0 : 0) });
     renderShop(); const p = ['shop', 'review', 'sched', 'stats', 'appt', 'video', 'ask'].find((k) => !$('#pane-' + k).hidden); s3Tab(p || 'review');
   } catch (e) { fail(e); } };
