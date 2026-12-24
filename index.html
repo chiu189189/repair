@@ -259,8 +259,7 @@ html.intro{overflow:hidden}html.intro::before{content:"";position:fixed;inset:0;
 #it .sy{left:40px;bottom:36px}#it .sy b{display:block;font-size:clamp(38px,3.9vw,60px);line-height:1.16;font-weight:600}
 #it .sy span{display:block;margin-top:10px;color:#4c575b;font-size:16px;font-weight:500;line-height:1.5}
 #it .en{left:50%;bottom:40px;translate:-50% 0;min-height:56px;padding:0 32px;border-radius:28px;background:#14191b;color:#fff;font-weight:600;font-size:17px}
-#it .ck{left:50%;bottom:28px;translate:-50% 0;padding:10px 4px;color:#14191b;font-weight:600;font-size:16px;white-space:nowrap;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}#it .en{bottom:84px}
-#it .ck:focus-visible,#it button:focus-visible{outline:3px solid #1f6fd6;outline-offset:3px}
+#it button:focus-visible{outline:3px solid #1f6fd6;outline-offset:3px}
 #it{position:fixed;inset:0;z-index:9999;overflow:hidden;background:#eef1f1;color:#14191b;font:500 16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 #it canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer;opacity:0;transition:opacity .7s}#it.ready canvas{opacity:1}
 #it .sy{pointer-events:none}
@@ -269,9 +268,8 @@ html.intro{overflow:hidden}html.intro::before{content:"";position:fixed;inset:0;
 #it .sw i{width:32px;height:32px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.3)}#it .sw [aria-pressed=true]{box-shadow:inset 0 0 0 2px #14191b}
 @media (max-aspect-ratio:85/100),(max-width:760px){#it .br{left:22px;top:calc(22px + env(safe-area-inset-top))}#it .sk{right:10px;top:calc(11px + env(safe-area-inset-top))}
 #it .sy{left:22px;bottom:calc(98px + env(safe-area-inset-bottom))}#it .sy b{font-size:clamp(32px,9.4vw,46px)}#it .sy span{margin-top:6px;font-size:15px}#it .en{left:22px;translate:none;bottom:calc(24px + env(safe-area-inset-bottom))}
-#it .tn{right:14px;bottom:calc(28px + env(safe-area-inset-bottom))}#it .tn>div:first-child{position:absolute;right:8px;bottom:62px;text-align:right;white-space:nowrap}#it .sw{gap:0}
-#it .ck{left:22px;translate:none;padding:10px 0;bottom:calc(12px + env(safe-area-inset-bottom))}#it .en{bottom:calc(66px + env(safe-area-inset-bottom))}#it .sy{bottom:calc(140px + env(safe-area-inset-bottom))}#it .tn{bottom:calc(70px + env(safe-area-inset-bottom))}}
-@media (max-height:480px){#it .sy span{display:none}#it .sy b{font-size:28px}#it .sy,#it .tn{bottom:16px}#it .en{bottom:54px}#it .ck{bottom:4px}#it .br{top:16px}#it .sk{top:6px}}
+#it .tn{right:14px;bottom:calc(28px + env(safe-area-inset-bottom))}#it .tn>div:first-child{position:absolute;right:8px;bottom:62px;text-align:right;white-space:nowrap}#it .sw{gap:0}}
+@media (max-height:480px){#it .sy span{display:none}#it .sy b{font-size:28px}#it .sy,#it .en,#it .tn{bottom:16px}#it .br{top:16px}#it .sk{top:6px}}
 @font-face{font-family:Archivo189;font-weight:800;src:url(data:font/woff2;base64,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) format('woff2')}
 </style>
 <script>
@@ -283,10 +281,10 @@ try{
  if(!force&&(back||ad||location.hash||matchMedia("(prefers-reduced-motion:reduce)").matches||(navigator.connection&&navigator.connection.saveData)||/bot|crawl|spider|slurp|lighthouse|google-|facebookexternalhit/i.test(navigator.userAgent)))return;
  R.classList.add("intro");
  var it=document.createElement("div");it.id="it";it.setAttribute("role","dialog");it.setAttribute("aria-label","CHIU189 手機維修中心");
- it.innerHTML='<canvas aria-hidden="true"></canvas><div class="ui br">CHIU189<span>手機維修中心</span></div><button class="ui sk" type="button">跳過</button><div class="ui sy"><b>壞在哪，<br>看得見。</b><span>晶片維修，台中東海藝術商圈</span></div><button class="ui en" type="button">進店看看</button><a class="ui ck" href="check.html">不確定哪裡壞？先自查 →</a><div class="ui tn"><div aria-live="polite"><b id="tn">日出橘</b><small id="ts">清晨的主機板</small></div><div class="sw" role="group" aria-label="機身顏色"><button type="button" data-theme="orange" aria-pressed="true" aria-label="日出橘"><i style="--c:#e8621f"></i></button><button type="button" data-theme="blue" aria-pressed="false" aria-label="深海藍"><i style="--c:#1f4f8f"></i></button><button type="button" data-theme="silver" aria-pressed="false" aria-label="霧銀"><i style="--c:#c9ced1"></i></button></div></div>';
+ it.innerHTML='<canvas aria-hidden="true"></canvas><div class="ui br">CHIU189<span>手機維修中心</span></div><button class="ui sk" type="button">跳過</button><div class="ui sy"><b>壞在哪，<br>看得見。</b><span>點手機，查哪裡壞</span></div><button class="ui en" type="button">進店看看</button><div class="ui tn"><div aria-live="polite"><b id="tn">日出橘</b><small id="ts">清晨的主機板</small></div><div class="sw" role="group" aria-label="機身顏色"><button type="button" data-theme="orange" aria-pressed="true" aria-label="日出橘"><i style="--c:#e8621f"></i></button><button type="button" data-theme="blue" aria-pressed="false" aria-label="深海藍"><i style="--c:#1f4f8f"></i></button><button type="button" data-theme="silver" aria-pressed="false" aria-label="霧銀"><i style="--c:#c9ced1"></i></button></div></div>';
  document.body.prepend(it);
  var each=function(f){[].forEach.call(document.body.children,f)};
- var IT=window.__intro={hold:/[?&]hold=1/.test(q),
+ var IT=window.__intro={tap:"check.html",hold:/[?&]hold=1/.test(q),
   seen:function(){R.classList.remove("intro");R.style.overflow="hidden"},
   ready:function(){if(done)return;clearTimeout(tm);it.classList.add("ready");R.classList.remove("intro");R.style.overflow="hidden"},
   end:function(){if(done)return;done=1;clearTimeout(tm);it.remove();R.classList.remove("intro");R.style.overflow="";each(function(e){if(e._it)e.inert=false})}};
@@ -294,7 +292,7 @@ try{
  document.addEventListener("DOMContentLoaded",function(){if(!done)each(function(e){if(e!==it&&!e.inert&&!/^(SCRIPT|STYLE)$/.test(e.tagName)){e.inert=true;e._it=1}})});
  // 4 秒還沒準備好就直接看首頁，不擋人
  tm=setTimeout(IT.end,4000);
- var s=document.createElement("script");s.src="intro.js?v=3";s.async=true;s.onerror=IT.end;document.head.appendChild(s);
+ var s=document.createElement("script");s.src="intro.js?v=4";s.async=true;s.onerror=IT.end;document.head.appendChild(s);
 }catch(e){R.classList.remove("intro");R.style.overflow="";var x=document.getElementById("it");if(x)x.remove()}
 })();
 </script>
