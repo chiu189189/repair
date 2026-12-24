@@ -281,3 +281,63 @@ document.addEventListener("click", function(e){
     localStorage.setItem("pb_slot", JSON.stringify(o)); } catch (e) {}
   dropSlot();
 })();
+// 2026-12-24 往下拉更新：iPhone 從主畫面圖示開官網時沒有內建的下拉更新，這裡補上。
+// 只在主畫面圖示模式作用（navigator.standalone 只有 iPhone／iPad 有）；Safari、LINE、Android 都不跑，不會更新兩次。只聽手勢、不擋捲動。
+(function(){
+  if (navigator.standalone !== true) return;
+  const en = /^en/i.test(document.documentElement.lang), NEED = 120;   // 手指往下拉 120px 才算
+  const T = en ? ["Pull to refresh", "Release to refresh", "Refreshing…", "No internet connection"] : ["往下拉更新", "放開就更新", "更新中…", "目前沒有網路"];
+  const st = document.createElement("style");
+  st.textContent = `#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);z-index:30;display:flex;align-items:center;gap:8px;height:38px;padding:0 15px 0 12px;border-radius:99px;background:#fff;color:#444;border:1px solid rgba(0,0,0,.1);box-shadow:0 4px 14px rgba(0,0,0,.14);font-size:14px;font-weight:700;white-space:nowrap;transform:translateX(-50%);opacity:0;pointer-events:none;transition:opacity .2s}
+  #ptr svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  #ptr.ready{color:#8a6420}#ptr.busy svg{animation:ptrspin .9s linear infinite}
+  @keyframes ptrspin{to{transform:rotate(360deg)}}`;
+  document.head.appendChild(st);
+  const el = document.createElement("div");
+  el.id = "ptr"; el.setAttribute("role", "status");
+  el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg><span></span>';
+  document.body.appendChild(el);
+  const txt = el.querySelector("span"), ico = el.querySelector("svg");
+  let x0 = 0, y0 = 0, dist = 0, mode = "no", busy = false;
+  const hide = () => { el.style.opacity = 0; el.classList.remove("ready", "busy"); };
+  // 3D 開場還在、正在打字或選選單、裡面捲到一半的框：不算
+  const skip = t => {
+    if (document.getElementById("it") || (t.closest && t.closest("input,textarea,select,[contenteditable]"))) return true;
+    for (let n = t; n && n !== document.body; n = n.parentElement) if (n.scrollTop > 0) return true;
+    return false;
+  };
+  const on = (n, f) => document.addEventListener(n, f, { passive: true });
+  on("touchstart", e => {
+    dist = 0;
+    if (busy) return;
+    if (mode === "pull") hide();
+    mode = e.touches.length > 1 || window.scrollY > 0 || skip(e.target) ? "no" : "";
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+  });
+  on("touchmove", e => {
+    if (busy || mode === "no") return;
+    const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+    if (!mode) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      mode = dy > Math.abs(dx) && window.scrollY <= 0 ? "pull" : "no";
+      if (mode === "no") return;
+    }
+    dist = window.scrollY > 0 ? 0 : Math.max(0, dy);
+    const ok = dist >= NEED;
+    el.classList.toggle("ready", ok);
+    txt.textContent = T[ok ? 1 : 0];
+    el.style.opacity = Math.min(1, dist / 70);
+    ico.style.transform = `rotate(${Math.min(dist, NEED) * 2.5}deg)`;
+  });
+  on("touchend", () => {
+    if (busy || mode !== "pull") return;
+    mode = "no";
+    if (dist < NEED) return hide();
+    ico.style.transform = ""; el.style.opacity = 1;
+    if (navigator.onLine === false) { txt.textContent = T[3]; setTimeout(hide, 1500); return; }
+    busy = true; el.classList.add("busy"); txt.textContent = T[2];
+    setTimeout(() => location.reload(), 250);
+  });
+  on("touchcancel", () => { if (!busy) { mode = "no"; hide(); } });
+  window.addEventListener("pageshow", e => { if (e.persisted) { busy = false; mode = "no"; hide(); } });
+})();
