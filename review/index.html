@@ -1827,7 +1827,7 @@ function dkDraw(key, anim) {
   box.innerHTML = `<div class="fxhd"><div class="sec">${cfg.label || '一次看一件'}</div><span>${p + 1} / ${N}${N > 1 ? `　左右滑換下一${u}` : ''}</span></div>
     <div class="fxstage${anim ? (anim > 0 ? ' in-r' : ' in-l') : ''}" data-deck="${key}">${items[p].slide()}</div>
     ${N > 1 && N <= 12 ? `<div class="fxdots">${items.map((_, k) => `<button type="button" data-dk="${key}" data-dkk="${k}" class="${k === p ? 'on' : ''}" aria-label="第 ${k + 1} ${u}"></button>`).join('')}</div>` : ''}
-    ${rest.length ? `<div class="sec">接下來<i>${rest.length}</i></div><div class="nx">${shown.map(([x, k]) => `<button type="button" class="nx-r" data-dk="${key}" data-dkk="${k}">${x.lead || ''}<span class="nx-bd"><small>${x.sm || ''}</small><b>${x.tt || ''}</b></span>${ic('chev')}</button>`).join('')}${rest.length > shown.length ? `<button type="button" class="nx-more" data-dkmore="${key}">還有 ${rest.length - shown.length} ${u}</button>` : ''}</div>` : ''}`;
+    ${rest.length && !cfg.noRest ? `<div class="sec">接下來<i>${rest.length}</i></div><div class="nx">${shown.map(([x, k]) => `<button type="button" class="nx-r" data-dk="${key}" data-dkk="${k}">${x.lead || ''}<span class="nx-bd"><small>${x.sm || ''}</small><b>${x.tt || ''}</b></span>${ic('chev')}</button>`).join('')}${rest.length > shown.length ? `<button type="button" class="nx-more" data-dkmore="${key}">還有 ${rest.length - shown.length} ${u}</button>` : ''}</div>` : ''}`;
   dkFits(box);
   box.querySelectorAll('.fxstage textarea').forEach((t, k) => { const v = dkTa[key + '|' + dkId[key] + '|' + k]; if (v) t.value = v; });
   if (anim) { const st = box.querySelector('.fxstage'); st.classList.add('cool'); setTimeout(() => st.classList.remove('cool'), 400); }   // 剛換件 0.4 秒內不收點擊，免得滑完手指剛好按到新卡的按鈕
@@ -1937,7 +1937,7 @@ function renderSched() {
   };
   dk('sched', fut.map((x) => ({ id: sid(x), slide: () => slide(x), lead: `<span class="li-th">${x.img ? `<img src="${esc(x.img)}" alt="" loading="lazy">` : ic(x.k === 'vid' ? 'video' : 'doc')}</span>`,
     sm: `${kind(x)[0]}・${dayTx(x.at.slice(0, 10))} ${esc(x.at.slice(11, 16))}${x.ck === 'fail' ? '・<span class="bad">沒發出去</span>' : ''}`, tt: esc(ttl(x)) })),
-    { label: '接下來要發', unit: '篇', start: Math.max(0, fut.findIndex((x) => x.at.slice(0, 16) >= nowHM && x.ck !== 'ok')) });
+    { label: '接下來要發', unit: '篇', noRest: true /* 12/24 用戶：跟下面「每天行程」重複，行程頁不放「接下來」格子 */, start: Math.max(0, fut.findIndex((x) => x.at.slice(0, 16) >= nowHM && x.ck !== 'ok')) });
   const sf = fut.filter((x) => x.img).slice(0, 4);
   hero3d(sf.map((x) => ({ id: x.at + x.k, cover: x.img })), 'hero-sched', 'cards', (i) => sf[i] && dkShow('sched', sid(sf[i])));
 }
