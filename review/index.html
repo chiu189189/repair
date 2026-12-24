@@ -1116,6 +1116,13 @@ body:not(.no3d) #greet { display: none; } body:not(.no3d) #list > .fxhd:first-ch
 .tabs { grid-template-columns: repeat(6, minmax(0, 110px)) !important; } body.no3d .tabs { grid-template-columns: repeat(5, minmax(0, 120px)) !important; }
 /* 12/24 用戶：簡約、越簡單越好 → 小店不放底部分頁；重複的數字方塊、外框、圓點拿掉 */
 body[data-scene="shop"]:not(.no3d) .tabs { display: none; }
+/* 12/24 晚用戶從三款選 A：桌子就是選單，底部只留一顆「回桌面」；3D 開不了（no3d）沒有桌子 → 照舊整排分頁 */
+body:not(.no3d) .tabs { left: 50% !important; right: auto !important; transform: translateX(-50%); display: block; padding: 0 !important; bottom: calc(16px + env(safe-area-inset-bottom)) !important; }
+body:not(.no3d) .tabs button:not([data-tab="shop"]), body:not(.no3d) .tabs .tlens { display: none; }
+body:not(.no3d) .tabs [data-tab="shop"] { flex-direction: row; gap: 8px; min-height: 52px; padding: 0 22px 0 18px; border-radius: 99px; font-size: 16px; font-weight: 600; white-space: nowrap; color: var(--ink) !important; }
+body:not(.no3d) .tabs [data-tab="shop"] .ti-ic { width: 24px; height: 24px; }
+/* 12/24 換下一件的滑入動畫會把手機版面撐寬（402→487），底部的鈕被推出畫面 → 超出 main 的不算寬度 */
+@media (max-width: 760px) { main { overflow-x: clip; } }
 #hero-sched, #hero-video, #hero-appt .btile:not(.wide) { display: none; }
 .fxhd.fx1 { border: 0; justify-content: flex-end; margin: 0 0 6px !important; padding: 0; }
 .fxstage > .card.fx:has(.dk3) { background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0 !important; }
@@ -1175,7 +1182,7 @@ body[data-scene="shop"]:not(.no3d) .tabs { display: none; }
 <div class="toast" id="toast" role="status" hidden></div>
 <dialog class="vwd" id="vwd" aria-labelledby="vwT"><div class="vwbig" aria-hidden="true"><span id="vwB"></span></div><div class="vwno" id="vwNo"></div><button type="button" class="vwnav" id="vwPv" aria-label="上一支">‹</button><button type="button" class="vwnav" id="vwNx" aria-label="下一支">›</button><button type="button" class="vwx" id="vwX" aria-label="關掉">✕</button><div class="vwcard" id="vwC"><div class="vwpic" id="vwV"></div><div class="vwtx" id="vwI"></div></div></dialog>
 <nav class="tabs" role="tablist" aria-label="分頁">
-  <button type="button" role="tab" data-tab="shop" aria-selected="false"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="8" rx="1.5"/><path d="M12 11v4M2 15h20M5 15v6M19 15v6"/></svg></span>桌面</button>
+  <button type="button" role="tab" data-tab="shop" aria-selected="false"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="8" rx="1.5"/><path d="M12 11v4M2 15h20M5 15v6M19 15v6"/></svg></span>回桌面</button>
   <button type="button" role="tab" data-tab="review" aria-selected="true"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m3 6 2 2 3-4M3 14l2 2 3-4M12 6h9M12 14h9M12 20h9"/></svg></span>待辦<span class="badge" id="badge" hidden></span></button>
   <button type="button" role="tab" data-tab="sched" aria-selected="false"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>行程</button>
   <button type="button" role="tab" data-tab="stats" aria-selected="false"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-5M13 17V7M18 17v-8"/></svg></span>成效</button>
