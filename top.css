@@ -34,7 +34,19 @@ body>.wrap>.crumb{display:none}
   .top .nav a:nth-child(3){--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 0 0-14.3-4.9L4 8M4 3v5h5M4 13a8 8 0 0 0 14.3 4.9L20 16M20 21v-5h-5'/%3E%3C/svg%3E")}
   .top .nav a:nth-child(4){--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9l1.5-5h15L21 9a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 12v9h14v-9M10 21v-5h4v5'/%3E%3C/svg%3E")}
   .top .nav a:nth-child(5){--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01'/%3E%3C/svg%3E")}
-  .top .lang{margin-bottom:6px}
+  /* 2026-12-24 語言切換（用戶選 B 款）：不佔一整條，只留一顆「地球＋另一種語言」；首頁疊在照片右上角（半透明），內頁放標題右邊 */
+  .top{position:relative;z-index:10}
+  .top .in{padding:0}
+  body>.wrap{padding-top:22px}
+  .top .lang{position:absolute;top:12px;right:16px;margin:0;font-size:12.5px}
+  .top .lang b{display:none}
+  .top .lang a{display:flex;align-items:center;gap:5px;padding:7px 12px 7px 10px}
+  .top .lang a::before{content:"";width:15px;height:15px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18'/%3E%3C/svg%3E")}
+  body>.wrap:has(>.promo-card){padding-top:56px}  /* 換電池頁：活動卡在最上面，讓開按鈕 */
+  body>.wrap>header .eyebrow{padding-right:100px}  /* 小標題長的時候換行，不鑽到按鈕下面 */
+  html[lang=en] body>.wrap>header .eyebrow{padding-right:80px}
+  .top:has(+.band) .lang{background:rgba(0,0,0,.45);border-color:rgba(255,255,255,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .top:has(+.band) .lang a{background:none;color:#fff}
   body #bar{bottom:calc(var(--navh) + 10px + var(--sab));padding-bottom:12px}  /* 維修價目「已選幾項」浮動條 */
 }
 /* 2026-11-29 LINE・電話・導航：電腦＋手機都是右下角懸浮圓鈕（11/29 晚電腦版也改）（LINE、Google 地圖用大家認得的圖示），不擋畫面；價目頁 #bar 不動 */
