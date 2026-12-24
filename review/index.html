@@ -938,7 +938,7 @@ button.btile { cursor: pointer; } button.btile:active { transform: scale(.98); }
 .bhot { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; margin-top: 3px; }
 .bhot b { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bhot em { font-style: normal; font-size: 13px; color: var(--red); white-space: nowrap; }
-.bcal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; width: 100%; margin-top: 8px; }
+.bcal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; width: 100%; margin-top: 8px; }
 .bcal > span { aspect-ratio: 1; border: 1px solid var(--line); border-radius: 8px; padding: 3px 5px; font-size: 11px; color: var(--mute); display: flex; flex-direction: column; justify-content: space-between; }
 .bcal > span i { font-style: normal; }
 .bcal > span.td { background: var(--ink); color: var(--bg); border-color: var(--ink); }
@@ -1093,9 +1093,51 @@ main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* 底列�
 .tabs.nolens .tlens { display: none; }
 @media (prefers-reduced-motion: reduce) { .tabs .tlens { transition: none; } }
 main { padding-bottom: calc(100px + env(safe-area-inset-bottom)) !important; }
+
+/* 12/24 3D 小店首頁＋待辦甩牌（用戶從三款小樣選 1＋2）。body.no3d＝手機跑不動 3D，小店收起來、其他照舊 */
+#scene3d { position: fixed; inset: 0; z-index: 0; opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s; }
+#scene3d canvas { display: block; width: 100%; height: 100%; }
+body[data-scene="shop"] #scene3d { opacity: 1; visibility: visible; } body[data-scene="shop"] #scene3d canvas { cursor: grab; touch-action: none; }
+body[data-scene="strip"] #scene3d { opacity: 1; visibility: visible; pointer-events: none; }
+body.no3d #scene3d, body.nopin #scene3d, body.no3d .tabs [data-tab="shop"] { display: none; }
+body { --strip: 0px; overflow-x: clip; } body[data-scene="strip"]:not(.no3d):not(.nopin) { --strip: clamp(150px, 25vh, 230px); }
+main { position: relative; z-index: 1; }
+body[data-scene="shop"] main { pointer-events: none; } body[data-scene="shop"] main > * { pointer-events: auto; } body[data-scene="shop"] { overflow: hidden; }
+body[data-scene="strip"]:not(.no3d):not(.nopin) main { margin-top: var(--strip); background: var(--bg); border-radius: 26px 26px 0 0; box-shadow: 0 -10px 30px rgba(59,47,28,.10); }
+body:not(.no3d) #greet { display: none; } body:not(.no3d) #list > .fxhd:first-child { margin-top: 0; }
+.fxhd { align-items: center; }
+.s3lab { position: absolute; left: 0; top: 0; min-height: 44px; padding: 0 14px; border: 0; border-radius: 99px; background: #fffdf9; color: var(--ink); box-shadow: 0 3px 12px rgba(59,47,28,.17); font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; transition: opacity .25s; }
+.s3lab b { display: inline-block; margin-left: 6px; min-width: 21px; padding: 4px 6px; box-sizing: border-box; text-align: center; border-radius: 99px; background: #b4430f; color: #fff; font-size: 13px; } .s3lab b[hidden] { display: none; }
+#scene3d.zoom .s3lab { opacity: 0; pointer-events: none; }
+.s3hi { text-align: center; } .s3hi h2 { font-family: var(--serif); font-size: 30px; margin: 12px 0 0; }
+.tabs { grid-template-columns: repeat(6, minmax(0, 110px)) !important; } body.no3d .tabs { grid-template-columns: repeat(5, minmax(0, 120px)) !important; }
+/* 12/24 用戶：簡約、越簡單越好 → 小店不放底部分頁；重複的數字方塊、外框、圓點拿掉 */
+body[data-scene="shop"]:not(.no3d) .tabs { display: none; }
+#hero-sched, #hero-video, #hero-appt .btile:not(.wide) { display: none; }
+.fxhd.fx1 { border: 0; justify-content: flex-end; margin: 0 0 6px !important; padding: 0; }
+.fxstage > .card.fx:has(.dk3) { background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0 !important; }
+.fxrest { margin-top: 22px; } .fxrest .nx { margin-top: 12px; } .dk3h:empty { display: none; }
+/* 甩牌：只有牌（.dk3c）會動，下面的標題和按鈕不動 */
+.fxstage > .card.fx:has(.dk3) { overflow: visible; }
+.dk3 { position: relative; height: calc(min(36vh, 320px) + 26px); perspective: 1000px; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.dk3 > * { position: absolute; left: 50%; top: 0; height: min(36vh, 320px); aspect-ratio: 4 / 5; margin-left: calc(min(36vh, 320px) * -.4); }
+.dk3g { border-radius: 18px; overflow: hidden; background: #1f3a5f; box-shadow: 0 8px 20px rgba(59,47,28,.16); transition: transform .35s; } .dk3g img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dk3c { transform-style: preserve-3d; cursor: grab; will-change: transform; } .dk3c:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 18px; }
+.dk3f, .dk3b { position: absolute; inset: 0; border-radius: 18px; overflow: hidden; -webkit-backface-visibility: hidden; backface-visibility: hidden; background: #fffdf9; box-shadow: 0 14px 34px rgba(59,47,28,.22); }
+.dk3f img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; } .dk3f > i { position: absolute; right: 10px; bottom: 10px; padding: 3px 10px; border-radius: 99px; background: rgba(0,0,0,.62); color: #fff; font-size: 12.5px; font-style: normal; }
+.dk3f .noimg { display: grid; place-items: center; height: 100%; padding: 24px; font: 700 24px/1.5 var(--serif); text-align: center; }
+.dk3b { transform: rotateY(180deg); padding: 18px; display: flex; flex-direction: column; } .dk3b .fxcap { -webkit-line-clamp: 9; font-size: 15px; margin: 0; color: var(--ink); } .dk3b .fxck { margin-top: auto; } .dk3b small { margin-top: 6px; font-size: 12.5px; color: var(--sub); }
+.dk3s { position: absolute; top: 16px; padding: 3px 14px; border: 3px solid; border-radius: 10px; font-size: 24px; font-weight: 800; background: rgba(255,253,249,.94); opacity: 0; }
+.dk3s.y { left: 14px; color: #1f7a45; transform: rotate(-12deg); } .dk3s.n { right: 14px; color: #b4430f; transform: rotate(12deg); }
+.dk3h { margin: 0 0 2px; text-align: center; font-size: 13px; color: var(--sub); }
+.fxa .point { animation: dk3pt .5s 3; } @keyframes dk3pt { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 28%, transparent); } }
+.fxskip { min-height: 44px; margin: -10px 0; padding: 0 0 0 14px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.fxhd > span { font-size: 13px; color: var(--sub); }
+@media (prefers-reduced-motion: reduce) { .fxa .point { animation: none; outline: 3px solid var(--accent); } #scene3d, .dk3g { transition: none; } }
 </style>
 </head>
 <body>
+<div id="scene3d"><canvas aria-hidden="true"></canvas><div class="s3labs"></div></div>
 <header class="top">
   <div class="wrap brand">
     <div class="bname"><img src="icon.png" alt="" width="36" height="36"><div><h1><span>CHIU189</span> 秘書</h1><div class="bdate" id="hdate"></div></div></div>
@@ -1113,6 +1155,7 @@ main { padding-bottom: calc(100px + env(safe-area-inset-bottom)) !important; }
   <div id="upd" class="stale"></div>
   <div id="state" class="state" aria-label="載入中"><div class="sk sk-h"></div><div class="sk sk-s"></div><div class="sk sk-c"></div><div class="sk sk-c2"></div></div>
   <div id="today"></div>
+  <section class="pane" id="pane-shop" hidden></section>
   <section class="pane" id="pane-review"><div id="greet" class="greet"></div><div id="list"></div><div id="todo"></div><div id="done"></div></section>
   <section class="pane" id="pane-sched" hidden><div id="sched"></div></section>
   <section class="pane" id="pane-stats" hidden><div id="stats"></div></section>
@@ -1129,7 +1172,8 @@ main { padding-bottom: calc(100px + env(safe-area-inset-bottom)) !important; }
 <div class="toast" id="toast" role="status" hidden></div>
 <dialog class="vwd" id="vwd" aria-labelledby="vwT"><div class="vwbig" aria-hidden="true"><span id="vwB"></span></div><div class="vwno" id="vwNo"></div><button type="button" class="vwnav" id="vwPv" aria-label="上一支">‹</button><button type="button" class="vwnav" id="vwNx" aria-label="下一支">›</button><button type="button" class="vwx" id="vwX" aria-label="關掉">✕</button><div class="vwcard" id="vwC"><div class="vwpic" id="vwV"></div><div class="vwtx" id="vwI"></div></div></dialog>
 <nav class="tabs" role="tablist" aria-label="分頁">
-  <button type="button" role="tab" data-tab="review" aria-selected="true"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>待辦<span class="badge" id="badge" hidden></span></button>
+  <button type="button" role="tab" data-tab="shop" aria-selected="false"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M4 10v10a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V10"/><path d="M3 4h18l1 5a3 3 0 0 1-5 1 3.5 3.5 0 0 1-5 0 3.5 3.5 0 0 1-5 0 3 3 0 0 1-5-1z"/><path d="M9 21v-6h6v6"/></svg></span>小店</button>
+  <button type="button" role="tab" data-tab="review" aria-selected="true"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m3 6 2 2 3-4M3 14l2 2 3-4M12 6h9M12 14h9M12 20h9"/></svg></span>待辦<span class="badge" id="badge" hidden></span></button>
   <button type="button" role="tab" data-tab="sched" aria-selected="false"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>行程</button>
   <button type="button" role="tab" data-tab="stats" aria-selected="false"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-5M13 17V7M18 17v-8"/></svg></span>成效</button>
   <button type="button" role="tab" data-tab="appt" aria-selected="false"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span>預約<span class="badge" id="badgeA" hidden></span></button>
@@ -1236,10 +1280,29 @@ function moveLens() {
   l.style.width = b.offsetWidth + 'px'; l.style.transform = 'translateX(' + b.offsetLeft + 'px)';
 }
 window.addEventListener('resize', moveLens);
+// 12/24 3D 小店：3D 只是門面，載不到／跑不動就 no3d，跟原本一樣從待辦開始
+const no3d = () => document.body.classList.contains('no3d');
+const HOME = () => (no3d() ? 'review' : 'shop');
+function s3Fail() { if (no3d()) return; document.body.classList.add('no3d'); window.shop3d = null; if (!$('#pane-shop').hidden) setTab('review'); }
+function s3Tab(t) { document.body.dataset.scene = t === 'shop' ? 'shop' : ['sched', 'stats', 'appt', 'video'].includes(t) ? 'strip' : ''; if (window.shop3d) window.shop3d.tab(t); if (t === 'shop') renderShop(); }
+function shopData() {
+  const S = sortReview(), W = [...S.hot, ...S.pairs.flat(), ...S.single, ...S.vid].map(([r]) => r), s = sched(), days = Array(20).fill(0), t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  (s.schedule || []).forEach((x) => { const k = Math.round((new Date(String(x.at).slice(0, 10) + 'T00:00:00') - t0) / 864e5); if (k >= 0 && k < 20) days[k] = 1; });
+  let ap = null; try { ap = JSON.parse(localStorage.getItem(APPT_LS) || 'null'); } catch (e) {}
+  const rd = ((s.video || {}).jobs || []).filter((j) => j.status === 'done'), bd = (id) => { const b = $(id); return b && !b.hidden ? parseInt(b.textContent, 10) || 0 : 0; };
+  return { n: { review: bd('#badge'), video: bd('#badgeV'), appt: ap && Date.now() - (ap.at || 0) < 864e5 ? (ap.up || []).length : 0 },
+    covers: W.map((r) => r.cover || (r.imgs || [])[0]).filter(Boolean).slice(0, 3), days, bars: (((s.stats || {}).site || {}).daily || []).map((x) => +x[1] || 0), thumb: (rd[0] || {}).thumb || '' };
+}
+function renderShop() {
+  const d = shopData(), n = d.n.review;
+  $('#pane-shop').innerHTML = `<div class="s3hi"><h2>${n ? `還有 ${n} 件` : '今天沒事了'}</h2></div>`;
+  if (window.shop3d) window.shop3d.update(d);
+}
 function setTab(t) {
   const ab = document.getElementById('askBtn'); if (ab) ab.setAttribute('aria-pressed', String(t === 'ask'));
   document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t))); moveLens();
-  ['review', 'sched', 'stats', 'appt', 'video', 'ask'].forEach((k) => { $('#pane-' + k).hidden = k !== t; });
+  ['shop', 'review', 'sched', 'stats', 'appt', 'video', 'ask'].forEach((k) => { $('#pane-' + k).hidden = k !== t; });
+  s3Tab(t);
   $('#today').hidden = t !== 'sched' || !$('#today').dataset.has;
   try { sessionStorage.setItem('chiu189_tab', t); } catch (e) {}
   if (t === 'ask' && !askLoaded) { askLoaded = true; loadAsk(); }
@@ -1276,7 +1339,7 @@ async function load(quiet) {
     $('#upd').innerHTML = age > 60 ? `${ic('alert')}<span>行程資料 ${age > 180 ? Math.round(age / 60) + ' 小時' : Math.round(age) + ' 分鐘'}沒更新了，店裡的電腦可能關機或睡眠</span>` : '';
     let saved = ''; try { saved = sessionStorage.getItem('chiu189_tab') || ''; } catch (e) {}
     const waiting = reviews().filter((x) => !(data.decisions || {})[x.id]).length;
-    if (firstLoad) { setTab(saved || 'review'); firstLoad = false; }
+    if (firstLoad) { setTab(no3d() && saved === 'shop' ? 'review' : saved || HOME()); firstLoad = false; }
     else { const cur = document.querySelector('.tabs button[aria-selected="true"]'), t = !$('#pane-ask').hidden ? 'ask' : (cur ? cur.dataset.tab : 'review'); setTab(t); if (t === 'ask') loadAsk(); }   // 12/9 修：在「問我」頁自動更新不再跳回待辦
     lastLoad = Date.now();
     // 12/20 E 版一次只放一張：推播連結 #稿件id 先把大卡換成那篇再捲過去
@@ -1293,7 +1356,7 @@ async function load(quiet) {
 // 2026-11-21：密碼錯時把畫面上舊的數字／稿子收起來，免得以為密碼錯還看得到
 function hideOld() { document.body.classList.add('nopin'); data = { reviews: [], decisions: {} }; firstLoad = true; }
 
-function render() { renderToday(); renderReview(); renderTodo(); renderSched(); renderStats(); renderVideo(); }
+function render() { renderToday(); renderReview(); renderTodo(); renderSched(); renderStats(); renderVideo(); renderShop(); }
 
 
 function toast(t, undo) {
@@ -1702,6 +1765,11 @@ function renderReview() {
   let pos = fxId ? F.findIndex((it) => fxIds(it).includes(fxId)) : -1;
   if (pos < 0) pos = Math.min(fxPos, F.length - 1);   // 剛按完的那件不在了 → 同一個位置就是下一件
   fxPos = Math.max(0, pos); fxN = F.length; fxId = F[fxPos] ? fxIds(F[fxPos])[0] : '';
+  const dk3 = (r, i, n, cap, ck) => { const postDay = whenDay(r), tap = (r.id || '').startsWith('hot-') || isTeach(r) || (postDay && postDay < today), src = r.cover || (r.imgs || [])[0] || (imgList(r) || [])[0], vid = r.kind === 'vid';
+    const next = F.map((it, k) => [(it.g ? it.g[0] : it.x)[0], (k - fxPos + F.length) % F.length]).filter((x) => x[1]).sort((x, y) => x[1] - y[1]).slice(0, 2).map((x) => x[0]);
+    return `<div class="dk3">${next.map((x, k) => `<div class="dk3g" style="transform:translateY(${(k + 1) * 11}px) scale(${1 - (k + 1) * .05}) rotate(${k ? -3 : 3}deg)">${x.cover ? `<img src="${esc(x.cover)}" alt="">` : ''}</div>`).reverse().join('')}
+      <div class="dk3c" tabindex="0" role="button" aria-label="翻面看文案"><div class="dk3f">${src ? `<img src="${esc(src)}" alt="" draggable="false">` : `<div class="noimg">${ttl(r)}</div>`}${vid ? '<i>影片</i>' : n > 1 ? `<i>${n} 張</i>` : ''}<span class="dk3s y">${tap ? '按下面確認' : '通過'}</span><span class="dk3s n">要改</span></div>
+      <div class="dk3b">${cap ? `<p class="fxcap">${esc(cap)}</p>` : ''}${ck}<small>點一下翻回封面</small></div></div></div><p class="dk3h">${tap ? '這篇請按按鈕通過' : flicked() ? '' : r.auto ? '點一下翻面，右甩通過' : '右甩通過，左甩要改，點一下翻面'}</p>`; };
   const one = ([r, i]) => {
     const hot = (r.id || '').startsWith('hot-'), vid = r.kind === 'vid', d = whenDay(r), past = d && d < today;
     const caps = r.caps || {}, n = (r.imgs || []).length || r.nimg || 0;
@@ -1726,10 +1794,10 @@ function renderReview() {
     else { pill = `<span class="pill img">${ic('doc')}${/冷知識/.test(r.id || '') ? '冷知識' : '教學文'}</span>`; when = `<span class="dt">${esc(String(r.when).split('・')[0])}</span>`; plat = `${n ? n + ' 張・' : ''}FB／IG／Threads`;
       acts = (r.auto ? '' : '<button type="button" data-act="pickdate">改日期</button>') + `<button type="button" data-act="fixopen">要改</button><button type="button" class="okb" data-act="ok">${ic('check')}通過</button>`; }
     return `<article class="card fx${hot ? ' hot' : ''}" data-i="${i}" id="c-${esc(r.id)}">
-      <div class="fxsum">${fxCover(r.cover || (r.imgs || [])[0] || (imgList(r) || [])[0], n, 'data-act="toggle"')}<div class="fxb"><div class="fxmeta">${pill}${when}<span class="dim">${plat}</span></div>
-      <h3 class="fxt">${ttl(r)}</h3>${cap ? `<p class="fxcap">${esc(cap)}</p>` : ''}${ckLine}</div>
+      <div class="fxsum">${dk3(r, i, n, cap, ckLine)}<div class="fxb"><div class="fxmeta">${pill}${when}<span class="dim">${plat}</span></div>
+      <h3 class="fxt">${ttl(r)}</h3></div>
       <div class="fxa n${(acts.match(/<(button|a) /g) || []).length}">${acts}</div>
-      <button type="button" class="linkb" data-act="toggle">看全文・查證・各平台文案 ﹀</button></div>
+      <button type="button" class="linkb" data-act="toggle">看全文 ﹀</button></div>
       ${full(r, i)}</article>`;
   };
   const cm1 = ([r, i]) => `<article class="card fx cmt" data-i="${i}" id="c-${esc(r.id)}"><div class="fxb">
@@ -1744,10 +1812,10 @@ function renderReview() {
   const rest = F.map((it, k) => [it, k]).filter(([, k]) => k !== fxPos);
   rest.sort((a, b) => ((a[1] - fxPos + F.length) % F.length) - ((b[1] - fxPos + F.length) % F.length));   // 從下一件開始排
   const shown = fxMore ? rest : rest.slice(0, 4);
-  $('#list').innerHTML = F.length ? `<div class="fxhd"><div class="sec">一次看一件</div><span>${fxPos + 1} / ${F.length}${F.length > 1 ? '　左右滑換下一件' : ''}</span></div>
+  $('#list').innerHTML = F.length ? `<div class="fxhd fx1"><span>${fxPos + 1} / ${F.length}${F.length > 1 ? '<button type="button" class="fxskip" data-fxskip="1">先跳過 ›</button>' : ''}</span></div>
     <div class="fxstage${fxAnim ? (fxAnim > 0 ? ' in-r' : ' in-l') : ''}">${slide(F[fxPos])}</div>
-    ${F.length > 1 && F.length <= 12 ? `<div class="fxdots">${F.map((_, k) => `<button type="button" data-fx="${k}" class="${k === fxPos ? 'on' : ''}" aria-label="第 ${k + 1} 件"></button>`).join('')}</div>` : ''}
-    ${rest.length ? `<div class="sec">接下來<i>${rest.length}</i></div><div class="nx">${shown.map(([it, k]) => nxRow(it, k)).join('')}${rest.length > shown.length ? `<button type="button" class="nx-more" data-fxmore="1">還有 ${rest.length - shown.length} 件</button>` : ''}</div>` : ''}` : '';
+    ${rest.length ? `<details class="more fxrest"${fxRest ? ' open' : ''}><summary>其他 ${rest.length} 件</summary><div class="nx">${shown.map(([it, k]) => nxRow(it, k)).join('')}${rest.length > shown.length ? `<button type="button" class="nx-more" data-fxmore="1">還有 ${rest.length - shown.length} 件</button>` : ''}</div></details>` : ''}` : '';
+  const fr = $('#list .fxrest'); if (fr) fr.addEventListener('toggle', () => { fxRest = fr.open; });
   fxAnim = 0;
   const fc = $('#list .fxstage .card.fx'); if (fc) loadImgs(fc);   // 大卡一出來就去拿全部圖
   fxRestore(keep);
@@ -1768,7 +1836,7 @@ function renderReview() {
 }
 let moreOpen = false;
 $('#done').addEventListener('click', (e) => listClick(e));
-let fxId = '', fxPos = 0, fxN = 0, fxAnim = 0, fxMore = false;
+let fxRest = false, fxId = '', fxPos = 0, fxN = 0, fxAnim = 0, fxMore = false;
 // 12/20 code-review：每 5 分鐘自動更新會重畫大卡 → 同一張卡的展開、要改／改日期框、打到一半的字先記下來再放回去
 function fxSave() {
   const st = $('#list .fxstage'); if (!st) return null; const o = {}, ae = document.activeElement;
@@ -1796,10 +1864,39 @@ const fxStep = (d) => { if (fxN > 1) fxGo((fxPos + d + fxN) % fxN, d); };
 // 3D 卡片點到哪篇 → 大卡換成那篇
 function fxShow(id) { fxId = id; fxAnim = 0; renderReview(); const c = document.getElementById('c-' + id); heroJump(c, false); }
 (() => {
-  const L = $('#list'); let sx = 0, sy = 0, on = false;
-  L.addEventListener('touchstart', (e) => { const t = e.target; on = !!t.closest('.fxstage') && !t.closest('.imgs, textarea, input, .capbox, .card.open'); if (on) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
-  L.addEventListener('touchend', (e) => { if (!on) return; on = false; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 60 && Math.abs(dx) > 1.6 * Math.abs(dy)) fxStep(dx < 0 ? 1 : -1); }, { passive: true });
   document.addEventListener('keydown', (e) => { if ($('#pane-review').hidden || e.target.closest('input, textarea, select, [contenteditable], video, audio, .imgs, details') || e.defaultPrevented || e.metaKey || e.ctrlKey) return; if (e.key === 'ArrowRight') fxStep(1); else if (e.key === 'ArrowLeft') fxStep(-1); });
+})();
+
+// 12/24 甩牌。flickDir：甩得夠遠或夠快才算；flickAct：甩完要做什麼——
+// 'ok' 直接通過（跟按「通過」同一條路，6 秒內可復原）、'fix' 打開意見框、'point' 不送出、只提示去按按鈕、'back' 彈回
+// 熱議（5 分鐘內就發出去）、教學片（會花布丁額度）、日期過了：甩了不算數，一定要按按鈕
+// 提示字只在還沒成功甩過時出現
+const flicked = () => { try { return localStorage.getItem('chiu189_flick') === '1'; } catch (e) { return false; } };
+const flickDir = (dx, v) => (Math.abs(dx) > 110 || (Math.abs(dx) > 45 && Math.abs(v) > .6 && v * dx > 0) ? Math.sign(dx) : 0);
+const flickAct = (dir, o) => (!dir || o.busy ? 'back' : dir < 0 ? (o.fix ? 'fix' : 'point') : o.hot || o.teach || o.past ? 'point' : 'ok');
+(() => {
+  let g = null; const L = $('#list'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pose = (c, x, y, f, tw) => { c.style.transform = `translate3d(${x}px,${y}px,${x || y ? 50 : 0}px) rotateZ(${x * .05}deg) rotateY(${f + (tw || 0) + Math.max(-26, Math.min(26, x * .09))}deg)`; const a = Math.min(1, Math.abs(x) / 90); c.querySelector('.y').style.opacity = x > 0 ? a : 0; c.querySelector('.n').style.opacity = x < 0 ? a : 0; };
+  const ease = (c, ms) => { c.style.transition = calm ? 'none' : `transform ${ms}ms cubic-bezier(.2,.9,.3,1.15)`; };
+  const face = (c) => (c.dataset.flip ? 180 : 0);
+  const flip = (c) => { if (c.dataset.flip) delete c.dataset.flip; else c.dataset.flip = '1'; ease(c, 520); pose(c, 0, 0, face(c)); c.setAttribute('aria-label', c.dataset.flip ? '翻回封面' : '翻面看文案'); };
+  const back = (c) => { ease(c, 420); pose(c, 0, 0, face(c)); };
+  L.addEventListener('pointerdown', (e) => { const c = e.target.closest('.dk3c'); if (!c || g || !e.isPrimary || e.button || c.closest('.cool')) return; g = { c, id: e.pointerId, x: e.clientX, y: e.clientY, px: e.clientX, t: e.timeStamp, v: 0, m: 0 }; });
+  L.addEventListener('pointermove', (e) => { if (!g || e.pointerId !== g.id) return; const dx = e.clientX - g.x, dy = e.clientY - g.y, dt = Math.max(1, e.timeStamp - g.t); g.m = Math.max(g.m, Math.hypot(dx, dy)); if (g.m < 6) return;
+    if (!g.c.classList.contains('on')) { g.c.classList.add('on'); try { g.c.setPointerCapture(g.id); } catch (er) {} }
+    g.v = g.v * .5 + (e.clientX - g.px) / dt * .5; g.px = e.clientX; g.t = e.timeStamp; g.dx = dx; g.c.style.transition = 'none'; pose(g.c, dx, dy * .35, face(g.c), Math.max(-18, Math.min(18, g.v * 14))); });
+  const end = (e) => { if (!g || e.pointerId !== g.id) return; const { c, m, v } = g, dx = g.dx || 0, held = e.timeStamp - g.t; g = null; c.classList.remove('on'); if (!c.isConnected) return;
+    if (e.type === 'pointercancel') { back(c); return; }
+    if (m < 8) { flip(c); return; }
+    const card = c.closest('.card'), r = reviews()[+card.dataset.i], ok = card.querySelector('.fxa .okb'), no = card.querySelector('.fxa [data-act="fixopen"]'); if (!r || !ok) { back(c); return; }
+    const dir = flickDir(dx, held > 90 ? 0 : v), act = flickAct(dir, { busy: ok.disabled, fix: !!no, hot: (r.id || '').startsWith('hot-'), teach: isTeach(r), past: ok.dataset.act !== 'ok' });
+    if (act === 'ok') { try { localStorage.setItem('chiu189_flick', '1'); } catch (er) {} ease(c, 380); pose(c, innerWidth, 20, face(c)); decide(card, 'ok').then(() => { if (c.isConnected) back(c); }); return; }   // 沒存成功／取消密碼 → 牌彈回來
+    back(c);
+    if (act === 'fix') no.click();
+    else if (act === 'point') { const b = dir > 0 ? ok : card.querySelector('.fxa [data-act="expno"]') || ok; b.classList.remove('point'); void b.offsetWidth; b.classList.add('point'); toast(dir < 0 ? '這支沒有「要改」，不要的話請按下面的按鈕' : ok.dataset.act !== 'ok' ? '日期過了，請按下面「選日期」' : (r.id || '').startsWith('hot-') ? '熱議按了馬上會發，請按下面的按鈕確認' : '教學片請按下面的按鈕確認'); }
+  };
+  L.addEventListener('pointerup', end); L.addEventListener('pointercancel', end);
+  L.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.dk3c')) { e.preventDefault(); flip(e.target); } });
 })();
 
 // 12/20 E 版補到行程／成效／預約／剪片（用戶：其他四頁也要一次看一件）：共用一張大卡＋「接下來」清單。
@@ -2245,9 +2342,9 @@ async function decide(card, decision, note) {
     const j = await res.json();
     if (!j.ok && j.error === 'pin') { dropPin('按通過／退回時密碼不對'); msg.textContent = '密碼不對，請再按一次重新輸入。'; card.querySelectorAll('button').forEach((b) => (b.disabled = false)); return; }
     if (!j.ok) throw new Error(j.error);
-    if (decision === 'clear') delete data.decisions[r.id]; else data.decisions[r.id] = { decision, note: note || '' };
+    if (decision === 'clear') { delete data.decisions[r.id]; fxId = r.id; } else data.decisions[r.id] = { decision, note: note || '' };
     if (decision !== 'clear' && card.closest('.fxstage')) fxAnim = 1;
-    renderToday(); renderReview(); renderTodo();
+    renderToday(); renderReview(); renderTodo(); renderShop();
     // 12/20 E 版：下一件的按鈕剛好出現在同一個位置，0.8 秒內不收點擊，免得連點把沒看過的稿（熱議會馬上發）也按掉
     const fs = $('#list .fxstage'); if (fs && decision !== 'clear') { fs.classList.add('cool'); setTimeout(() => fs.classList.remove('cool'), 800); }
     const idx = card.dataset.i;
@@ -2273,6 +2370,7 @@ function listClick(e) {
   if (ch) { const ta = ch.closest('.fixbox').querySelector('textarea'), on = ch.getAttribute('aria-pressed') !== 'true', c = ch.dataset.chip; ch.setAttribute('aria-pressed', String(on)); const parts = ta.value.split('、').map((x) => x.trim()).filter(Boolean).filter((x) => x !== c); if (on) parts.push(c); ta.value = parts.join('、'); return; }
   if (e.target.closest('a.vplay, a.fxplay')) return;   // 12/10 解說片 ▶：直接開影片，不展開卡片
   const fx = e.target.closest('[data-fx]'); if (fx) { fxGo(+fx.dataset.fx, 0, !fx.closest('.fxdots')); return; }
+  if (e.target.closest('[data-fxskip]')) { fxStep(1); return; }
   if (e.target.closest('[data-fxmore]')) { fxMore = true; renderReview(); return; }
   const b = e.target.closest('[data-act]'); if (!b) return;
   const card = b.closest('.card'), act = b.dataset.act, box = card.querySelector('.fixbox');
@@ -2685,7 +2783,7 @@ $('#video').addEventListener('click', vidClick); $('#vwd').addEventListener('cli
   }
   // 從這些地方開始拉不算（通知面板、看大圖、打字框、左右滑的照片列）
   const skip = (el) => {
-    if (el.closest && el.closest('.nsheet, .zbox, textarea, input, select, .sd-pics, [contenteditable]')) return true;
+    if (el.closest && el.closest('#scene3d, .dk3c.on, .nsheet, .zbox, textarea, input, select, .sd-pics, [contenteditable]')) return true;
     for (let n = el; n && n !== document.body; n = n.parentElement) if (n.scrollTop > 0) return true;   // 文案框等裡面捲到一半：讓它自己捲
     return false;
   };
@@ -2722,7 +2820,7 @@ try {
   if (c && c.ok && c.reviews) {
     data = c; render(); $('#state').hidden = true;
     let sv = ''; try { sv = sessionStorage.getItem('chiu189_tab') || ''; } catch (e) {}
-    setTab(sv || 'review'); firstLoad = false;
+    setTab(sv || HOME()); firstLoad = false;
   }
 } catch (e) { data = { reviews: [], decisions: {} }; }
 load();
@@ -2861,6 +2959,19 @@ document.addEventListener('click', (e) => {
 }, true);
 </script>
 
-<!-- 12/22 C 格子版：3D（three.js）模組已拿掉，舊版在 備份/review_index_20261222_C格子前.html -->
+<!-- 12/24 3D 小店：原始檔 審稿頁/小店3D/（改完跑 build.sh）；退回＝備份/review_index_20261224_3D前.html -->
+<script>
+(() => {
+  const fail = (e) => { if (e) console.warn('小店 3D 沒開成', e); s3Fail(); }, js = document.createElement('script'), late = setTimeout(fail, 12000);
+  js.src = 'shop3d.js?v=1224b'; js.onerror = fail;
+  js.onload = () => { clearTimeout(late); if (no3d()) return; try {
+    const root = $('#scene3d'), main = document.querySelector('main');
+    window.shop3d = window.shop3dInit({ root, fail, open: (k) => { setTab(k); window.scrollTo({ top: 0 }); }, top: () => document.querySelector('.top').offsetHeight,
+      free: () => { const h = $('.s3hi'); return [h ? h.getBoundingClientRect().bottom + 8 : 80, innerHeight - 24]; }, strip: () => (document.body.dataset.scene === 'strip' ? parseFloat(getComputedStyle(main).marginTop) || 0 : 0) });
+    renderShop(); const p = ['shop', 'review', 'sched', 'stats', 'appt', 'video', 'ask'].find((k) => !$('#pane-' + k).hidden); s3Tab(p || 'review');
+  } catch (e) { fail(e); } };
+  document.head.appendChild(js);
+})();
+</script>
 </body>
 </html>
