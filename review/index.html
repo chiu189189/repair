@@ -634,11 +634,6 @@ details.st-row.nob > summary { cursor: default; } details.st-row.nob .st-v::afte
 .lxbtn button{font-size:14px;padding:6px 14px;border-radius:999px;border:1px solid var(--line,#ccc);background:transparent;color:inherit}
 .lxbtn button.ok{background:#a8843f;color:#fff;border-color:#a8843f}
 .lxmsg,.lxok{font-size:12px;color:#3d7a4a}
-details.lxwrap > summary { cursor: pointer; list-style: none; }
-details.lxwrap > summary::-webkit-details-marker { display: none; }
-.lxtog { margin-left: auto; font-weight: 600; letter-spacing: 0; color: var(--mute); }
-.lxtog::after { content: "展開 ▾"; }
-details.lxwrap[open] .lxtog::after { content: "收起 ▴"; }
 /* 2026-11-22 微商相冊不太確定、先不上的精品 */
 .lrv .orig{margin:4px 0;padding:6px 8px;border-radius:8px;background:rgba(127,127,127,.12);font-size:13px;line-height:1.5}.lrv .orig small{opacity:.8}.lrv .orig .raw{white-space:pre-wrap;word-break:break-all}
 .lrv { padding: 12px 0; border-top: 1px solid var(--line, #e5e5e5); }
@@ -1051,7 +1046,6 @@ button.btile { cursor: pointer; } button.btile:active { transform: scale(.98); }
 .st-grp { border: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--line); }
 .sd, .sd-day, .sd.gap, details.more { border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
 .sd-day.today { border-top: 2px solid var(--accent) !important; }
-.lxtog { font-family: -apple-system, "PingFang TC", sans-serif; }
 /* ===== 12/22 晚 用戶選「玻璃 2」（像 Apple 玻璃透明）：背景淡彩光暈、卡片＋頂列＋浮起底列都是毛玻璃；明體標題、深藍重點色留著 ===== */
 :root { --gl: #ffffff; --glb: rgba(255,255,255,.7); --glh: rgba(255,255,255,.9);
   --glbg: radial-gradient(60% 40% at 10% 5%, #c9d6ea 0, transparent 70%), radial-gradient(50% 35% at 95% 30%, #f0d2b8 0, transparent 70%), radial-gradient(60% 40% at 30% 80%, #d6e3d4 0, transparent 70%), #efe9df; }
@@ -1113,7 +1107,7 @@ body:not(.no3d) #greet { display: none; } body:not(.no3d) #list > .fxhd:first-ch
 .s3lab b { display: inline-block; margin-left: 6px; min-width: 21px; padding: 4px 6px; box-sizing: border-box; text-align: center; border-radius: 99px; background: #b4430f; color: #fff; font-size: 13px; } .s3lab b[hidden] { display: none; }
 #scene3d.zoom .s3lab { opacity: 0; pointer-events: none; }
 .s3hi { text-align: center; } .s3hi h2 { font-family: var(--serif); font-size: 30px; margin: 12px 0 0; }
-.tabs { grid-template-columns: repeat(6, minmax(0, 110px)) !important; } body.no3d .tabs { grid-template-columns: repeat(5, minmax(0, 120px)) !important; }
+.tabs { grid-template-columns: repeat(6, minmax(0, 110px)) !important; } body.no3d .tabs { grid-template-columns: repeat(6, minmax(0, 110px)) !important; }
 /* 12/24 用戶：簡約、越簡單越好 → 小店不放底部分頁；重複的數字方塊、外框、圓點拿掉 */
 body[data-scene="shop"]:not(.no3d) .tabs { display: none; }
 /* 12/24 晚用戶從三款選 A：桌子就是選單，底部只留一顆「回桌面」；3D 開不了（no3d）沒有桌子 → 照舊整排分頁 */
@@ -1153,6 +1147,21 @@ body[data-scene="shop"] .top { background: transparent !important; }
 .fxskip { min-height: 44px; margin: -10px 0; padding: 0 0 0 14px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .fxhd > span { font-size: 13px; color: var(--sub); }
 @media (prefers-reduced-motion: reduce) { .fxa .point { animation: none; outline: 3px solid var(--accent); } #scene3d, .dk3g { transition: none; } }
+/* 12/25 用戶「檢查排版跟字體還有是否對齊」：量過六頁後統一。內文對齊標題左緣（16）、重點按鈕一律深藍圓角、最小字 12 */
+#lux .sc { padding: 0; margin: 0 0 26px; background: none !important; border: 0 !important; box-shadow: none !important; }
+#lux .sc-desc { margin: 10px 0 12px; line-height: 1.6; } #lux .lxfix { padding: 14px 0; }
+#lux .lxb label { display: grid; grid-template-columns: 3em 1fr; } #lux .lxb input { min-height: 44px; border-radius: 12px; padding: 8px 12px; }
+#lux .lxbtn button { min-height: 44px; padding: 0 20px; font-size: 15px; font-weight: 600; border-radius: 99px; }
+#lux .lxbtn button.ok, #lux .lrg .g1 button, #lux .lrg .g3 button { background: var(--accent); border: 1px solid var(--accent); color: #fff; }
+#lux .lrg button { padding: 0; border-radius: 99px; } #lux .lrg .g1:nth-of-type(2) button { background: transparent; color: var(--accent); }
+#lux .lrg .g2 button { border: 1px solid var(--line); color: var(--ink); font-size: 15px; font-weight: 500; } #lux .lrg .g1, #lux .lrg .g2, #lux .lrg .g3 { gap: 8px; margin-top: 8px; }
+#lux .lrv .lxform { background: var(--soft); border-radius: 16px; padding: 14px; }
+#lux .lrsrc, #lux .orig small { font-size: 12.5px; } #lux .qrph i { font-size: 12px; }
+#pane-ask > .card { padding: 8px 0 0; } #askText { border-radius: 14px; } #askSend { border-radius: 99px; min-height: 48px; }
+.pill, .sd-kd .pill, .sd-dt span, .sd-st, .nx-bd small, .btile .bs, .bcal > span, .bcal em, .ap-b, .st-k small, .st-n small .dl, .kpi small, .tbl td small, .st-tile .u, .qs span, .qs small, .qdays b, .wdays b, .qdays span, .wdays span { font-size: 12px; }
+.todo > :last-child { border-bottom: 0 !important; } .todo .go.sub { border: 0; padding: 0; color: var(--accent); }
+.dk3h { margin: 2px 0 12px; }
+.linkb .i { vertical-align: -.15em; } .st-k small { white-space: normal; } #askList { margin-top: 18px; }
 </style>
 </head>
 <body>
@@ -1180,6 +1189,7 @@ body[data-scene="shop"] .top { background: transparent !important; }
   <section class="pane" id="pane-stats" hidden><div id="stats"></div></section>
   <section class="pane" id="pane-appt" hidden><div id="appt"></div></section>
   <section class="pane" id="pane-video" hidden><div id="video"></div></section>
+  <section class="pane" id="pane-lux" hidden><div id="lux"></div></section>
   <section class="pane" id="pane-ask" hidden>
     <div class="card"><h2>有事問我</h2><div class="meta">想改排程、問成效、指定下一篇題目…打一句話就好。通常 15 分鐘內回覆（比較複雜的會等到 12:20、20:40），結果會傳 LINE 也會顯示在下面。</div>
       <textarea id="askText" placeholder="例如：下一篇做 iOS 27.2 耗電／11/5 的影片改到 11/6／這週哪篇最多人看？"></textarea>
@@ -1197,6 +1207,7 @@ body[data-scene="shop"] .top { background: transparent !important; }
   <button type="button" role="tab" data-tab="stats" aria-selected="false"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-5M13 17V7M18 17v-8"/></svg></span>成效</button>
   <button type="button" role="tab" data-tab="appt" aria-selected="false"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span>預約<span class="badge" id="badgeA" hidden></span></button>
   <button type="button" role="tab" data-tab="video" aria-selected="false"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/></svg></span>剪片<span class="badge" id="badgeV" hidden></span></button>
+  <button type="button" role="tab" data-tab="lux" aria-selected="false"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M4 9h16l1 11H3z"/><path d="M8 9V7a4 4 0 0 1 8 0v2M4 13h16"/></svg></span>精品<span class="badge" id="badgeL" hidden></span></button>
 </nav>
 
 <script>
@@ -1303,13 +1314,14 @@ window.addEventListener('resize', moveLens);
 const no3d = () => document.body.classList.contains('no3d');
 const HOME = () => (no3d() ? 'review' : 'shop');
 function s3Fail() { if (no3d()) return; document.body.classList.add('no3d'); window.shop3d = null; if (!$('#pane-shop').hidden) setTab('review'); }
-function s3Tab(t) { document.body.dataset.scene = t === 'shop' ? 'shop' : ['sched', 'stats', 'appt', 'video'].includes(t) ? 'strip' : ''; if (window.shop3d) { window.shop3d.tab(t); s3Sel(t); } if (t === 'shop') renderShop(); }
+function s3Tab(t) { document.body.dataset.scene = t === 'shop' ? 'shop' : ['sched', 'stats', 'appt', 'video', 'lux'].includes(t) ? 'strip' : ''; if (window.shop3d) { window.shop3d.tab(t); s3Sel(t); } if (t === 'shop') renderShop(); }
 function shopData() {
   const S = sortReview(), W = [...S.hot, ...S.pairs.flat(), ...S.single, ...S.vid].map(([r]) => r), s = sched(), days = Array(20).fill(0), t0 = new Date(); t0.setHours(0, 0, 0, 0);
   (s.schedule || []).forEach((x) => { const k = Math.round((new Date(String(x.at).slice(0, 10) + 'T00:00:00') - t0) / 864e5); if (k >= 0 && k < 20) days[k] = 1; });
   let ap = null; try { ap = JSON.parse(localStorage.getItem(APPT_LS) || 'null'); } catch (e) {}
   const rd = ((s.video || {}).jobs || []).filter((j) => j.status === 'done'), bd = (id) => { const b = $(id); return b && !b.hidden ? parseInt(b.textContent, 10) || 0 : 0; };
-  return { n: { review: bd('#badge'), video: bd('#badgeV'), appt: ap && Date.now() - (ap.at || 0) < 864e5 ? (ap.up || []).length : 0 },
+  // 12/24 用戶「精品審核不見了」：桌面原本只算稿子，有 48 件精品卻寫「今天沒事了」→ 精品在桌上有自己的包包和件數（luxN）；評論沒回、沒發出去算進待辦
+  return { n: { review: bd('#badge') + todoN, video: bd('#badgeV'), lux: luxN, appt: ap && Date.now() - (ap.at || 0) < 864e5 ? (ap.up || []).length : 0 },
     covers: W.map((r) => r.cover || (r.imgs || [])[0]).filter(Boolean).slice(0, 3), days, dates: days.map((_, k) => new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + k).getDate()), bars: ((s.stats || {}).site || {}).daily || [], thumb: (rd[0] || {}).thumb || '' };
 }
 // 各頁上方的 3D 點了要做什麼（成效的長條在 shop3d.js 裡自己跳數字）
@@ -1318,6 +1330,7 @@ function s3Act(k, i) {
     if (!L.length) { toast(`${d.getMonth() + 1}/${d.getDate()} 沒有排程`); return; }
     const at = L.findIndex((x) => x.id === dkId.sched); dkId.sched = L[(at + 1) % L.length].id; dkDraw('sched', 1); }   // 同一天有兩篇：再點一次換下一篇
   else if (k === 'appt') { if ((dkItems.appt || []).length > 1) dkGo('appt', (dkPos.appt || 0) + 1, 1); }
+  else if (k === 'lux') { const b = document.querySelector('#lux [data-lr], #lux [data-lx]'), c = b && b.closest('.lrv, .lxfix'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); else toast('精品都看完了'); }   // 點包包 → 捲到第一件還沒審的
   else if (k === 'video') { const v = ((sched().video || {}).jobs || []).find((j) => j.status === 'done'); if (v) vwOpen(v.job); else toast('沒有剪好的片'); }
 }
 function s3Sel(key) {
@@ -1326,14 +1339,14 @@ function s3Sel(key) {
   if (key === 'appt') { const e = document.createElement('i'); e.innerHTML = x ? String(x.sm).split('・')[0] + ' ' + x.tt : ''; window.shop3d.sel('appt', e.textContent); }
 }
 function renderShop() {
-  const d = shopData(), n = d.n.review;
+  const d = shopData(), n = d.n.review + d.n.lux;
   $('#pane-shop').innerHTML = `<div class="s3hi"><h2>${n ? `還有 ${n} 件` : '今天沒事了'}</h2></div>`;
   if (window.shop3d) window.shop3d.update(d);
 }
 function setTab(t) {
   const ab = document.getElementById('askBtn'); if (ab) ab.setAttribute('aria-pressed', String(t === 'ask'));
   document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t))); moveLens();
-  ['shop', 'review', 'sched', 'stats', 'appt', 'video', 'ask'].forEach((k) => { $('#pane-' + k).hidden = k !== t; });
+  ['shop', 'review', 'sched', 'stats', 'appt', 'video', 'lux', 'ask'].forEach((k) => { $('#pane-' + k).hidden = k !== t; });
   s3Tab(t);
   $('#today').hidden = t !== 'sched' || !$('#today').dataset.has;
   try { sessionStorage.setItem('chiu189_tab', t); } catch (e) {}
@@ -1400,12 +1413,10 @@ function toast(t, undo) {
 // ① 待辦：所有要你動手的事集中在這裡
 // 2026-11-19 精品 WhatsApp 先不上 → 待辦裡校正（用戶：要你動手的放待辦）
 const nf = (x) => (x == null ? '—' : Number(x).toLocaleString('zh-TW'));
-// 預設收起來（11/19 用戶：可以縮小，比較不會佔版面）；記住上次開或關
-function lxOpen() { try { return localStorage.getItem('chiu189_lxopen') === '1'; } catch (e) { return false; } }
 function luxSent() { try { return JSON.parse(localStorage.getItem('chiu189_luxfix') || '{}'); } catch (e) { return {}; } }
 function holdHtml(lh) {
   const fixSent = (() => { try { return JSON.parse(localStorage.getItem('chiu189_luxfix') || '{}'); } catch (e) { return {}; } })();
-  return lh && lh.n ? `<div class="sc"><div class="sc-desc">同行群組 360 這幾則程式看不懂，沒自動上架。改好品名、港幣按「上架」，5 分鐘內收進批發專區，<b>先不公開</b>，等 LINE 打「商品」發出去才公開；不要的按「不上」。你改的我會記住，下次同一則重貼照做；同一種情況連續照建議 5 次，以後就自動上。</div>`
+  return lh && lh.n ? `<div class="sc"><div class="sc-desc">同行群組 360 這幾則程式看不懂，沒自動上架。改好品名、港幣按「上架」，早上 9 點、晚上 9 點收進批發專區，<b>先不公開</b>，等 LINE 打「商品」發出去才公開；不要的按「不上」。你改的我會記住，下次同一則重貼照做；同一種情況連續照建議 5 次，以後就自動上。</div>`
     + lh.items.map((x) => {
       const sv = fixSent[x.uid], sentLabel = sv && typeof sv === 'object' ? sv.label : sv;
       // 送出後還沒處理完才顯示「已送出」；已上架且價錢等於送出的＝處理好了
@@ -1445,7 +1456,7 @@ function reviewHtml(lr) {
   if (!lr || !lr.n) return '';
   const sent = luxRevSent();
   const nm = (x) => [x.brand, x.name].filter(Boolean).join(' ');
-  return `<div class="sc"><div class="sc-desc">微商相冊這幾件程式沒把握，<b>先不上</b>商品頁、LINE 也不發。看一下照片，沒問題按「上架」，有問題按「不上」；5 分鐘內生效。${lr.n > lr.items.length ? `共 ${lr.n} 件，先列最新 ${lr.items.length} 件，按完會補上來。` : ''}</div>`
+  return `<div class="sc"><div class="sc-desc">微商相冊這幾件程式沒把握，<b>先不上</b>商品頁、LINE 也不發。看一下照片，沒問題按「上架」，有問題按「不上」；早上 9 點、晚上 9 點處理。${lr.n > lr.items.length ? `共 ${lr.n} 件，先列最新 ${lr.items.length} 件，按完會補上來。` : ''}</div>`
     + lr.items.map((x) => {
       // 送出後清單已經更新過（Mac 5 分鐘處理一次），這件還在＝沒處理到 → 按鈕叫回來
       const sv = sent[x.id], lab = sv && typeof sv === 'object' ? sv.label : sv, at = sv && sv.at ? sv.at : 0;
@@ -1527,12 +1538,21 @@ function bindHold(root) {
     } catch (e) { msg.textContent = e.message === 'pin' ? '密碼不對，請再按一次' : '沒送出去，請再按一次'; box.querySelectorAll('button').forEach((x) => { x.disabled = false; }); }
   }));
 }
+// 精品審核自己一頁（12/24 用戶：直接在桌上開一個快捷，單獨對他）；跟維修待辦分開，不再收合
+let luxN = 0;
+function renderLux() {
+  const st = sched().stats || {}, lh = st.luxuryHold, lr = st.luxuryReview, a = luxSent(), b = luxRevSent();
+  luxN = (lh && lh.items ? lh.items.filter((x) => !x.listed && !a[x.uid]).length : 0) + (lr && lr.items ? lr.items.filter((x) => !b[x.id]).length : 0);
+  const html = holdHtml(lh) + reviewHtml(lr);
+  $('#lux').innerHTML = `<div class="bhd"><h2>精品審核</h2><span>${luxN ? `還有 ${luxN} 件` : html ? '都送出了' : ''}</span></div>` + (html || '<div class="empty">現在沒有要你看的精品</div>');
+  const g = $('#badgeL'); g.hidden = !luxN; g.textContent = luxN;
+  bindHold($('#lux')); bindReview($('#lux'));
+}
 function renderTodo() {
   const items = sched().schedule || [], st = sched().stats || {}, rv = reviews();
   const now = new Date(), tk = dayKey(now), out = [];
   const md = (k) => { const d = new Date(k + 'T00:00:00'); return `${d.getMonth() + 1}/${d.getDate()}（${WD[d.getDay()]}）`; };
   const waiting = rv.filter((x) => !(data.decisions || {})[x.id]).length;
-  todoN = out.length;
   const g = st.gbp;
   if (g && g.unreplied) out.push(['r', `${g.unreplied} 則 Google 評論還沒回｜${String(g.perfAt || g.asOf || '').slice(5, 16).replace('-', '/')} 查的・每天 8:30、21:00 更新`, 'https://business.google.com/reviews', '去回覆']);
   const ago = new Date(now.getTime() - 3 * 864e5);
@@ -1551,29 +1571,21 @@ function renderTodo() {
   const gapTx = [noImg.length ? `圖文缺 ${noImg.length} 天（最近 ${md(noImg[0])}）` : '', noVid.length ? `影片缺 ${noVid.length} 天（最近 ${md(noVid[0])}）` : ''].filter(Boolean).join('、');
   const sub2 = (t) => { const [a, b] = String(t).split('｜'); return esc(a) + (b ? `<small>${esc(b)}</small>` : ''); };
   const gapLines = [noImg.length ? `圖文缺 ${noImg.length} 天・最近 ${md(noImg[0])}` : '', noVid.length ? `影片缺 ${noVid.length} 天・最近 ${md(noVid[0])}・丟進「待發」` : ''].filter(Boolean);
-  const lh = st.luxuryHold, sentL = luxSent();
-  const lr = st.luxuryReview, sentR = luxRevSent();
-  const lhLeft = (lh && lh.items ? lh.items.filter((x) => !x.listed && !sentL[x.uid]).length : 0)
-    + (lr && lr.items ? lr.items.filter((x) => !sentR[x.id]).length : 0);
-  todoN = out.length + lhLeft;
+  todoN = out.length;
   const fixes = rv.filter((x) => ((data.decisions || {})[x.id] || {}).decision === 'fix' && !['解說片不要', '不發'].includes(((data.decisions || {})[x.id] || {}).note) && !/^(hot|cmt)-/.test(x.id || '')).length;
   const nowait = !sortReview().n;
   const tpHtml = teachHtml(st.teach) + topicsHtml(st.topics, now);
-  // 12/20 E 版：評論沒回、沒發出去、排程缺口併成一個「其他」清單（紅＝要處理、橘＝提醒），精品校正接在下面
+  // 12/20 E 版：評論沒回、沒發出去、排程缺口併成一個「其他」清單（紅＝要處理、橘＝提醒）；12/24 精品搬到自己的分頁（renderLux）
   const otherRows = out.map(([c, t, go, gl]) => /^https?:/.test(go)
       ? `<a href="${esc(go)}" target="_blank" rel="noopener"><span class="ic ${c}"></span><span class="tx">${sub2(t)}</span><span class="go">${gl}${ic('ext')}</span></a>`
       : `<button type="button" class="ti" data-go="${go}"><span class="ic ${c}"></span><span class="tx">${sub2(t)}</span><span class="go">${gl}${ic('chev')}</span></button>`).join('')
     + (gap ? `<button type="button" class="ti" data-go="sched"><span class="ic o"></span><span class="tx">排程缺口${gapLines.map((x) => `<small>${x}</small>`).join('')}</span><span class="go sub">看行程${ic('chev')}</span></button>` : '');
-  const lux = (lh && lh.n) || (lr && lr.n);
-  $('#todo').innerHTML = tpHtml + (otherRows || lux ? `<div class="sec">其他</div>` : '') + (otherRows ? `<div class="todo">${otherRows}</div>` : '')
-    + (lux ? `<details class="lxwrap"${lxOpen() ? ' open' : ''}><summary class="sec">精品要你校正${lhLeft ? `（${lhLeft} 件）` : '（都送出了）'}<span class="lxtog"></span></summary>${holdHtml(lh)}${reviewHtml(lr)}</details>` : '');
-  bindHold($('#todo')); bindReview($('#todo'));
-  const lw = $('#todo').querySelector('details.lxwrap');
-  if (lw) lw.addEventListener('toggle', () => { try { localStorage.setItem('chiu189_lxopen', lw.open ? '1' : '0'); } catch (e) {} });
+  $('#todo').innerHTML = tpHtml + (otherRows ? `<div class="sec">其他</div><div class="todo">${otherRows}</div>` : '');
+  renderLux();
   // 招呼語＋總件數
   const hr = now.getHours(), hi = hr < 11 ? '早安' : hr < 18 ? '午安' : '晚安';
-  const SR = sortReview(), waitN = SR.n, cmtN = SR.c, total = waitN + cmtN + out.length + lhLeft;
-  const hs = [[waitN, '等你按'], [out.length + lhLeft, '要處理'], [cmtN, '則留言'], [fixes, '篇 Claude 改稿中']].filter((x) => x[0]);
+  const SR = sortReview(), waitN = SR.n, cmtN = SR.c, total = waitN + cmtN + out.length;
+  const hs = [[waitN, '等你按'], [out.length, '要處理'], [cmtN, '則留言'], [fixes, '篇 Claude 改稿中']].filter((x) => x[0]);
   // 12/22 C 格子版：等你按（白底）／留言／要處理／改稿中，熱議另起一整排倒數；點了跳到那一件
   const ge = $('#greet'), d0 = new Date(), hot0 = SR.hot[0] && SR.hot[0][0];
   const hotLeft = hot0 ? (() => { const ex = hotExpire(hot0.id), l = ex ? (ex - Date.now()) / 36e5 : 9; return l < 1 ? `剩 ${Math.max(1, Math.round(l * 60))} 分` : `剩 ${Math.round(l)} 小時`; })() : '';
@@ -1581,7 +1593,7 @@ function renderTodo() {
   ge.innerHTML = bento('hero-review', `${hi}，老闆`, `${d0.getMonth() + 1}/${d0.getDate()} 週${WD[d0.getDay()]}`, total ? [
     [waitN, '等你按', { hi: 1, go: 'list' }],
     [cmtN, '則留言要回', cmtN ? { go: 'fx:' + SR.cmt[0][0].id } : {}],
-    out.length + lhLeft ? [out.length + lhLeft, '要處理', { go: 'todo' }] : null,
+    out.length ? [out.length, '要處理', { go: 'todo' }] : null,
     fixes ? [fixes, '篇 Claude 改稿中'] : null,
     hot0 ? ['', '', { wide: 1, go: 'fx:' + hot0.id, html: `<span class="bl">熱議快訊・只發 Threads</span><span class="bhot"><b>${esc(clean(String(hot0.title || '').split('｜')[0]))}</b><em>${hotLeft}</em></span>` }] : null,
   ] : [['今天沒事了', nowait ? '新稿做好會傳 LINE 給你' : '', { hi: 1, wide: 1 }]]);
@@ -1829,7 +1841,7 @@ function renderReview() {
       <div class="fxsum">${dk3(r, i, n, cap, ckLine)}<div class="fxb"><div class="fxmeta">${pill}${when}<span class="dim">${plat}</span></div>
       <h3 class="fxt">${ttl(r)}</h3></div>
       <div class="fxa n${(acts.match(/<(button|a) /g) || []).length}">${acts}</div>
-      <button type="button" class="linkb" data-act="toggle">看全文 ﹀</button></div>
+      <button type="button" class="linkb" data-act="toggle">看全文 ${ic('chev')}</button></div>
       ${full(r, i)}</article>`;
   };
   const cm1 = ([r, i]) => `<article class="card fx cmt" data-i="${i}" id="c-${esc(r.id)}"><div class="fxb">
@@ -2541,8 +2553,8 @@ function renderAppt(j) {
   const nm0 = (x) => String(x.name || '').replace(/^(LINE|FB|IG)｜/, '');
   const cal = (() => { const t0 = new Date(); t0.setHours(0, 0, 0, 0); return `<span class="bl">這兩週</span><span class="bcal">${Array.from({ length: 14 }, (_, k) => { const d = new Date(t0.getTime() + k * 864e5), key = dayKey(d), who = up.filter((x) => String(x.when || '').slice(0, 10) === key);
     return `<span class="${k ? '' : 'td'}${who.length ? ' has' : ''}"${who.length ? ` data-bgo="appt:${esc(who[0].uid)}"` : ''}><i>${d.getDate()}</i>${who.length ? `<em>${esc(who.map((x) => [...nm0(x)][0] || '?').join(''))}</em>` : ''}</span>`; }).join('')}</span>`; })();
-  $('#appt').innerHTML = heroBox('hero-appt', '客人預約', up.length, '位講好要來', [[j.days || 14, '天內的私訊都整理過']], [['', '', { wide: 1, html: cal }]]) + `<div class="meta" style="margin:0 2px 10px">LINE／FB／IG 近 ${j.days || 14} 天的客人私訊${(j.bad || []).length ? '（⚠ ' + esc(j.bad.join('、')) + ' 這次讀不到）' : ''}</div>`
-    + `<div class="meta" style="margin:0 2px 10px">${j.at ? esc(apptAgo(j.at)) : ''}　<span id="apptSt" style="color:var(--gold)">${esc(apptSt)}</span></div>`
+  $('#appt').innerHTML = heroBox('hero-appt', '客人預約', up.length, '位講好要來', [[j.days || 14, '天內的私訊都整理過']], [['', '', { wide: 1, html: cal }]]) + `<div class="meta" style="margin:0 0 10px">LINE／FB／IG 近 ${j.days || 14} 天的客人私訊${(j.bad || []).length ? '（⚠ ' + esc(j.bad.join('、')) + ' 這次讀不到）' : ''}</div>`
+    + `<div class="meta" style="margin:0 0 10px">${j.at ? esc(apptAgo(j.at)) : ''}　<span id="apptSt" style="color:var(--gold)">${esc(apptSt)}</span></div>`
     + (up.length ? dkBox('appt') : sec('🟢', '近期要來', '客人講好要來的時間', up, 'up'));   // 12/10 16:00 用戶：「還沒回」取消、不要顯示（分頁紅點也不算它）
   // 12/20 E 版：講好要來的客人一位一張大卡（大日期、名字、要修什麼、最後一句話、開對話鈕），下面接下來清單
   const nm = (x) => String(x.name || '').replace(/^(LINE|FB|IG)｜/, '');
@@ -2995,12 +3007,12 @@ document.addEventListener('click', (e) => {
 <script>
 (() => {
   const fail = (e) => { if (e) console.warn('小店 3D 沒開成', e); s3Fail(); }, js = document.createElement('script'), late = setTimeout(fail, 12000);
-  js.src = 'shop3d.js?v=1224d'; js.onerror = fail;
+  js.src = 'shop3d.js?v=1224e'; js.onerror = fail;
   js.onload = () => { clearTimeout(late); if (no3d()) return; try {
     const root = $('#scene3d'), main = document.querySelector('main');
     window.shop3d = window.shop3dInit({ root, fail, act: s3Act, open: (k) => { setTab(k); window.scrollTo({ top: 0 }); }, top: () => document.querySelector('.top').offsetHeight,
       free: () => { const h = $('.s3hi'); return [h ? h.getBoundingClientRect().bottom + 8 : 80, innerHeight - 24]; }, strip: () => (document.body.dataset.scene === 'strip' ? parseFloat(getComputedStyle(main).marginTop) || 0 : 0) });
-    renderShop(); const p = ['shop', 'review', 'sched', 'stats', 'appt', 'video', 'ask'].find((k) => !$('#pane-' + k).hidden); s3Tab(p || 'review');
+    renderShop(); const p = ['shop', 'review', 'sched', 'stats', 'appt', 'video', 'lux', 'ask'].find((k) => !$('#pane-' + k).hidden); s3Tab(p || 'review');
   } catch (e) { fail(e); } };
   document.head.appendChild(js);
 })();
