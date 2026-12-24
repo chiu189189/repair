@@ -206,7 +206,7 @@ const WATCH_Q = [
 ];
 
 // ===== 英文版：畫面顯示用的翻譯（資料、算法和中文版相同；LINE 訊息附中文給店家）=====
-const T = {
+const TR = {
  "開機狀態":"Power","正常開機":"Turns on normally","無法開機":"Won't turn on","泡水":"Water damaged","摔爛／車輾過":"Smashed / run over",
  "邊框":"Frame","完好無傷":"Flawless","輕微痕跡":"Light marks","明顯撞傷":"Obvious dents","明顯變形":"Bent",
  "背蓋":"Back","明顯痕跡":"Obvious marks","背蓋破損":"Cracked back",
@@ -233,7 +233,7 @@ const T = {
  "無法開機、泡水或摔爛的機子需要拆機檢測，請 LINE 傳給我們，專人幫你估價":"Phones that won't turn on, are water damaged or smashed need to be opened up and checked. Send it to us on LINE for a personal quote.",
  "這個機況比較特殊，請 LINE 傳給我們，專人幫你估價":"This condition needs a closer look. Send it to us on LINE for a personal quote.",
 };
-const tr = s => T[s] ?? s;
+const tr = s => TR[s] ?? s;
 const ORD = n => n+(["th","st","nd","rd"][(n%100-20)%10]||["th","st","nd","rd"][n%100]||"th");
 const EN_BRAND = { "Samsung 三星":"Samsung", "ASUS 華碩":"ASUS", "小米／紅米":"Xiaomi / Redmi", "Apple Watch":"Watch" };
 const enBrand = b => EN_BRAND[b] || b;
@@ -241,7 +241,7 @@ const enModel = m => m.replace(/^小米平板 ?/,"Xiaomi Pad ").replace(/^小米
   .replace(/(\d+(?:\.\d+)?)吋/g,'$1"').replace(/（第 ?(\d+) ?代）/,(_,n)=>` (${ORD(+n)} gen)`).replace(/\((\d+)代\)/,(_,n)=>`(${ORD(+n)} gen)`)
   .replace(/（(\d{4})）/," ($1)").replace(/Wifi|WiFi/g,"Wi-Fi").replace(/／/g," / ").replace(/\s+/g," ").trim();
 const enSeries = s => s.replace(/系列$/," series").replace(/^ ?series$/,"").trim();
-const enCap = c => T[c] ?? c;
+const enCap = c => TR[c] ?? c;
 // 摘要一行一行翻：「標題：內容」，內容用「、」分隔
 function trLine(l){
   if(l.startsWith("【回收估價】")) return "[Trade-in estimate] " + new Date().toLocaleDateString("en-US");
