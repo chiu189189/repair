@@ -1175,7 +1175,7 @@ body[data-scene="shop"]:not(.no3d) .tabs { display: none; }
 <div class="toast" id="toast" role="status" hidden></div>
 <dialog class="vwd" id="vwd" aria-labelledby="vwT"><div class="vwbig" aria-hidden="true"><span id="vwB"></span></div><div class="vwno" id="vwNo"></div><button type="button" class="vwnav" id="vwPv" aria-label="上一支">‹</button><button type="button" class="vwnav" id="vwNx" aria-label="下一支">›</button><button type="button" class="vwx" id="vwX" aria-label="關掉">✕</button><div class="vwcard" id="vwC"><div class="vwpic" id="vwV"></div><div class="vwtx" id="vwI"></div></div></dialog>
 <nav class="tabs" role="tablist" aria-label="分頁">
-  <button type="button" role="tab" data-tab="shop" aria-selected="false"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M4 10v10a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V10"/><path d="M3 4h18l1 5a3 3 0 0 1-5 1 3.5 3.5 0 0 1-5 0 3.5 3.5 0 0 1-5 0 3 3 0 0 1-5-1z"/><path d="M9 21v-6h6v6"/></svg></span>小店</button>
+  <button type="button" role="tab" data-tab="shop" aria-selected="false"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="8" rx="1.5"/><path d="M12 11v4M2 15h20M5 15v6M19 15v6"/></svg></span>桌面</button>
   <button type="button" role="tab" data-tab="review" aria-selected="true"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m3 6 2 2 3-4M3 14l2 2 3-4M12 6h9M12 14h9M12 20h9"/></svg></span>待辦<span class="badge" id="badge" hidden></span></button>
   <button type="button" role="tab" data-tab="sched" aria-selected="false"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>行程</button>
   <button type="button" role="tab" data-tab="stats" aria-selected="false"><span class="ti-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-5M13 17V7M18 17v-8"/></svg></span>成效</button>
@@ -2975,11 +2975,11 @@ document.addEventListener('click', (e) => {
 }, true);
 </script>
 
-<!-- 12/24 3D 小店：原始檔 審稿頁/小店3D/（改完跑 build.sh）；退回＝備份/review_index_20261224_3D前.html -->
+<!-- 12/24 3D 辦公桌（同日晚從小店改成辦公室樣式 C）：原始檔 審稿頁/小店3D/（改完跑 build.sh）；退回＝備份/review_index_20261224_3D前.html -->
 <script>
 (() => {
   const fail = (e) => { if (e) console.warn('小店 3D 沒開成', e); s3Fail(); }, js = document.createElement('script'), late = setTimeout(fail, 12000);
-  js.src = 'shop3d.js?v=1224c'; js.onerror = fail;
+  js.src = 'shop3d.js?v=1224d'; js.onerror = fail;
   js.onload = () => { clearTimeout(late); if (no3d()) return; try {
     const root = $('#scene3d'), main = document.querySelector('main');
     window.shop3d = window.shop3dInit({ root, fail, act: s3Act, open: (k) => { setTab(k); window.scrollTo({ top: 0 }); }, top: () => document.querySelector('.top').offsetHeight,
