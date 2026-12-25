@@ -1105,6 +1105,7 @@ body:not(.no3d) #greet { display: none; } body:not(.no3d) #list > .fxhd:first-ch
 .fxhd { align-items: center; }
 .s3lab { position: absolute; left: 0; top: 0; min-height: 44px; padding: 0 14px; border: 0; border-radius: 99px; background: #fffdf9; color: var(--ink); box-shadow: 0 3px 12px rgba(59,47,28,.17); font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; transition: opacity .25s; }
 .s3lab b { display: inline-block; margin-left: 6px; min-width: 21px; padding: 4px 6px; box-sizing: border-box; text-align: center; border-radius: 99px; background: #b4430f; color: #fff; font-size: 13px; } .s3lab b[hidden] { display: none; }
+.s3lab.dot::after { content: ''; display: inline-block; width: 9px; height: 9px; margin-left: 7px; border-radius: 50%; background: #e8a33d; vertical-align: 1px; }
 #scene3d.zoom .s3lab { opacity: 0; pointer-events: none; }
 .s3hi { text-align: center; } .s3hi h2 { font-family: var(--serif); font-size: 30px; margin: 12px 0 0; }
 .tabs { grid-template-columns: repeat(6, minmax(0, 110px)) !important; } body.no3d .tabs { grid-template-columns: repeat(6, minmax(0, 110px)) !important; }
@@ -1321,7 +1322,7 @@ function shopData() {
   let ap = null; try { ap = JSON.parse(localStorage.getItem(APPT_LS) || 'null'); } catch (e) {}
   const rd = ((s.video || {}).jobs || []).filter((j) => j.status === 'done'), bd = (id) => { const b = $(id); return b && !b.hidden ? parseInt(b.textContent, 10) || 0 : 0; };
   // 12/24 用戶「精品審核不見了」：桌面原本只算稿子，有 48 件精品卻寫「今天沒事了」→ 精品在桌上有自己的包包和件數（luxN）；評論沒回、沒發出去算進待辦
-  return { n: { review: bd('#badge') + todoN, video: bd('#badgeV'), lux: luxN, appt: ap && Date.now() - (ap.at || 0) < 864e5 ? (ap.up || []).length : 0 },
+  return { n: { review: bd('#badge') + todoN, video: bd('#badgeV'), lux: luxN, appt: ap && Date.now() - (ap.at || 0) < 864e5 ? (ap.up || []).length : 0 }, dot: { review: todoDot() },
     covers: W.map((r) => r.cover || (r.imgs || [])[0]).filter(Boolean).slice(0, 3), days, dates: days.map((_, k) => new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + k).getDate()), bars: ((s.stats || {}).site || {}).daily || [], thumb: (rd[0] || {}).thumb || '' };
 }
 // 各頁上方的 3D 點了要做什麼（成效的長條在 shop3d.js 裡自己跳數字）
@@ -1571,7 +1572,7 @@ function renderTodo() {
   const gapTx = [noImg.length ? `圖文缺 ${noImg.length} 天（最近 ${md(noImg[0])}）` : '', noVid.length ? `影片缺 ${noVid.length} 天（最近 ${md(noVid[0])}）` : ''].filter(Boolean).join('、');
   const sub2 = (t) => { const [a, b] = String(t).split('｜'); return esc(a) + (b ? `<small>${esc(b)}</small>` : ''); };
   const gapLines = [noImg.length ? `圖文缺 ${noImg.length} 天・最近 ${md(noImg[0])}` : '', noVid.length ? `影片缺 ${noVid.length} 天・最近 ${md(noVid[0])}・丟進「待發」` : ''].filter(Boolean);
-  todoN = out.length;
+  todoN = out.length; todoGap = !!gap;
   const fixes = rv.filter((x) => ((data.decisions || {})[x.id] || {}).decision === 'fix' && !['解說片不要', '不發'].includes(((data.decisions || {})[x.id] || {}).note) && !/^(hot|cmt)-/.test(x.id || '')).length;
   const nowait = !sortReview().n;
   const tpHtml = teachHtml(st.teach) + topicsHtml(st.topics, now);
@@ -1629,7 +1630,12 @@ $('#todo').addEventListener('click', async (e) => {
     renderTodo();
   } catch (err) { all.forEach((x) => { x.disabled = false; }); b.querySelector('.go').textContent = b.dataset.lbl; toast(err.message === 'pin' ? '密碼不對，請再按一次。' : '沒送出去，請再按一次。'); }
 });
-let todoN = 0;
+let todoN = 0, todoGap = false;
+// 12/25 用戶：待辦裡只有選題／排程缺口時，桌上要看得出來 → 橘點（不算件數，紅色數字只留給一定要處理的）
+function todoDot() {
+  const st = sched().stats || {}, now = new Date(), t = st.teach;
+  return todoGap || (!!topicsHtml(st.topics, now) && !topicPicked(st.topics)) || !!(t && !t.doing && teachHtml(t));
+}
 // 12/23：店角色教學片選題（AI分身/店角色/工具/teach.py）：下一支的前一天 9 點給 4 個候選，點兩下＝寫台詞；台詞通過才用布丁做片
 function isTeach(r) { return /^(teach|tvid)-/.test((r && r.id) || ''); }
 function teachHtml(t) {
@@ -3038,7 +3044,7 @@ document.addEventListener('click', (e) => {
   function onLost() { const now = Date.now(); lost = lost.filter((t) => now - t < 60000); lost.push(now); if (lost.length > 3) return fail(new Error('3D 一直被收走')); drop(); setTimeout(start, 300); }
   function fetch3d() { if (ready || loading) return; loading = true;
     const js = document.createElement('script'), late = setTimeout(fail, 12000);   // 太慢先給平面版，載到了再換回來
-    js.src = 'shop3d.js?v=1225a'; js.onerror = (e) => { loading = false; clearTimeout(late); js.remove(); fail(e); };
+    js.src = 'shop3d.js?v=1225b'; js.onerror = (e) => { loading = false; clearTimeout(late); js.remove(); fail(e); };
     js.onload = () => { loading = false; ready = true; clearTimeout(late); start(); }; document.head.appendChild(js); }
   const again = () => { if (document.hidden) return; if (!ready) return fetch3d(); if (window.shop3d && window.shop3d.dead()) return onLost(); start(); };
   document.addEventListener('visibilitychange', again); window.addEventListener('pageshow', (e) => { if (e.persisted) again(); });
