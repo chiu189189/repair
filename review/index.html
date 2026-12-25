@@ -1549,6 +1549,20 @@ function renderLux() {
   const g = $('#badgeL'); g.hidden = !luxN; g.textContent = luxN;
   bindHold($('#lux')); bindReview($('#lux'));
 }
+// 12/25：圖文每晚 8:10 做隔天 11 點那篇，本來就不會先存好幾天 → 還沒輪到的日子不算缺。
+// 那天的圖文：'set' 已排、'ok' 已審等排程、'wait' 有稿等你審、'' 沒有（按「不發」的不算）
+function imgDay(k) {
+  if ((sched().schedule || []).some((x) => x.at.slice(0, 10) === k && (x.k === 'img' || x.at.slice(11, 13) === '11'))) return 'set';
+  const re = new RegExp(`^${+k.slice(5, 7)}/${+k.slice(8)}(?!\\d)`), D = data.decisions || {};
+  const L = reviews().filter((r) => r.kind !== 'vid' && !/^(hot|cmt|teach|tvid|vid|exp)-/.test(r.id || '') && re.test(String(r.when || '')) && !((D[r.id] || {}).decision === 'fix' && D[r.id].note === '不發'));
+  return !L.length ? '' : L.some((r) => (D[r.id] || {}).decision === 'ok') ? 'ok' : 'wait';
+}
+// 該有卻沒有的那一天：晚上 9 點後看明天、早上 11 點前看今天，其他時間不提醒
+function imgLack(now) {
+  const h = now.getHours(), d = h >= 21 ? 1 : h < 11 ? 0 : -1; if (d < 0) return null;
+  const k = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + d));
+  return imgDay(k) ? null : [d ? '明天' : '今天', k];
+}
 function renderTodo() {
   const items = sched().schedule || [], st = sched().stats || {}, rv = reviews();
   const now = new Date(), tk = dayKey(now), out = [];
@@ -1558,20 +1572,17 @@ function renderTodo() {
   if (g && g.unreplied) out.push(['r', `${g.unreplied} 則 Google 評論還沒回｜${String(g.perfAt || g.asOf || '').slice(5, 16).replace('-', '/')} 查的・每天 8:30、21:00 更新`, 'https://business.google.com/reviews', '去回覆']);
   const ago = new Date(now.getTime() - 3 * 864e5);
   items.filter((x) => x.ck === 'fail' && new Date(x.at.replace(' ', 'T')) > ago).forEach((x) => out.push(['r', `${md(x.at.slice(0, 10))}「${clean(x.t).split('｜')[0].slice(0, 18)}」沒發出去`, 'sched', '看行程']));
-  // 接下來 7 天：中午沒圖文、週二／五晚上沒影片（已審待排的也算有；影片 11/21 起一週 2 支）
-  const noImg = [], noVid = [];
+  // 接下來 7 天：週二／五晚上沒影片（已審待排的也算有；影片 11/21 起一週 2 支）；圖文只看 imgLack 那一天
+  const noVid = [], lack = imgLack(now);
   for (let i = 1; i <= 7; i++) {
     const k = dayKey(new Date(now.getTime() + i * 864e5));
     const day = items.filter((x) => x.at.slice(0, 10) === k);
-    if (!day.some((x) => x.k === 'img') && !rv.some((r) => r.kind !== 'vid' && String(r.when || '').startsWith(`${+k.slice(5, 7)}/${+k.slice(8)}`))) noImg.push(k);
     if ([2, 5].includes(new Date(k + 'T00:00:00').getDay()) && !day.some((x) => x.k === 'vid') && !rv.some((r) => r.kind === 'vid' && String(r.when || '').startsWith(`${+k.slice(5, 7)}/${+k.slice(8)}`))) noVid.push(k);
   }
-  // 排程缺口只是提醒（合併成一行）；「搜尋找不到」放成效分頁
-  const gap = [noImg.length ? `圖文缺 ${noImg.length} 天` : '', noVid.length ? `影片缺 ${noVid.length} 天` : ''].filter(Boolean).join('、');
-  const first = [...noImg, ...noVid].sort()[0];
-  const gapTx = [noImg.length ? `圖文缺 ${noImg.length} 天（最近 ${md(noImg[0])}）` : '', noVid.length ? `影片缺 ${noVid.length} 天（最近 ${md(noVid[0])}）` : ''].filter(Boolean).join('、');
+  // 排程缺口只是提醒；「搜尋找不到」放成效分頁
+  const gap = !!lack || noVid.length > 0;
   const sub2 = (t) => { const [a, b] = String(t).split('｜'); return esc(a) + (b ? `<small>${esc(b)}</small>` : ''); };
-  const gapLines = [noImg.length ? `圖文缺 ${noImg.length} 天・最近 ${md(noImg[0])}` : '', noVid.length ? `影片缺 ${noVid.length} 天・最近 ${md(noVid[0])}・丟進「待發」` : ''].filter(Boolean);
+  const gapLines = [lack ? `${lack[0]} ${md(lack[1])} 11:00 沒圖文` : '', noVid.length ? `影片缺 ${noVid.length} 天・最近 ${md(noVid[0])}・丟進「待發」` : ''].filter(Boolean);
   todoN = out.length; todoGap = !!gap;
   const fixes = rv.filter((x) => ((data.decisions || {})[x.id] || {}).decision === 'fix' && !['解說片不要', '不發'].includes(((data.decisions || {})[x.id] || {}).note) && !/^(hot|cmt)-/.test(x.id || '')).length;
   const nowait = !sortReview().n;
@@ -2050,13 +2061,17 @@ function renderSched() {
       <div class="sd-th">${x.img ? `<img src="${esc(x.img)}" alt="" loading="lazy">` : ic(vid ? 'video' : 'doc')}</div>
       <div class="sd-bd"><div class="sd-kd"><span class="pill ${kc}">${kn}</span><span>${esc(x.at.slice(11, 16))}</span></div><div class="sd-tt">${esc(ttl(x))}</div><div class="sd-st">${st}</div></div>${has ? `<span class="sd-cv">${ic('chev')}</span>` : ''}</div>${op ? sdMore(x) : ''}`;
   };
-  const gap = (k, inDay) => `<div class="sd gap">${inDay ? '' : dt(k)}<div class="sd-bd">11:00 還沒排貼文</div></div>`;
+  // 12/25：明天寫「今晚 8:10 做稿」；後天以後沒東西的日子不列（本來就還沒做）
+  const tm = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)), hm = now.getHours() * 60 + now.getMinutes();
+  const gapTx = (k) => { const v = imgDay(k); return v === 'wait' ? '11:00 有稿等你審' : v === 'ok' ? '11:00 審過了，等排程' : k !== tm || hm >= 21 * 60 ? '11:00 沒圖文' : hm < 20 * 60 + 10 ? '今晚 8:10 做稿' : '正在做稿'; };
+  const gap = (k, inDay) => `<div class="sd gap">${inDay ? '' : dt(k)}<div class="sd-bd">${gapTx(k)}</div></div>`;
   let html = '', curSec = '';
   for (let i = 0; i < total; i++) {
     const k = dayKey(new Date(now.getTime() + i * 864e5)), wk = monday(new Date(k + 'T00:00:00'));
     const sec = wk === thisWk ? '這週' : wk === nextWk ? '下週' : '之後';
+    const list = days[k] || [], v = imgDay(k), noImg = v !== 'set' && !(i === 0 && now.getHours() >= 12) && (i < 2 || !!v);
+    if (!list.length && !noImg) continue;
     if (sec !== curSec) { html += `<div class="sec">${sec}</div>`; curSec = sec; }
-    const list = days[k] || [], noImg = !list.some((x) => x.k === 'img' || x.at.slice(11, 13) === '11') && !(i === 0 && now.getHours() >= 12);
     // 2026-11-22 用戶選 A：同一天兩篇以上（或一支影片＋還沒排圖文）併成一張卡，日期只寫一次
     if (list.length + (noImg ? 1 : 0) > 1) html += `<div class="sd-day${k === tk ? ' today' : ''}${list.some((x) => x.ck === 'fail') ? ' fail' : ''}">${dt(k)}<div class="sd-rows">${list.map((x) => it(x, k, 1)).join('')}${noImg ? gap(k, 1) : ''}</div></div>`;
     else html += list.map((x) => it(x, k)).join('') + (noImg ? gap(k) : '');
