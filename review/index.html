@@ -3006,15 +3006,29 @@ document.addEventListener('click', (e) => {
 <!-- 12/24 3D 辦公桌（同日晚從小店改成辦公室樣式 C）：原始檔 審稿頁/小店3D/（改完跑 build.sh）；退回＝備份/review_index_20261224_3D前.html -->
 <script>
 (() => {
-  const fail = (e) => { if (e) console.warn('小店 3D 沒開成', e); s3Fail(); }, js = document.createElement('script'), late = setTimeout(fail, 12000);
-  js.src = 'shop3d.js?v=1224e'; js.onerror = fail;
-  js.onload = () => { clearTimeout(late); if (no3d()) return; try {
+  // 12/25 用戶點通知進來看到舊排版：手機把 App 放背景時會收走 3D，以前收走一次（或載入超過 12 秒）就一直停在平面版。
+  // 現在：收走→切回來重畫；載不到→切回來再載；一分鐘內壞超過 3 次才停在平面版，等下次切回來
+  let ready = false, loading = false, bounced = false, lost = [];
+  const drop = () => { const o = window.shop3d; window.shop3d = null; if (o) try { o.dispose(); } catch (e) {} };
+  const fail = (e) => { if (e) console.warn('小店 3D 沒開成', e); if (!no3d() && !$('#pane-shop').hidden) bounced = true; drop(); s3Fail(); };
+  const start = () => { if (window.shop3d || document.hidden) return; try {
     const root = $('#scene3d'), main = document.querySelector('main');
-    window.shop3d = window.shop3dInit({ root, fail, act: s3Act, open: (k) => { setTab(k); window.scrollTo({ top: 0 }); }, top: () => document.querySelector('.top').offsetHeight,
+    window.shop3d = window.shop3dInit({ root, lost: onLost, act: s3Act, open: (k) => { setTab(k); window.scrollTo({ top: 0 }); }, top: () => document.querySelector('.top').offsetHeight,
       free: () => { const h = $('.s3hi'); return [h ? h.getBoundingClientRect().bottom + 8 : 80, innerHeight - 24]; }, strip: () => (document.body.dataset.scene === 'strip' ? parseFloat(getComputedStyle(main).marginTop) || 0 : 0) });
-    renderShop(); const p = ['shop', 'review', 'sched', 'stats', 'appt', 'video', 'lux', 'ask'].find((k) => !$('#pane-' + k).hidden); s3Tab(p || 'review');
+    document.body.classList.remove('no3d');
+    // 剛剛是因為 3D 壞掉才被帶去待辦、人也還沒開始看稿 → 帶回桌面；已經在看別頁就不動
+    const back = bounced && !$('#pane-review').hidden && scrollY < 10 && location.hash.length < 2 && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName); bounced = false;
+    renderShop(); if (back) return setTab('shop');
+    const p = ['shop', 'review', 'sched', 'stats', 'appt', 'video', 'lux', 'ask'].find((k) => !$('#pane-' + k).hidden); s3Tab(p || 'review');
   } catch (e) { fail(e); } };
-  document.head.appendChild(js);
+  function onLost() { const now = Date.now(); lost = lost.filter((t) => now - t < 60000); lost.push(now); if (lost.length > 3) return fail(new Error('3D 一直被收走')); drop(); setTimeout(start, 300); }
+  function fetch3d() { if (ready || loading) return; loading = true;
+    const js = document.createElement('script'), late = setTimeout(fail, 12000);   // 太慢先給平面版，載到了再換回來
+    js.src = 'shop3d.js?v=1225a'; js.onerror = (e) => { loading = false; clearTimeout(late); js.remove(); fail(e); };
+    js.onload = () => { loading = false; ready = true; clearTimeout(late); start(); }; document.head.appendChild(js); }
+  const again = () => { if (document.hidden) return; if (!ready) return fetch3d(); if (window.shop3d && window.shop3d.dead()) return onLost(); start(); };
+  document.addEventListener('visibilitychange', again); window.addEventListener('pageshow', (e) => { if (e.persisted) again(); });
+  fetch3d();
 })();
 </script>
 </body>
