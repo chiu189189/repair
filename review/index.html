@@ -2634,7 +2634,16 @@ function vwWord(x) {
   const m = t.match(/(?:iPhone|iPad|三星|S)\s*\d{1,2}/i); return m ? m[0].replace(/\s+/g, ' ') : Array.from(x.title || x.job || '').slice(0, 4).join('');
 }
 const vwIO = 'IntersectionObserver' in window ? new IntersectionObserver((E) => E.forEach((e) => { if (e.isIntersecting && !vwCalm && !$('#vwd').open) e.target.play().catch(() => {}); else e.target.pause(); }), { threshold: .35 }) : null;
-function vwPlay() { if (vwCalm || !vw.el || $('#vwd').open) return; vw.el.querySelectorAll('video').forEach((v) => { const r = v.getBoundingClientRect(); if (r.height && r.bottom > 0 && r.top < innerHeight) v.play().catch(() => {}); }); }
+function vwPlay() {
+  if (vwCalm || !vw.el) return;
+  const go = (v) => { if (v.paused) { v.muted = true; v.play().catch(() => {}); } };
+  if ($('#vwd').open) { const v = $('#vwV video'); if (v) go(v); return; }
+  vw.el.querySelectorAll('video').forEach((v) => { const r = v.getBoundingClientRect(); if (r.height && Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) >= r.height * .35) go(v); });
+}
+// 12/25 用戶：影片以前會直接播。iPhone 擋掉自動播、或切出去被系統停掉後，原本不會再試 → 碰一下畫面、切回來都再播一次
+['touchend', 'click'].forEach((n) => document.addEventListener(n, vwPlay, { capture: true, passive: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) vwPlay(); });
+window.addEventListener('pageshow', vwPlay);
 function vwDraw(L, card, info) {
   const slot = $('#vwslot'); vw.L = L; vw.info = info;
   if (!vw.el) { vw.el = document.createElement('div'); vw.el.id = 'vwall'; }
