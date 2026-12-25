@@ -1467,11 +1467,11 @@ function reviewHtml(lr) {
       const done = lost || stale ? '' : lab;
       // 12/24：有 QR 碼的照片排前面、紅框標「QR」（只有審稿頁看得到，客人看不到）
       const qr = x.qr || [];
-      return `<div class="lrv" data-id="${esc(x.id)}"><div class="ph">${qr.map((u) => `<span class="qrph"><img src="${esc(u)}" loading="lazy" alt=""><i>QR</i></span>`).join('')}${(x.photos || []).map((u) => `<img src="${esc(u)}" loading="lazy" alt="">`).join('')}</div>
+      return `<div class="lrv" data-id="${esc(x.id)}"><div class="ph">${qr.map((u) => `<span class="qrph"><img ${lxImg(u)} loading="lazy" alt=""><i>QR</i></span>`).join('')}${(x.photos || []).map((u) => `<img ${lxImg(u)} loading="lazy" alt="">`).join('')}</div>
         <div class="lxt"><b>${esc(x.price)}</b>　${esc(nm(x))}</div>
         <details class="lrd"><summary><span>${origLine(x)}</span><span class="lrd-t">原文</span></summary>${origHtml(x.orig)}<small class="lrsrc">${esc(x.text)}</small></details>
         <div class="why">⚠️ ${(x.why || []).map((w) => esc(w.includes('包包還是配件') ? '看不出類別' : w)).join('；')}</div>
-        ${x.mate ? `<div class="mate">${(x.mate.photos || [])[0] ? `<img src="${esc(x.mate.photos[0])}" loading="lazy" alt="">` : ''}<span>已上架的那件：<b>${esc(x.mate.price)}</b> ${esc(nm(x.mate))}${x.mate.sku ? '・貨號 ' + esc(x.mate.sku) : ''}</span></div>` : ''}
+        ${x.mate ? `<div class="mate">${(x.mate.photos || [])[0] ? `<img ${lxImg(x.mate.photos[0])} loading="lazy" alt="">` : ''}<span>已上架的那件：<b>${esc(x.mate.price)}</b> ${esc(nm(x.mate))}${x.mate.sku ? '・貨號 ' + esc(x.mate.sku) : ''}</span></div>` : ''}
         ${done ? `<div class="lxok">✓ 已送出「${esc(done)}」，${lxWhen()}</div><div class="lxbtn"><button type="button" data-lrredo="1">按錯了，重選</button></div>`
           : `${lost ? `<div class="why">上次送出的「${esc(lab)}」好像沒處理到，請再按一次</div>` : ''}<div class="lxbtn lrg">${(x.why || []).some((w) => w.includes('包包還是配件'))
               // 看不出類別：直接給分類選項，按了就上架到那一類（11/22 用戶）；版面 C 精簡格子（11/22 用戶選）
@@ -1988,11 +1988,13 @@ function dkShow(key, id) { dkId[key] = id; dkDraw(key, 0); heroJump(document.que
   document.addEventListener('input', (e) => { const st = e.target.closest && e.target.closest('.fxstage[data-deck]'); if (!st || e.target.tagName !== 'TEXTAREA') return;
     const k = st.dataset.deck; dkTa[k + '|' + dkId[k] + '|' + [...st.querySelectorAll('textarea')].indexOf(e.target)] = e.target.value; });
   let sx = 0, sy = 0, key = '';
+  // 12/25：展開的卡（class open）也要能左右滑換，裡面那排圖（.imgs）照舊自己滑；從長卡底下滑過去 → 回到新卡開頭，不停在半空
+  const dkTop = (k) => { const h = document.querySelector(`#dk-${k} .fxhd`), y = h ? h.getBoundingClientRect().top - document.querySelector('.top').offsetHeight - 8 : 0; if (y < 0) window.scrollBy(0, y); };
   document.addEventListener('touchstart', (e) => { const t = e.target, st = t.closest && t.closest('.fxstage[data-deck]');
-    key = st && !t.closest('.imgs, textarea, input, video, .qdays, .wdays, .seg2, .ad-old, .open') ? st.dataset.deck : '';
+    key = st && !t.closest('.imgs, textarea, input, video, .qdays, .wdays, .seg2, .ad-old') ? st.dataset.deck : '';
     if (key) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
   document.addEventListener('touchend', (e) => { if (!key) return; const k = key; key = ''; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > 1.6 * Math.abs(dy) && (dkItems[k] || []).length > 1) dkGo(k, dkPos[k] + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); }, { passive: true });
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 1.6 * Math.abs(dy) && (dkItems[k] || []).length > 1) { const op = e.target.closest && e.target.closest('.open'); dkGo(k, dkPos[k] + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); if (op) dkTop(k); } }, { passive: true });
   document.addEventListener('keydown', (e) => {
     if (e.target.closest('input, textarea, select, [contenteditable], video, audio, .imgs, details') || e.defaultPrevented || e.metaKey || e.ctrlKey || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
     const k = ['sched', 'stats', 'appt', 'video'].find((x) => !$('#pane-' + x).hidden); if (!k || (dkItems[k] || []).length < 2) return;
@@ -2618,9 +2620,12 @@ const vDots = (n) => `<div class="vdots" role="img" aria-label="第 ${n + 1} 步
 // ── 影片牆（12/22）：牆本身留著不跟整頁重畫（不然每次更新影片會閃、剛好點下去那一下會被吃掉）
 const vw = { el: null, L: [], sig: '', id: '', info: null, draft: {}, busy: false };
 const VWK = ['#0a6fa8', '#b4501a', '#0f5a3c', '#8f1d4f', '#56407f', '#14708c', '#8a1f2b', '#3f6b16'];
+// 12/25：精品審核的小格子用小圖（約 30KB），點開放大才載原尺寸
+function lxImg(u) { const t = String(u).replace(/(\/img\/[^?]+\.jpg)\?s=f$/, '$1?s=t'); return `src="${esc(t)}"${t !== u ? ` data-full="${esc(u)}"` : ''}`; }
 const vwCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const vwClip = (j) => (/^https:\/\/[0-9a-f]{32}\.r2\.cloudflarestorage\.com\//.test(j.clip || '') ? j.clip : '');
-const vwPic = (j) => (vwClip(j) ? `<video muted loop playsinline preload="none"${j.thumb ? ` poster="${esc(j.thumb)}"` : ''} src="${esc(vwClip(j))}"></video>` : j.thumb ? `<img src="${esc(j.thumb)}" alt="">` : '');
+// 12/25：iPhone 一叫播放就把 poster 收掉，影片還沒下載到會一片空白 → 封面同時墊在影片底下
+const vwPic = (j) => (vwClip(j) ? `<video muted loop playsinline preload="none"${j.thumb ? ` poster="${esc(j.thumb)}" style="background:url('${esc(j.thumb)}') center/cover no-repeat"` : ''} src="${esc(vwClip(j))}"></video>` : j.thumb ? `<img src="${esc(j.thumb)}" alt="">` : '');
 const vwMeta = (j) => [`第 ${j.ver || 1} 版`, j.dur ? Math.floor(j.dur / 60) + ':' + ('0' + Math.round(j.dur % 60)).slice(-2) : '', String(j.end || '').slice(5).replace('-', '/').replace('T', ' ')].filter(Boolean).join('・');
 // 大卡背後的大字：跟 shen.html 的 bigWord 同一套
 const VWB = ['不開機', '進水', '膨脹', '摔裂', '背板', '後殼', '螢幕', 'CPU', '主機板', '主機', '充電', '鏡頭', '電池'];
@@ -2988,8 +2993,8 @@ document.addEventListener('click', (e) => {
   let list = [], at = 0;
   const big = (im.dataset.big || '').split(' ').filter(Boolean);
   if (big.length) list = big;
-  else if (im.closest('.ph')) { const all = [...im.closest('.ph').querySelectorAll('img')]; list = all.map((x) => x.src); at = all.indexOf(im); }
-  else list = [im.src];
+  else if (im.closest('.ph')) { const all = [...im.closest('.ph').querySelectorAll('img')]; list = all.map((x) => x.dataset.full || x.src); at = all.indexOf(im); }
+  else list = [im.dataset.full || im.src];
   const box = document.createElement('div');
   box.className = 'zbox';
   box.innerHTML = `<div class="zt"><span class="zn"></span><button type="button" aria-label="關閉">✕</button></div><div class="zs">${list.map((u) => `<img src="${u.replace(/"/g, '&quot;')}" alt="">`).join('')}</div>`;
