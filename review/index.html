@@ -795,6 +795,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
 .fxck.g { color: var(--ok); } .fxck.w { color: var(--fix); font-weight: 600; }
 .fxa { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; padding: 14px 16px 4px; }
 .fxa.n2 { grid-template-columns: 1fr 1.4fr; } .fxa.n1 { grid-template-columns: 1fr; }
+.fxa.n4 { grid-template-columns: repeat(3, 1fr); } .fxa.n4 .okb { grid-column: 1 / -1; }   /* 教學片有 4 顆：三顆一排、通過自己一整排（12/26） */
 .fxa button, .fxa a { min-height: 46px; padding: 0 8px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 15px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 4px; text-decoration: none; cursor: pointer; white-space: nowrap; }
 .fxa .okb { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .fxa button:active:not(:disabled) { transform: scale(.97); }
@@ -999,7 +1000,7 @@ button.btile { cursor: pointer; } button.btile:active { transform: scale(.98); }
 .fxcov { padding: 0; } .fxcov img, .dkv, .card.fx .imgs img, .card.fx .imgs .imgph { border-radius: 0; border: 0; }
 .fxcov i { border-radius: 0; }
 .fxb, .card.fx.cmt .fxb { padding-left: 0; padding-right: 0; }
-.fxt { font-family: var(--serif); font-size: 23px; font-weight: 700; letter-spacing: .01em; line-height: 1.4; }
+.fxt { font-family: var(--serif); font-size: 23px; font-weight: 700; letter-spacing: .01em; line-height: 1.4; text-wrap: balance; }   /* 標題不要一個字掉到第二行 */
 .fxmeta { letter-spacing: .06em; }
 .fxa { padding-left: 0; padding-right: 0; }
 .fxa button, .fxa a, .btns button, .btns a.vwatch, .statebox button { border-radius: 0; border: 1px solid var(--ink); background: none; color: var(--ink); }
