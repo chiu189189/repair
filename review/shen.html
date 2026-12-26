@@ -95,7 +95,7 @@
   .sg .wide { grid-column: span 2; }
   .sheet .adv { margin-top: 10px; width: 100%; background: none; border: 0; color: var(--muted); font-size: 13px; }
   .nbtn { display: flex; gap: 6px; margin-left: auto; }   /* 12/7：插圖＋動畫綁一起，放不下就一起換行靠右 */
-  textarea, .sr input { width: 100%; font: inherit; font-size: 15px; color: var(--fg); background: #0f0f0f; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+  textarea, .sr input { width: 100%; font: inherit; font-size: 16px; /* 小於 16px iPhone 會放大整頁 */ color: var(--fg); background: #0f0f0f; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
   textarea { min-height: 70px; resize: vertical; }
   .imgpick { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
   .imgpick[hidden] { display: none; }
@@ -116,7 +116,7 @@
   .sr { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; padding: 3px 0; }
   .sr .st { font-variant-numeric: tabular-nums; color: var(--lime); padding: 4px 6px; font-size: 12px; }
   .sr .kd { font-size: 10px; color: var(--orange); display: block; }
-  .sr input { padding: 6px 8px; font-size: 14px; }
+  .sr input { padding: 6px 8px; font-size: 16px; }
   .sr.cur input { border-color: var(--lime); }
   .sr.ed input { background: #262626; }
   .sr.del input { text-decoration: line-through; color: var(--muted); }

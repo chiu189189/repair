@@ -184,7 +184,7 @@ main { padding-top: 16px; padding-bottom: calc(100px + env(safe-area-inset-botto
 .li-row a.vplay { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: 6px; border-radius: 50%; background: var(--soft); color: var(--ink); font-size: 18px; text-decoration: none; }
 .btns a.vwatch { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: var(--r-md); font-weight: 600; font-size: 16px; text-decoration: none; }
 .btns .ghost { min-height: 42px; background: none; border: 1px dashed var(--line); color: var(--sub); font-size: 14px; font-weight: 600; }
-textarea, .datebox input { display: block; width: 100%; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; padding: 12px; margin-top: 12px; }
+textarea, .datebox input { display: block; width: 100%; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; /* 小於 16px，iPhone 點下去會把整頁放大、大卡被切邊（12/26） */ padding: 12px; margin-top: 12px; }
 textarea { min-height: 96px; resize: vertical; }
 textarea::placeholder { color: var(--mute); }
 textarea:focus, .datebox input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
