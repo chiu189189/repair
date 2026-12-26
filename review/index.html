@@ -1161,6 +1161,23 @@ body[data-scene="shop"] .top { background: transparent !important; }
 .todo > :last-child { border-bottom: 0 !important; } .todo .go.sub { border: 0; padding: 0; color: var(--accent); }
 .dk3h { margin: 2px 0 12px; }
 .linkb .i { vertical-align: -.15em; } .st-k small { white-space: normal; } #askList { margin-top: 18px; }
+/* 12/26 用戶選 B：精品審核一次一件 */
+#lux .lxnav { display: flex; align-items: center; gap: 2px; color: var(--ink); } #lux .lxnav b { font-size: 15px; font-weight: 600; min-width: 4em; text-align: center; font-variant-numeric: tabular-nums; }
+#lux .lxnav button { width: 44px; height: 44px; border: 0; background: none; color: var(--accent); font-size: 28px; line-height: 1; } #lux .lxnav button:last-child { margin-right: -14px; } #lux .lxnav button:disabled { opacity: .3; }
+#lux .lxhd { align-items: center; }
+.lx1.lrv { padding: 0; } .lxph { position: relative; } .lx1 .ph { gap: 0; scroll-snap-type: x mandatory; border-radius: 16px; background: #fff; scrollbar-width: none; } .lx1 .ph::-webkit-scrollbar { display: none; }
+.lrv.lx1 .ph > span { position: relative; flex: 0 0 100%; min-width: 0; overflow: hidden; grid-template: 100% / 100%; height: min(100vw - 32px, 46svh, 460px); scroll-snap-align: center; scroll-snap-stop: always; display: grid; place-items: center; color: var(--sub); }
+.lx1 .ph img, .lrv.lx1 .ph .qrph img { width: 100%; height: 100%; object-fit: contain; border-radius: 0; background: none; outline-offset: -3px; } .lrv.lx1 .ph .qrph i { left: 12px; top: 12px; padding: 5px 9px; }
+.lxc { position: absolute; right: 10px; bottom: 10px; padding: 3px 10px; border-radius: 99px; background: rgba(0,0,0,.55); color: #fff; font-size: 12.5px; font-weight: 500; pointer-events: none; }
+.lx1 h3 { margin: 12px 0 2px; font-size: 20px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; } .lxp { font-size: 20px; font-variant-numeric: tabular-nums; } .lx1 .why { margin: 4px 0 0; font-size: 14px; }
+.lxgo { display: grid; gap: 8px; margin-top: 12px; } .lxgo .g2 { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; } .lxgo .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.lxgo button { min-height: 50px; border-radius: 99px; border: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 17px; font-weight: 600; } .lxgo button.p { background: var(--accent); border-color: var(--accent); color: #fff; }
+.lxgo .lxmsg { color: #b3261e; font-size: 14px; } .lxgo .lxmsg:empty { display: none; }
+.lxlink { display: block; width: 100%; min-height: 44px; margin-top: 4px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 15px; font-weight: 600; }
+.lx1 .lrd { margin-top: 6px; } .lx1 .lrd summary { min-height: 44px; align-items: center; border-top: 1px solid var(--line); }
+.lxdone { margin-top: 18px; border-top: 1px solid var(--line); } .lxdone summary { min-height: 48px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+.lxd { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); } .lxd > div { min-width: 0; } .lxd b, .lxd small { display: block; overflow-wrap: anywhere; } .lxd b { font-weight: 600; font-size: 15px; } .lxd small { color: var(--sub); font-size: 13px; }
+.lxd button { flex: none; min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 99px; background: none; color: var(--ink); font: inherit; font-size: 15px; }
 </style>
 </head>
 <body>
@@ -1413,26 +1430,6 @@ function toast(t, undo) {
 // 2026-11-19 精品 WhatsApp 先不上 → 待辦裡校正（用戶：要你動手的放待辦）
 const nf = (x) => (x == null ? '—' : Number(x).toLocaleString('zh-TW'));
 function luxSent() { try { return JSON.parse(localStorage.getItem('chiu189_luxfix') || '{}'); } catch (e) { return {}; } }
-function holdHtml(lh) {
-  const fixSent = (() => { try { return JSON.parse(localStorage.getItem('chiu189_luxfix') || '{}'); } catch (e) { return {}; } })();
-  return lh && lh.n ? `<div class="sc">`
-    + lh.items.map((x) => {
-      const sv = fixSent[x.uid], sentLabel = sv && typeof sv === 'object' ? sv.label : sv;
-      // 送出後還沒處理完才顯示「已送出」；已上架且價錢等於送出的＝處理好了
-      const sent = sv && !(x.listed && (typeof sv !== 'object' || +sv.hkd === +x.hkd)) ? sentLabel : '';
-      const form = `${(x.prices || []).length > 1 ? `<small>文字裡的價格：${x.prices.map((p) => nf(p)).join('、')}</small>` : ''}
-        <label>品名<input class="lxn" value="${esc(x.name || '')}" placeholder="例：Mini Lindy 金棕 銀扣 TC 皮"></label>
-        <label>港幣<input class="lxh" inputmode="numeric" value="${x.hkd || ''}" placeholder="例：64800"></label>
-        <div class="lxbtn"><button type="button" class="ok" data-lx="上架">${x.listed ? '改好重上' : '上架'}</button>${x.listed ? '' : '<button type="button" data-lx="不上">不上</button>'}<span class="lxmsg"></span></div>`;
-      return `<div class="lxfix" data-uid="${esc(x.uid)}">${x.img ? `<img src="data:image/jpeg;base64,${x.img}" data-big="${esc((x.big || []).join(' '))}" alt="">` : ''}<div class="lxb">
-        <div class="lxt">${esc(x.text).replace(/\n+/g, ' / ')}</div><small>${esc(x.t)}・${esc(x.r)}${x.n ? `・照片 ${x.n} 張` : ''}</small>
-        ${sent ? `<div class="lxok">✓ 已送出「${esc(sent)}」，${lxWhen()}</div><div class="lxbtn"><button type="button" data-lxedit="1">送錯了，改</button></div><div class="lxform" hidden>${form}</div>`
-          : x.listed ? `<div class="lxok">✓ 已收好：${esc(x.name)}・港幣 ${nf(x.hkd)}・賣 NT$ ${nf(x.sell)}（LINE 打「商品」發出後公開）</div><div class="lxbtn"><button type="button" data-lxedit="1">價錢／品名打錯，改</button></div><div class="lxform" hidden>${form}</div>`
-          : form}
-      </div></div>`;
-    }).join('')
-    + `<div class="sc-foot">精品批發的事，跟維修無關・更新 ${esc(String(lh.asOf || '').slice(5).replace('-', '/'))}</div></div>` : '';
-}
 function luxRevSent() { try { return JSON.parse(localStorage.getItem('chiu189_luxrev') || '{}'); } catch (e) { return {}; } }
 function origHtml(o) {
   // 料商原始報價＋怎麼換算成台幣（2026-11-22 用戶：只看 NT$ 沒辦法判斷價錢對不對）
@@ -1451,102 +1448,153 @@ function origLine(x) {
   if (!o || !o.hkd) return `${esc(x.src)}・原價沒記到`;
   return `${esc(x.src)}・港幣 <b>${n(o.hkd)}</b>${o.add != null ? `・${esc(o.cat || '加價')} +${n(o.add)}` : ''}`;
 }
-function reviewHtml(lr) {
-  if (!lr || !lr.n) return '';
-  const sent = luxRevSent();
-  const nm = (x) => [x.brand, x.name].filter(Boolean).join(' ');
-  return `<div class="sc">`
-    + lr.items.map((x) => {
-      // 送出後清單已經更新過（Mac 5 分鐘處理一次），這件還在＝沒處理到 → 按鈕叫回來
-      const sv = sent[x.id], lab = sv && typeof sv === 'object' ? sv.label : sv, at = sv && sv.at ? sv.at : 0;
-      const asOf = Date.parse(String(lr.asOf || '').replace(' ', 'T'));
-      // 12/16：太久以前送的（>2 天）不算「沒處理到」——那是處理過、料商過期後又重貼同一件，當新的一件問
-      const stale = sv && at && asOf && asOf - at > 2 * 864e5;
-      const lost = !stale && sv && at && asOf && asOf - at > 6 * 60e3;
-      const done = lost || stale ? '' : lab;
-      // 12/24：有 QR 碼的照片排前面、紅框標「QR」（只有審稿頁看得到，客人看不到）
-      const qr = x.qr || [];
-      return `<div class="lrv" data-id="${esc(x.id)}"><div class="ph">${qr.map((u) => `<span class="qrph"><img ${lxImg(u)} loading="lazy" alt=""><i>QR</i></span>`).join('')}${(x.photos || []).map((u) => `<img ${lxImg(u)} loading="lazy" alt="">`).join('')}</div>
-        <div class="lxt"><b>${esc(x.price)}</b>　${esc(nm(x))}</div>
-        <details class="lrd"><summary><span>${origLine(x)}</span><span class="lrd-t">原文</span></summary>${origHtml(x.orig)}<small class="lrsrc">${esc(x.text)}</small></details>
-        <div class="why">⚠️ ${(x.why || []).map((w) => esc(w.includes('包包還是配件') ? '看不出類別' : w)).join('；')}</div>
-        ${x.mate ? `<div class="mate">${(x.mate.photos || [])[0] ? `<img ${lxImg(x.mate.photos[0])} loading="lazy" alt="">` : ''}<span>已上架的那件：<b>${esc(x.mate.price)}</b> ${esc(nm(x.mate))}${x.mate.sku ? '・貨號 ' + esc(x.mate.sku) : ''}</span></div>` : ''}
-        ${done ? `<div class="lxok">✓ 已送出「${esc(done)}」，${lxWhen()}</div><div class="lxbtn"><button type="button" data-lrredo="1">按錯了，重選</button></div>`
-          : `${lost ? `<div class="why">上次送出的「${esc(lab)}」好像沒處理到，請再按一次</div>` : ''}<div class="lxbtn lrg">${(x.why || []).some((w) => w.includes('包包還是配件'))
-              // 看不出類別：直接給分類選項，按了就上架到那一類（11/22 用戶）；版面 C 精簡格子（11/22 用戶選）
-              ? `<div class="g3">${[['bag', '包包'], ['slg', '皮夾小物'], ['acc', '配件']].map(([k, t]) => `<button type="button" data-lr="上架" data-cat="${k}" data-catname="${t}">${t}</button>`).join('')}</div>${qr.length && (x.photos || []).length ? '<label class="lrnoqr"><input type="checkbox"> 拿掉 QR 照</label>' : ''}`
-              : qr.length ? `<div class="g1"><button type="button" data-lr="上架">上架（QR 照也用）</button></div>${(x.photos || []).length ? '<div class="g1"><button type="button" data-lr="拿掉QR上架">拿掉 QR 照再上架</button></div>' : ''}`
-              : `<div class="g1"><button type="button" data-lr="上架">${x.mate ? '不是重複，上架' : '上架'}</button></div>`}<div class="g2"><button type="button" data-lredit="1">改</button><button type="button" data-lr="不上">不上</button></div><span class="lxmsg"></span></div>
-            <div class="lxform" hidden><label>品名<input class="lrn" value="${esc(x.name || '')}" placeholder="例：Ivy 手拿包"></label>
-              <label>台幣售價<input class="lrp" inputmode="numeric" value="${esc(String(x.price || '').replace(/[^0-9]/g, ''))}" placeholder="例：45000"></label>
-              <label>分類<select class="lrc"><option value="">${(x.why || []).some((w) => w.includes('包包還是配件')) ? '請選' : '不改'}</option><option value="bag">包包</option><option value="slg">皮夾小物</option><option value="acc">配件</option></select></label>
-              <small>品牌（${esc(x.brand || '—')}）會自動寫在品名前面</small>
-              <div class="lxbtn"><button type="button" class="ok" data-lr="改">改好上架</button><button type="button" data-lrcancel="1">取消</button><span class="lxmsg"></span></div></div>`}
-      </div>`;
-    }).join('')
-    + `<div class="sc-foot">精品批發的事，跟維修無關・更新 ${esc(String(lr.asOf || '').slice(5).replace('-', '/'))}${lr.n > lr.items.length ? `・共 ${lr.n} 件，先列最新 ${lr.items.length} 件` : ''}</div></div>`;
+function reviewHtml(x) {   // 微商相冊那件（12/26 改成一次一件，由 luxCard 包起來）
+  const nm = (y) => [y.brand, y.name].filter(Boolean).join(' '), qr = x.qr || [], cat = lxNoCat(x), d = lxDraft[x.id] || {};
+  const go = cat   // 看不出類別：直接選類別就上架到那一類（11/22 用戶）；QR 照可以先勾掉
+    ? `${qr.length && (x.photos || []).length ? `<label class="lrnoqr"><input type="checkbox"${d.noqr ? ' checked' : ''}> 拿掉 QR 照</label>` : ''}<div class="g3">${[['bag', '包包'], ['slg', '皮夾小物'], ['acc', '配件']].map(([k, t]) => `<button type="button" class="p" data-lr="上架" data-cat="${k}" data-catname="${t}">${t}</button>`).join('')}</div><button type="button" data-lr="不上">不上</button>`
+    : qr.length ? `<button type="button" class="p" data-lr="上架">上架（QR 照也用）</button>${(x.photos || []).length ? '<button type="button" data-lr="拿掉QR上架">拿掉 QR 照再上架</button>' : ''}<button type="button" data-lr="不上">不上</button>`
+      : `<div class="g2"><button type="button" data-lr="不上">不上</button><button type="button" class="p" data-lr="上架">${x.mate ? '不是重複，上架' : '上架'}</button></div>`;
+  return { ph: qr.map((u) => ({ u, qr: 1 })).concat((x.photos || []).map((u) => ({ u }))), name: nm(x) || '（沒有品名）', price: x.price, why: (x.why || []).map((w) => (w.includes('包包還是配件') ? '看不出類別' : w)).join('；'),
+    more: `<details class="lrd"><summary><span>${origLine(x)}</span><span class="lrd-t">原文</span></summary>${origHtml(x.orig)}<small class="lrsrc">${esc(x.text)}</small></details>`,
+    mate: x.mate ? `<div class="mate">${(x.mate.photos || [])[0] ? `<img ${lxImg(x.mate.photos[0])} alt="">` : ''}<span>已上架的那件：<b>${esc(x.mate.price)}</b> ${esc(nm(x.mate))}${x.mate.sku ? '・貨號 ' + esc(x.mate.sku) : ''}</span></div>` : '',
+    form: `<label>品名<input class="lrn" value="${esc(d.name != null ? d.name : x.name || '')}" placeholder="例：Ivy 手拿包"></label><label>台幣<input class="lrp" inputmode="numeric" value="${esc(d.price != null ? d.price : lxNum(x.price))}" placeholder="例：45000"></label>${cat ? '' : `<label>分類<select class="lrc">${[['', '不改'], ['bag', '包包'], ['slg', '皮夾小物'], ['acc', '配件']].map(([k, t]) => `<option value="${k}"${d.cat === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`}`, open: !!d.open, go };
 }
-function bindReview(root) {
-  root.querySelectorAll('.lrv [data-lredit]').forEach((b) => b.addEventListener('click', () => {
-    const box = b.closest('.lrv'); box.querySelector('.lxform').hidden = false; b.closest('.lxbtn').hidden = true; box.querySelector('.lrn').focus();
-  }));
-  root.querySelectorAll('.lrv [data-lrredo]').forEach((b) => b.addEventListener('click', () => {
-    const id = b.closest('.lrv').dataset.id;
-    try { const o = luxRevSent(); delete o[id]; localStorage.setItem('chiu189_luxrev', JSON.stringify(o)); } catch (e) {}
-    renderTodo();
-  }));
-  root.querySelectorAll('.lrv [data-lrcancel]').forEach((b) => b.addEventListener('click', () => {
-    const box = b.closest('.lrv'); box.querySelector('.lxform').hidden = true; box.querySelector('.lxbtn').hidden = false;
-  }));
-  root.querySelectorAll('.lrv [data-lr]').forEach((b) => b.addEventListener('click', async () => {
-    const box = b.closest('.lrv'), nq = box.querySelector('.lrnoqr input'), act = b.dataset.lr === '上架' && nq && nq.checked ? '拿掉QR上架' : b.dataset.lr, msg = b.closest('.lxbtn').querySelector('.lxmsg');
-    let text = `【精品校正】審核:${box.dataset.id}｜${act}`, label = act;
-    if (b.dataset.cat) { text += `｜分類=${b.dataset.cat}`; label = `${act === '拿掉QR上架' ? '拿掉 QR 照、' : ''}上架到「${b.dataset.catname}」`; }
-    if (act === '改') {
-      const name = box.querySelector('.lrn').value.trim().replace(/[｜|=]/g, ' '), tw = box.querySelector('.lrp').value.replace(/[^\d]/g, '');
-      const cs = box.querySelector('.lrc'), cat = cs ? cs.value : '', catn = cat ? cs.options[cs.selectedIndex].text : '';
-      if (!name && !tw && !cat) { msg.textContent = '品名、台幣、分類至少改一個'; return; }
-      if (tw && (+tw < 1000 || +tw > 2000000)) { msg.textContent = '台幣看起來不對'; return; }
-      text += `｜品名=${name}｜台幣=${tw}${cat ? '｜分類=' + cat : ''}`; label = `改成 ${name}${tw ? '・NT$ ' + nf(+tw) : ''}${catn ? '・' + catn : ''}`;
-    }
-    box.querySelectorAll('button').forEach((x) => { x.disabled = true; }); msg.textContent = '送出中…';
-    try {
-      const j = await askApi({ a: 'ask', text });
-      if (!j) { msg.textContent = ''; box.querySelectorAll('button').forEach((x) => { x.disabled = false; }); return; }
-      try { const o = luxRevSent(); o[box.dataset.id] = { label, at: Date.now() }; localStorage.setItem('chiu189_luxrev', JSON.stringify(o)); } catch (e) {}
-      msg.textContent = `✓ 已送出（${label}），${lxWhen()}`; setTimeout(renderTodo, 1200);
-    } catch (e) { msg.textContent = e.message === 'pin' ? '密碼不對，請再按一次' : '沒送出去，請再按一次'; box.querySelectorAll('button').forEach((x) => { x.disabled = false; }); }
-  }));
+function holdHtml(x) {   // 同行群組 360 那件
+  const d = lxDraft[x.uid] || {}, big = x.big || [];
+  return { ph: big.length ? big.map((u) => ({ u })) : x.img ? [{ u: 'data:image/jpeg;base64,' + x.img }] : [], name: x.name || '（沒有品名）', price: x.hkd ? '港幣 ' + nf(x.hkd) : '缺價格', why: x.r, mate: '',
+    more: `<details class="lrd"><summary><span>同行群組 360・${esc(x.t)}</span><span class="lrd-t">原文</span></summary><small class="lrsrc">${esc(x.text)}</small></details>`,
+    form: `${(x.prices || []).length > 1 ? `<small>文字裡的價格：${x.prices.map((p) => nf(p)).join('、')}</small>` : ''}<label>品名<input class="lxn" value="${esc(d.name != null ? d.name : x.name || '')}" placeholder="例：Mini Lindy 金棕 銀扣 TC 皮"></label><label>港幣<input class="lxh" inputmode="numeric" value="${esc(d.price != null ? d.price : x.hkd || '')}" placeholder="例：64800"></label>`,
+    open: !x.hkd || !x.name || x.listed || !!d.open,
+    go: x.listed ? '<button type="button" class="p" data-lx="上架">改好重上</button>' : '<div class="g2"><button type="button" data-lx="不上">不上</button><button type="button" class="p" data-lx="上架">上架</button></div>' };
 }
-function bindHold(root) {
-  root.querySelectorAll('.lxfix [data-lxedit]').forEach((b4) => b4.addEventListener('click', () => {
-    const f = b4.closest('.lxb').querySelector('.lxform'); if (f) { f.hidden = false; b4.parentElement.hidden = true; const h = f.querySelector('.lxh'); if (h) h.focus(); }
-  }));
-  root.querySelectorAll('.lxfix [data-lx]').forEach((b3) => b3.addEventListener('click', async () => {
-    const box = b3.closest('.lxfix'), act = b3.dataset.lx, msg = box.querySelector('.lxmsg');
-    const name = box.querySelector('.lxn').value.trim(), hkd = box.querySelector('.lxh').value.replace(/[^\d]/g, '');
-    if (act === '上架' && (!name || !hkd)) { msg.textContent = '品名和港幣都要填'; return; }
-    const text = act === '上架' ? `【精品校正】${box.dataset.uid}｜上架｜港幣=${hkd}｜品名=${name.replace(/[｜|]/g, ' ')}` : `【精品校正】${box.dataset.uid}｜不上`;
-    box.querySelectorAll('button').forEach((x) => { x.disabled = true; }); msg.textContent = '送出中…';
-    try {
-      const j = await askApi({ a: 'ask', text });
-      if (!j) { msg.textContent = ''; box.querySelectorAll('button').forEach((x) => { x.disabled = false; }); return; }
-      const label = act === '上架' ? `上架 ${name}・港幣 ${nf(+hkd)}` : '不上';
-      try { const o = JSON.parse(localStorage.getItem('chiu189_luxfix') || '{}'); o[box.dataset.uid] = { label, hkd: act === '上架' ? +hkd : null }; localStorage.setItem('chiu189_luxfix', JSON.stringify(o)); } catch (e) {}
-      msg.textContent = `✓ 已送出（${label}），${lxWhen()}`; setTimeout(renderTodo, 1200);
-    } catch (e) { msg.textContent = e.message === 'pin' ? '密碼不對，請再按一次' : '沒送出去，請再按一次'; box.querySelectorAll('button').forEach((x) => { x.disabled = false; }); }
-  }));
+// ── 精品審核：一次一件（12/26 用戶從三個小樣選 B：照片大，按完自動換下一件）；自己一頁，跟維修待辦分開
+let luxN = 0, lxCur = '', lxAt = 0, lxSig = '', lxOrig = null, lxCool = 0, lxChain = Promise.resolve();
+const lxBusy = {}, lxRedo = {}, lxDraft = {};   // 送出中／按了「重選」的／送失敗時留著你改過的字
+const lxNum = (s) => String(s || '').replace(/[^0-9]/g, '');
+const lxNoCat = (x) => (x.why || []).some((w) => w.includes('包包還是配件'));
+// 全部的件：q＝還要你看的、done＝送出或收好的
+function luxList() {
+  const st = sched().stats || {}, lh = st.luxuryHold || {}, lr = st.luxuryReview || {}, a = luxSent(), b = luxRevSent(), q = [], done = [];
+  (lh.items || []).forEach((x) => {
+    const sv = a[x.uid], lab = sv && typeof sv === 'object' ? sv.label : sv, it = { id: x.uid, x, hold: 1, name: x.name || x.text };
+    const sent = sv && !(x.listed && (typeof sv !== 'object' || +sv.hkd === +x.hkd)) ? lab : '';   // 已上架且價錢等於送出的＝處理好了
+    if (lxBusy[it.id]) done.push(Object.assign(it, { lab: lxBusy[it.id], busy: 1 }));
+    else if (lxRedo[it.id] || (!sent && !x.listed)) q.push(it);
+    else done.push(Object.assign(it, { lab: sent || `已收好・賣 NT$ ${nf(x.sell)}（LINE 打「商品」發出後公開）`, kept: !sent }));
+  });
+  const asOf = Date.parse(String(lr.asOf || '').replace(' ', 'T'));
+  (lr.items || []).forEach((x) => {
+    const sv = b[x.id], lab = sv && typeof sv === 'object' ? sv.label : sv, at = sv && sv.at ? sv.at : 0, it = { id: x.id, x, name: [x.brand, x.name].filter(Boolean).join(' ') };
+    // 12/16：太久以前送的（>2 天）是料商重貼同一件，當新的一件問；送出後清單更新過還在＝沒處理到，叫回來
+    const stale = sv && at && asOf && asOf - at > 2 * 864e5, lost = !stale && sv && at && asOf && asOf - at > 6 * 60e3;
+    if (lxBusy[it.id]) done.push(Object.assign(it, { lab: lxBusy[it.id], busy: 1 }));
+    else if (lxRedo[it.id] || !lab || stale || lost) q.push(Object.assign(it, { lost: lost && !lxRedo[it.id] ? lab : '' }));
+    else done.push(Object.assign(it, { lab }));
+  });
+  return { q, done, more: lr.n > (lr.items || []).length ? `微商相冊共 ${lr.n} 件，先列最新 ${lr.items.length} 件` : '', asOf: lr.asOf || lh.asOf || '' };
 }
-// 精品審核自己一頁（12/24 用戶：直接在桌上開一個快捷，單獨對他）；跟維修待辦分開，不再收合
-let luxN = 0;
+function luxCard(it) {
+  const c = it.hold ? holdHtml(it.x) : reviewHtml(it.x);
+  const edit = it.hold ? '改品名、價格' : lxNoCat(it.x) ? '改品名、價格' : '改品名、價格、分類';
+  return `<div class="lrv lx1" data-id="${esc(it.id)}">
+    <div class="lxph"><div class="ph">${c.ph.map((p, k) => `<span class="${p.qr ? 'qrph' : ''}"><img src="${esc(p.u)}"${k ? ' loading="lazy"' : ''} alt="商品照片 ${k + 1}">${p.qr ? '<i>QR</i>' : ''}</span>`).join('') || '<span class="nop">沒有照片</span>'}</div>${c.ph.length > 1 ? `<b class="lxc">1 / ${c.ph.length}</b>` : ''}</div>
+    <h3>${esc(c.name)}</h3><div class="lxp">${esc(c.price)}</div><div class="why">${esc(c.why)}</div>${it.lost ? `<div class="why">上次送出的「${esc(it.lost)}」好像沒處理到，請再按一次</div>` : ''}
+    ${c.mate}<div class="lxform"${c.open ? '' : ' hidden'}>${c.form}</div><div class="lxgo">${c.go}<span class="lxmsg" role="alert"></span></div>
+    ${c.open ? '' : `<button type="button" class="lxlink" data-lredit="1">${edit}</button>`}${c.more}</div>`;
+}
 function renderLux() {
-  const st = sched().stats || {}, lh = st.luxuryHold, lr = st.luxuryReview, a = luxSent(), b = luxRevSent();
-  luxN = (lh && lh.items ? lh.items.filter((x) => !x.listed && !a[x.uid]).length : 0) + (lr && lr.items ? lr.items.filter((x) => !b[x.id]).length : 0);
-  const html = holdHtml(lh) + reviewHtml(lr);
-  $('#lux').innerHTML = `<div class="bhd"><h2>精品審核</h2><span>${luxN ? `還有 ${luxN} 件` : html ? '都送出了' : ''}</span></div>` + (html || '<div class="empty">現在沒有要你看的精品</div>');
-  const g = $('#badgeL'); g.hidden = !luxN; g.textContent = luxN;
-  bindHold($('#lux')); bindReview($('#lux'));
+  const L = luxList(), n = L.q.length, box = $('#lux'); luxN = n;
+  const g = $('#badgeL'); g.hidden = !n; g.textContent = n;
+  let i = L.q.findIndex((x) => x.id === lxCur); if (i < 0) i = Math.min(lxAt, n - 1);
+  const it = L.q[i], old = box.querySelector('.lx1');
+  lxAt = Math.max(i, 0); lxCur = it ? it.id : '';
+  const nav = n ? `<span class="lxnav"><button type="button" data-lxgo="-1" aria-label="上一件"${n < 2 ? ' disabled' : ''}>‹</button><b>${i + 1} / ${n}</b><button type="button" data-lxgo="1" aria-label="下一件，這件先跳過"${n < 2 ? ' disabled' : ''}>›</button></span>` : `<span>${L.done.length ? '都看完了' : ''}</span>`;
+  const card = it ? luxCard(it) : `<div class="empty">${L.done.length ? '都看完了' : '現在沒有要你看的精品'}</div>`;
+  const done = (L.done.length ? `<details class="lxdone"><summary>已送出 ${L.done.length} 件・${lxWhen()}${L.done.some((x) => x.busy) ? `（${L.done.filter((x) => x.busy).length} 件還在傳）` : ''}</summary>${L.done.map((x) => `<div class="lxd"><div><b>${esc(x.name)}</b><small>${esc(x.lab)}${x.busy ? '・送出中…' : ''}</small></div>${x.busy ? '' : `<button type="button" data-lrredo="${esc(x.id)}">${x.kept ? '改' : '重選'}</button>`}</div>`).join('')}</details>` : '')
+    + (n || L.done.length ? `<div class="sc-foot">${L.asOf ? '更新 ' + esc(String(L.asOf).slice(5).replace('-', '/')) : ''}${L.more ? '・' + L.more : ''}</div>` : '');
+  if (!box.querySelector('.lxhd')) { box.innerHTML = '<div class="bhd lxhd"></div><div id="lxcard"></div><div id="lxdone"></div>'; lxSig = ''; }
+  box.querySelector('.lxhd').innerHTML = `<h2>精品審核</h2>${nav}`;
+  const dz = $('#lxdone'), was = dz.querySelector('details'), wasOpen = was && was.open;
+  dz.innerHTML = done; if (wasOpen && dz.querySelector('details')) dz.querySelector('details').open = true;
+  // 每 5 分鐘自動更新：同一件沒變就不重畫（照片不跳回第一張），正在改字也不蓋掉
+  const f = old && old.dataset.id === lxCur && old.querySelector('.lxform');
+  if (card === lxSig || (f && !f.hidden)) return;
+  lxSig = card; lxOrig = it && Object.assign({}, it.x); $('#lxcard').innerHTML = card;
+  const ph = box.querySelector('.lx1 .ph'), c = box.querySelector('.lxc');
+  if (c) ph.addEventListener('scroll', () => { c.textContent = `${Math.round(ph.scrollLeft / ph.clientWidth) + 1} / ${ph.children.length}`; }, { passive: true });
+  const nx = n > 1 && L.q[(i + 1) % n], u = nx && (nx.hold ? (nx.x.big || [])[0] : (nx.x.qr || []).concat(nx.x.photos || [])[0]);
+  if (u && !$('#pane-lux').hidden) new Image().src = u;   // 下一件的照片先抓好
 }
+function lxTop() { if (scrollY > 100) window.scrollTo({ top: 0 }); }
+// 按了馬上換下一件，後面排隊送；沒送成就放回來（你改過的字留著）
+// 還沒傳完的記在手機裡（lxPend）：關掉網頁，下次打開接著傳
+const lxPend = (f) => { let o = {}; try { o = JSON.parse(localStorage.getItem('chiu189_luxpend') || '{}'); if (f) { f(o); localStorage.setItem('chiu189_luxpend', JSON.stringify(o)); } } catch (e) {} return o; };
+function lxSend(it, text, label, draft, hkd) {
+  const redo = lxRedo[it.id]; lxCool = Date.now() + 700; lxBusy[it.id] = label; delete lxRedo[it.id];   // 換成下一件後 0.7 秒內不收上架／不上：連點兩下不會把還沒看的也送出
+  if (document.activeElement) document.activeElement.blur();
+  renderLux(); lxTop();   // 送出不跳提示：會蓋住下一件的按鈕；看下面「已送出 N 件」
+  lxPend((o) => { o[it.id] = { text, label, hold: it.hold, name: it.name, hkd: hkd || null, draft, at: Date.now() }; });
+  lxPost(it, text, label, draft, hkd, redo);
+}
+function lxPost(it, text, label, draft, hkd, redo, again) {
+  lxChain = lxChain.then(async () => {
+    try {
+      // 上次沒傳完的先查收到了沒：收到過就不再送（重送會把已公開的那件換掉、又變先不公開）
+      const j = again ? await askApi({ a: 'my_requests' }) : null, got = j && (j.requests || []).some((q) => q.text === text && Date.parse(q.at) > again - 6e5);
+      if (!got && !(await askApi({ a: 'ask', text }))) throw new Error('nopin');
+      const k = it.hold ? 'chiu189_luxfix' : 'chiu189_luxrev', o = it.hold ? luxSent() : luxRevSent();
+      o[it.id] = it.hold ? { label, hkd: hkd || null } : { label, at: Date.now() };
+      try { localStorage.setItem(k, JSON.stringify(o)); } catch (e) {}
+      delete lxDraft[it.id];
+    } catch (e) {
+      if (draft) lxDraft[it.id] = draft;
+      if (redo) lxRedo[it.id] = 1;
+      toast(`「${String(it.name).slice(0, 16)}」${e.message === 'pin' || e.message === 'nopin' ? '密碼不對' : '沒送出去'}，已放回來，請再按一次`);
+    }
+    lxPend((o) => { delete o[it.id]; });   // 沒送成的已經放回清單，不會自己再送
+    delete lxBusy[it.id]; renderLux();
+  });
+}
+Object.entries(getPin() ? lxPend() : {}).forEach(([id, p]) => {   // 上次沒傳完的接著傳；放超過 12 小時的不送，讓你重看
+  if (Date.now() - p.at > 432e5) { lxPend((o) => { delete o[id]; }); return; }
+  lxBusy[id] = p.label; lxPost({ id, hold: p.hold, name: p.name }, p.text, p.label, p.draft, p.hkd, 0, p.at);
+});
+// 表單裡的字：只記真的改過的（沒動過的格子記 null，之後照最新資料顯示）
+function lxForm() {
+  const box = $('#lux .lx1'), o = lxOrig; if (!box || !o) return null;
+  const v = (s) => { const el = box.querySelector(s); return el ? el.value.trim() : ''; }, nq = box.querySelector('.lrnoqr input');
+  const n = v('.lxn, .lrn'), pr = lxNum(v('.lxh, .lrp')), d = { name: n !== String(o.name || '').trim() ? n : null, price: pr !== lxNum(o.uid ? o.hkd : o.price) ? pr : null, cat: v('.lrc'), noqr: !!(nq && nq.checked) };
+  d.open = d.name != null || d.price != null || !!d.cat;
+  return d.open || d.noqr ? d : null;
+}
+function lxKeep() { const box = $('#lux .lx1'), d = lxForm(); if (!box) return; if (d) lxDraft[box.dataset.id] = d; else delete lxDraft[box.dataset.id]; }   // 換去看別件，打到一半的字留著
+$('#lux').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if ((b.closest('.lxgo') || b.dataset.lrredo) && Date.now() < lxCool) return;
+  if (b.dataset.lxgo || b.dataset.lrredo) lxKeep();
+  if (b.dataset.lxgo) { const q = luxList().q; if (q.length) { lxAt = (lxAt + +b.dataset.lxgo + q.length) % q.length; lxCur = q[lxAt].id; renderLux(); lxTop(); } return; }
+  if (b.dataset.lrredo) { lxRedo[b.dataset.lrredo] = 1; lxCur = b.dataset.lrredo; renderLux(); window.scrollTo({ top: 0 }); return; }
+  const box = b.closest('.lx1'); if (!box) return;
+  if (b.dataset.lredit) { box.querySelector('.lxform').hidden = false; b.hidden = true; box.querySelector('.lxform input').focus(); return; }
+  const it = luxList().q.find((x) => x.id === box.dataset.id), msg = box.querySelector('.lxmsg'), val = (s) => { const el = box.querySelector(s); return el ? el.value.trim() : ''; };
+  if (!it) { renderLux(); return; }
+  const nq = box.querySelector('.lrnoqr input'), draft = lxForm();   // 跟畫這張卡當時的資料比：開著表單時價格被更新，不能當成你改的
+  if (b.dataset.lx) {
+    const act = b.dataset.lx, name = val('.lxn').replace(/[｜|]/g, ' '), hkd = lxNum(val('.lxh'));
+    if (act === '不上') { lxSend(it, `【精品校正】${it.id}｜不上`, '不上', draft); return; }
+    if (!name || !+hkd) { msg.textContent = '品名和港幣都要填'; return; }
+    lxSend(it, `【精品校正】${it.id}｜上架｜港幣=${hkd}｜品名=${name}`, `上架 ${name}・港幣 ${nf(+hkd)}`, draft, +hkd);
+  } else if (b.dataset.lr) {
+    const act = b.dataset.lr, noqr = act === '拿掉QR上架' || (act === '上架' && nq && nq.checked), cs = box.querySelector('.lrc');
+    if (act === '不上') { lxSend(it, `【精品校正】審核:${it.id}｜不上`, '不上', draft); return; }
+    // 只送有改的那幾格：價錢沒動就不送，免得被當成你手改過的價
+    const cat = b.dataset.cat || (cs ? cs.value : ''), catn = b.dataset.catname || (cat ? cs.options[cs.selectedIndex].text : '');
+    const f = draft || {}, name = (f.name || '').replace(/[｜|=]/g, ' ').trim(), tw = f.price || '';
+    if (tw && (+tw < 1000 || +tw > 2000000)) { msg.textContent = '台幣看起來不對'; return; }
+    const text = name || tw ? `改｜品名=${name}｜台幣=${tw}${cat ? '｜分類=' + cat : ''}${noqr ? '｜QR=拿掉' : ''}` : `${noqr ? '拿掉QR上架' : '上架'}${cat ? '｜分類=' + cat : ''}`;
+    lxSend(it, `【精品校正】審核:${it.id}｜${text}`, `${noqr ? '拿掉 QR 照、' : ''}上架${catn ? `到「${catn}」` : ''}${name ? '・' + name : ''}${tw ? '・NT$ ' + nf(+tw) : ''}`, draft);
+  }
+});
 // 12/25：圖文每晚 8:10 做隔天 11 點那篇，本來就不會先存好幾天 → 還沒輪到的日子不算缺。
 // 那天的圖文：'set' 已排、'ok' 已審等排程、'wait' 有稿等你審、'' 沒有（按「不發」的不算）
 function imgDay(k) {
