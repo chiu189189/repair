@@ -276,6 +276,7 @@ textarea:focus, .datebox input:focus { outline: 2px solid var(--accent); outline
 .tpick { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 2px 14px; box-shadow: var(--shadow); }
 .tpick button { display: flex; gap: 10px; align-items: center; width: 100%; min-height: 56px; padding: 10px 0; text-align: left; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font-size: 15px; line-height: 1.45; cursor: pointer; }
 .tpick button:first-child { border-top: 0; }
+.tpick .tpst { display: flex; gap: 10px; align-items: center; min-height: 56px; padding: 10px 0; font-size: 15px; line-height: 1.45; font-weight: 600; } .tpick .tpst small { font-weight: 400; }
 .tpick .k { flex: none; font-size: 12px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: var(--soft); color: var(--gold); }
 .tpick .tx { flex: 1; min-width: 0; } .tpick .tx small { display: block; color: var(--sub); font-size: 13px; }
 .tpick .go { flex: none; border: 1px solid var(--accent); color: var(--gold); font-weight: 600; font-size: 13px; padding: 6px 11px; border-radius: 999px; }
@@ -1646,10 +1647,20 @@ function todoDot() {
 }
 // 12/23：店角色教學片選題（AI分身/店角色/工具/teach.py）：下一支的前一天 9 點給 4 個候選，點兩下＝寫台詞；台詞通過才用布丁做片
 function isTeach(r) { return /^(teach|tvid)-/.test((r && r.id) || ''); }
+// 這一列的狀態：Mac 每 15 分鐘才同步一次，剛按完決定要看 decisions，不然會一直寫「等你審」又點不到（用戶 12/26）
+function teachDoing(d) {
+  if (!/等你審/.test(d.stage)) return { k: d.stage, s: '做好會出現在上面、傳通知給你' };
+  const vid = /影片/.test(d.stage), r = reviews().find((x) => (x.id || '').startsWith(vid ? 'tvid-' : 'teach-')), c = r && (data.decisions || {})[r.id];
+  if (!r) return { k: '處理中', s: '等 Mac 更新，最多 15 分鐘' };
+  if (!c) return { k: d.stage, s: '點一下看卡片', go: true };
+  if (c.decision === 'ok') return { k: '已通過', s: vid ? '15 分鐘內自動排好' : '15 分鐘內布丁開始做片' };
+  return c.note === '不發' ? { k: '不做了', s: '15 分鐘內拿掉' } : { k: '修改中', s: '改好會放回上面、傳通知給你' };
+}
 function teachHtml(t) {
   if (!t) return '';
   const md = (k) => { const d = new Date(k + 'T00:00:00'); return `${d.getMonth() + 1}/${d.getDate()}（${WD[d.getDay()]}）`; };
-  if (t.doing) return `<div class="sec">教學片<i>${esc(t.doing.for ? md(t.doing.for) + ' 晚上 7 點' : '')}</i></div><div class="tpick"><button type="button" disabled><span class="k">${esc(t.doing.stage)}</span><span class="tx">${esc(t.doing.title)}<small>${/等你審/.test(t.doing.stage) ? '卡片在上面「一次看一件」' : '做好會出現在上面、傳通知給你'}</small></span></button></div>`;
+  if (t.doing) { const w = teachDoing(t.doing), row = `<span class="k">${esc(w.k)}</span><span class="tx">${esc(t.doing.title)}<small>${esc(w.s)}</small></span>`;
+    return `<div class="sec">教學片<i>${esc(t.doing.for ? md(t.doing.for) + ' 晚上 7 點' : '')}</i></div><div class="tpick">${w.go ? `<button type="button" data-go="review">${row}<span class="go">去審</span></button>` : `<div class="tpst">${row}</div>`}</div>`; }
   if (!(t.items || []).length || !t.for) return '';
   return `<div class="sec">下一支教學片做哪個？<i>${md(t.for)} 晚上 7 點・點兩下選一個，先寫台詞給你看</i></div><div class="tpick">` + t.items.map((x) =>
     `<button type="button" data-tt="${esc(x.title)}" aria-pressed="false"><span class="k">教學片</span><span class="tx">${esc(x.title)}<small>${esc(x.why || '')}</small></span><span class="go">選這個</span></button>`).join('') + '</div>';
