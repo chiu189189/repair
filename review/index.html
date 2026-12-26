@@ -1415,7 +1415,7 @@ const nf = (x) => (x == null ? '—' : Number(x).toLocaleString('zh-TW'));
 function luxSent() { try { return JSON.parse(localStorage.getItem('chiu189_luxfix') || '{}'); } catch (e) { return {}; } }
 function holdHtml(lh) {
   const fixSent = (() => { try { return JSON.parse(localStorage.getItem('chiu189_luxfix') || '{}'); } catch (e) { return {}; } })();
-  return lh && lh.n ? `<div class="sc"><div class="sc-desc">同行群組 360 這幾則程式看不懂，沒自動上架。改好品名、港幣按「上架」，早上 9 點、晚上 9 點收進批發專區，<b>先不公開</b>，等 LINE 打「商品」發出去才公開；不要的按「不上」。你改的我會記住，下次同一則重貼照做；同一種情況連續照建議 5 次，以後就自動上。</div>`
+  return lh && lh.n ? `<div class="sc">`
     + lh.items.map((x) => {
       const sv = fixSent[x.uid], sentLabel = sv && typeof sv === 'object' ? sv.label : sv;
       // 送出後還沒處理完才顯示「已送出」；已上架且價錢等於送出的＝處理好了
@@ -1455,7 +1455,7 @@ function reviewHtml(lr) {
   if (!lr || !lr.n) return '';
   const sent = luxRevSent();
   const nm = (x) => [x.brand, x.name].filter(Boolean).join(' ');
-  return `<div class="sc"><div class="sc-desc">微商相冊這幾件程式沒把握，<b>先不上</b>商品頁、LINE 也不發。看一下照片，沒問題按「上架」，有問題按「不上」；早上 9 點、晚上 9 點處理。${lr.n > lr.items.length ? `共 ${lr.n} 件，先列最新 ${lr.items.length} 件，按完會補上來。` : ''}</div>`
+  return `<div class="sc">`
     + lr.items.map((x) => {
       // 送出後清單已經更新過（Mac 5 分鐘處理一次），這件還在＝沒處理到 → 按鈕叫回來
       const sv = sent[x.id], lab = sv && typeof sv === 'object' ? sv.label : sv, at = sv && sv.at ? sv.at : 0;
@@ -1484,7 +1484,7 @@ function reviewHtml(lr) {
               <div class="lxbtn"><button type="button" class="ok" data-lr="改">改好上架</button><button type="button" data-lrcancel="1">取消</button><span class="lxmsg"></span></div></div>`}
       </div>`;
     }).join('')
-    + `<div class="sc-foot">精品批發的事，跟維修無關・更新 ${esc(String(lr.asOf || '').slice(5).replace('-', '/'))}</div></div>`;
+    + `<div class="sc-foot">精品批發的事，跟維修無關・更新 ${esc(String(lr.asOf || '').slice(5).replace('-', '/'))}${lr.n > lr.items.length ? `・共 ${lr.n} 件，先列最新 ${lr.items.length} 件` : ''}</div></div>`;
 }
 function bindReview(root) {
   root.querySelectorAll('.lrv [data-lredit]').forEach((b) => b.addEventListener('click', () => {
@@ -2605,7 +2605,7 @@ document.addEventListener('click', async (e) => {
 });
 
 // ⑤ 🎬 剪片（2026-11-21）：資料＝行程同步帶上來的 sched().video（素材資料夾、剪好的片＋小圖），
-// 進度＝交代裡的【剪片】【剪片修改】【剪片定案】（跟 LINE 秘書同一份；Mac 每 15 分鐘接手，line_video.py）
+// 進度＝交代裡的【剪片】【剪片修改】【剪片定案】【剪片發片】（跟 LINE 秘書同一份；Mac 每 15 分鐘接手，line_video.py）
 let vidReqs = null, vidAt = 0, vidOpen = '';
 const keyName = (key) => dn(String(key).split(':').slice(1).join(':'));   // 12/5 用戶：片名照資料夾原樣（12/3 15pro更換電池，不要 12315pro更換電池）
 const jobOf = (key) => String(key).split(':').slice(1).join(':').replace(/[^\p{L}\p{N}_-]+/gu, '').slice(0, 30) || '影片';
@@ -2614,7 +2614,7 @@ const b64u = (t) => btoa(unescape(encodeURIComponent(t))).replace(/\+/g, '-').re
 // 11/30 審片小幫手分段送的【審片意見】片名｜批號｜k/n｜…：只看第 1 段、當成「剪片修改」
 const vParse = (t) => {
   const s = /^【審片意見】([^｜]*)｜[^｜]*｜(\d+)\/\d+｜/.exec(t || ''); if (s) return s[2] === '1' ? { kind: '剪片修改', arg: s[1].trim(), note: '審片小幫手的修改' } : null;
-  const m = /^【(剪片|剪片修改|剪片定案)】([^｜]*)(?:｜([\s\S]*))?$/.exec(t || ''); return m ? { kind: m[1], arg: m[2].trim(), note: (m[3] || '').trim() } : null; };
+  const m = /^【(剪片|剪片修改|剪片定案|剪片發片)】([^｜]*)(?:｜([\s\S]*))?$/.exec(t || ''); return m ? { kind: m[1], arg: m[2].trim(), note: (m[3] || '').trim() } : null; };
 const hm = (s) => (s ? String(s).slice(5, 16).replace('-', '/').replace('T', ' ') : '');
 // 12/14 用戶：同一個資料夾跳出兩張「排隊中」→ 重讀還在路上時按了剪片，舊清單晚回來蓋掉，「剪這個」又出現、又按一次；送出過就丟掉這次舊結果
 let vidGen = 0;
@@ -2742,16 +2742,19 @@ function renderVideo() {
   if (!box) return;
   if (!v) { box.innerHTML = '<div class="empty">剪片資料還沒同步上來（店裡電腦每 15 分鐘送一次）</div>'; $('#badgeV').hidden = true; return; }
   const reqs = (vidReqs || []).map((q) => Object.assign({ q }, vParse(q.text))).filter((x) => x.kind);
+  const vEnd = (x) => x.kind === '剪片定案' || x.kind === '剪片發片';   // 12/26：確認發片＝定案＋放進待發
   const live = reqs.filter((x) => ['new', 'doing'].includes(x.q.status));
   const recent = (x) => Date.now() - new Date(x.q.at).getTime() < 3 * 864e5;
   const jobs = v.jobs || [], byJob = {}; jobs.forEach((j) => { byJob[j.job] = j; });
   // 已送出還沒被 Mac 接手的定案／修改：那支先不給按鈕
-  const pendingOn = (job) => live.find((x) => x.kind !== '剪片' && x.arg === job);
+  // 確認發片 Mac 做完、但這頁資料還沒同步時，按鈕也不能再出現（不然按「不發」會以為擋下來了）
+  const pendingOn = (job) => live.find((x) => x.kind !== '剪片' && x.arg === job)
+    || reqs.find((x) => x.kind === '剪片發片' && x.arg === job && x.q.status === 'done' && x.note === 'v' + ((byJob[job] || {}).ver || 1));
   const ready = jobs.filter((j) => j.status === 'done');
   // 先開工的排上面；剛送出、還掛在「剪好等你看」那張卡上的修改不重複列
   // 12/3 用戶：按了修改卻沒看到「排隊中」→ 剪好的片送修改也列進來（原本只掛在上面那張卡）
-  const working = live.filter((x) => x.kind !== '剪片定案').sort((x, y) => (y.q.status === 'doing') - (x.q.status === 'doing') || String(x.q.at).localeCompare(String(y.q.at)));
-  const finals = live.filter((x) => x.kind === '剪片定案');
+  const working = live.filter((x) => !vEnd(x)).sort((x, y) => (y.q.status === 'doing') - (x.q.status === 'doing') || String(x.q.at).localeCompare(String(y.q.at)));
+  const finals = live.filter(vEnd);
   // 11/22：同一支片後來又送過（重剪、修改、定案），舊的「沒做成」就不再掛著
   const jobName = (x) => (x.kind === '剪片' ? jobOf(x.arg) : x.arg);
   const failed = reqs.filter((x) => x.q.status === 'need_you' && recent(x)
@@ -2763,14 +2766,14 @@ function renderVideo() {
   const playHref = (j) => (j.play ? 'shen.html#b=' + b64u(j.play) + '&j=' + b64u(j.job) + (j.shen ? '&d=' + b64u(j.shen) : '') : vidUrl(j.preview));
   const vCard = (j) => {
     const p = pendingOn(j.job);
-    return `<button type="button" class="vwc" data-vw="${esc(j.job)}"><span class="p">${vwPic(j)}${vSeen()[vKey(j)] ? '' : '<b class="vnew">新</b>'}${p ? `<span class="sent">${p.kind === '剪片定案' ? '已送出結案' : '已送出修改'}</span>` : ''}</span><strong>${esc(j.hook || j.title || dn(j.job))}</strong><small>${esc(vwMeta(j))}</small></button>`;
+    return `<button type="button" class="vwc" data-vw="${esc(j.job)}"><span class="p">${vwPic(j)}${vSeen()[vKey(j)] ? '' : '<b class="vnew">新</b>'}${p ? `<span class="sent">${p.kind === '剪片發片' ? '已確認發片' : p.kind === '剪片定案' ? '已收掉' : '已送出修改'}</span>` : ''}</span><strong>${esc(j.hook || j.title || dn(j.job))}</strong><small>${esc(vwMeta(j))}</small></button>`;
   };
   const vInfo = (j) => {
     const p = pendingOn(j.job), open = vidOpen === 'fix:' + j.job, t = j.title || dn(j.job);
     return `<h2 id="vwT">${esc(j.hook || t)}</h2><div class="vwmt">${esc((j.hook && j.hook !== t ? t + '・' : '') + vwMeta(j))}</div>${open ? '' : j.lead ? `<p>開頭：${esc(j.lead)}</p>` : ''}
-      ${p ? `<div class="tag ok">✓ 已送出${p.kind === '剪片定案' ? '定案' : `修改「${esc(p.note.slice(0, 40))}」`}，${String(p.q.reply || '').includes('排隊') ? '排隊中，前面那支剪完就換這支' : 'Mac 15 分鐘內接手'}</div>` : ''}
+      ${p ? `<div class="tag ok">✓ ${p.kind === '剪片發片' ? '已確認發片' : p.kind === '剪片定案' ? '不發，收掉' : '已送出'}${vEnd(p) ? '' : `修改「${esc(p.note.slice(0, 40))}」`}，${p.q.status === 'done' ? '已放進待發，文案寫好會通知你' : String(p.q.reply || '').includes('排隊') ? '排隊中，前面那支剪完就換這支' : 'Mac 15 分鐘內接手'}</div>` : ''}
       ${open ? `<div class="vform"><textarea id="vnote" placeholder="要改哪裡？例：開頭太長剪掉 3 秒、馬賽克再小一點">${esc(vw.draft[j.job] || '')}</textarea><div class="btns"><button type="button" class="ghost" data-v="cancel">取消</button><button type="button" class="okb" data-v="fix">送出修改</button></div></div>` : ''}
-      ${p || open ? '' : `<div class="fxa"><button type="button" data-v="openfix">要改</button><a data-seen="${esc(vKey(j))}" href="${playHref(j)}">▶ 看片</a><button type="button" class="okb" data-v="final">${ic('check')}好了，結案</button></div>`}`;
+      ${p || open ? '' : `<div class="fxa n4"><button type="button" data-v="final">不發</button><button type="button" data-v="openfix">要改</button><a data-seen="${esc(vKey(j))}" href="${playHref(j)}">▶ 看片</a><button type="button" class="okb" data-v="send" data-ver="${esc(j.ver || 1)}">${ic('check')}確認發片</button></div>`}`;
   };
   ready.sort((x, y) => String(y.end || '').localeCompare(String(x.end || '')));   // 新剪好的在前面
   if (ready.length) B.push(`<div class="sec">剪好等你看 <i>${ready.length}</i></div><div id="vwslot"></div>`);
@@ -2780,7 +2783,7 @@ function renderVideo() {
     return `<div class="card"><div class="vtitle">${esc(j.title || (x.kind === '剪片' ? keyName(x.arg) : dn(job)))} <span class="pill ${doing ? 'vid' : ''}">${doing ? (x.kind === '剪片修改' ? '照意見改中' : '剪片中') : '排隊中'}</span></div>
       <div class="vpath">${doing ? vStep(j) : esc(x.q.reply || 'Mac 15 分鐘內接手')}${x.note ? `<br>交代：${esc(x.note)}` : ''}</div>
       ${doing ? (VSTEPS.indexOf(j.step) >= 0 ? vDots(VSTEPS.indexOf(j.step)) : '<div class="vbar"><i></i></div>') : ''}</div>`;
-  }).concat(finals.filter((x) => !byJob[x.arg] || byJob[x.arg].status !== 'done').map((x) => `<div class="card"><div class="vtitle">${esc((byJob[x.arg] || {}).title || dn(x.arg))} <span class="pill">定案處理中</span></div><div class="vpath">預覽留在 iCloud 維修影片，確認後你自己丟待發；有人臉會提醒你先用剪映打馬賽克</div></div>`))
+  }).concat(finals.filter((x) => !byJob[x.arg] || byJob[x.arg].status !== 'done').map((x) => `<div class="card"><div class="vtitle">${esc((byJob[x.arg] || {}).title || dn(x.arg))} <span class="pill">${x.kind === '剪片發片' ? '放進待發中' : '收掉中'}</span></div><div class="vpath">${x.kind === '剪片發片' ? '接著寫文案，寫好會通知你審' : '不會發，預覽留在 iCloud 維修影片'}</div></div>`))
     .concat(failed.map((x) => `<div class="card"><div class="vtitle">${esc((byJob[jobName(x)] || {}).title || (x.kind === '剪片' ? keyName(x.arg) : dn(x.arg)))} ${String(x.q.reply || '').includes('馬賽克') ? '<span class="pill img">要打馬賽克</span>' : '<span class="pill bad">沒做成</span>'}</div><div class="vpath">${esc(x.q.reply || '')}</div></div>`));
   // 12/3 用戶：剛剪好的片不見了 → 請求已結束、但片子狀態（每 15 分鐘同步）還寫剪片中，兩邊都不列；補一張「剛剪好」
   jobs.filter((j) => j.status === 'doing' && !working.some((x) => jobName(x) === j.job) && !failed.some((x) => jobName(x) === j.job)
@@ -2834,7 +2837,10 @@ const vidClick = async (e) => {
     if (!(await vidSend(`【剪片修改】${card.dataset.job}｜${n}`, '✏️ 收到，改好會再通知你'))) b.disabled = false; else delete vw.draft[card.dataset.job];
   } else if (act === 'final') {
     b.disabled = true;
-    if (!(await vidSend(`【剪片定案】${card.dataset.job}`, '👍 結案：15 分鐘內 Mac 清掉舊版、查有沒有拍到臉，卡片就收起來；片子確認後你自己丟待發'))) b.disabled = false;
+    if (!(await vidSend(`【剪片定案】${card.dataset.job}`, '收到，這支不發；預覽留在 iCloud 維修影片'))) b.disabled = false;
+  } else if (act === 'send') {
+    b.disabled = true;
+    if (!(await vidSend(`【剪片發片】${card.dataset.job}｜v${b.dataset.ver}`, '👍 確認發片：Mac 15 分鐘內接手寫文案，寫好通知你審，文案通過才會排程'))) b.disabled = false;
   }
 };
 $('#video').addEventListener('click', vidClick); $('#vwd').addEventListener('click', vidClick);
