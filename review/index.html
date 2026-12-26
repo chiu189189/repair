@@ -2494,9 +2494,11 @@ async function askApi(body) {
   if (!j.ok) throw new Error(j.error);
   return j;
 }
+// 交代清單裡的素材資料夾日期跟 Finder 一樣用斜線（12/26 用戶：12:25 要是 12/25）；12:25 這種時間不動
+const fdate = (s) => String(s || '').replace(/(?:ssd|icloud):([^｜」\n]+)/g, (_, n) => n.replace(/:/g, '/')).replace(/(^|[^\d:])(\d{1,2}):(\d{1,2})(?= ?待命名)/g, '$1$2/$3');
 function renderAsk(list) {
   const st = { new: ['等處理', ''], done: ['已處理', 'ok'], need_you: ['要你處理', 'bad'] };
-  $('#askList').innerHTML = (list || []).map((q) => { const [lab, cls] = st[q.status] || [q.status, '']; return `<div class="req"><div class="q">${esc(q.text)}</div>${q.reply ? `<div class="a">${esc(q.reply)}</div>` : ''}<div class="s"><span>${new Date(q.at).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })}</span><span class="pill ${cls}">${esc(lab)}</span></div></div>`; }).join('') || '<div class="empty">還沒有問過問題</div>';
+  $('#askList').innerHTML = (list || []).map((q) => { const [lab, cls] = st[q.status] || [q.status, '']; return `<div class="req"><div class="q">${esc(fdate(q.text))}</div>${q.reply ? `<div class="a">${esc(fdate(q.reply))}</div>` : ''}<div class="s"><span>${new Date(q.at).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })}</span><span class="pill ${cls}">${esc(lab)}</span></div></div>`; }).join('') || '<div class="empty">還沒有問過問題</div>';
 }
 async function loadAsk() {
   $('#askList').innerHTML = '<div class="empty">載入中…</div>';
