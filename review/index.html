@@ -249,9 +249,6 @@ textarea:focus, .datebox input:focus { outline: 2px solid var(--accent); outline
 .seg button { flex: 1; min-height: 38px; border: 0; background: none; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--sub); cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
 .capbox { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.65; background: var(--soft); border-radius: var(--r-md); padding: 12px 14px; margin-top: 8px; max-height: 320px; overflow: auto; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
-.chips button { min-height: 38px; padding: 6px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font-size: 14px; cursor: pointer; }
-.chips button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 
 /* 首頁：已處理 */
 .card.done { padding: 10px 12px 10px 14px; margin-bottom: 8px; box-shadow: none; }
@@ -704,7 +701,6 @@ body { font-size: 15px; letter-spacing: -.003em; }
 .statebox button, .vbtn { border-radius: 99px; font-weight: 500; }
 .todo .go, .tpick .go { font-weight: 500; }
 .undo { font-weight: 500; }
-.chips button { font-size: 13.5px; }
 .seg button { font-weight: 500; }
 .seg2 button { font-weight: 500; }
 /* 清單一行 */
@@ -1727,7 +1723,7 @@ function fullCard(r, i) {
       <ul class="check">${(r.check || []).map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
       <div class="capbox">${esc(th)}</div>
       ${st === 'wait' ? `<div class="btns"><button type="button" class="okb" data-act="ok">通過，馬上發</button><button type="button" data-act="fix">要改</button><button type="button" data-act="hotno">不發</button></div>
-      <div class="fixbox" hidden><div class="chips">${['文案再短一點', '口氣再好笑一點', '換一張圖', '圖上的字改一下', '傳聞要寫清楚'].map((c) => `<button type="button" data-chip="${esc(c)}" aria-pressed="false">${esc(c)}</button>`).join('')}</div><textarea placeholder="點上面的選項，或自己寫：例如文案改成「…」、圖換成背面"></textarea><div class="note2">Claude 改好會放回這裡、傳 LINE 給你，再按通過才發。熱議有時效，大約 10～20 分鐘改好。</div><div class="btns"><button type="button" class="okb" data-act="sendfix">送出意見</button><button type="button" data-act="cancel">取消</button></div></div>` : '<div class="btns"><button type="button" class="ghost" data-act="clear">按錯了，撤回決定</button></div>'}
+      <div class="fixbox" hidden><textarea placeholder="寫要改哪裡：例如文案改成「…」、圖換成背面"></textarea><div class="note2">Claude 改好會放回這裡、傳 LINE 給你，再按通過才發。熱議有時效，大約 10～20 分鐘改好。</div><div class="btns"><button type="button" class="okb" data-act="sendfix">送出意見</button><button type="button" data-act="cancel">取消</button></div></div>` : '<div class="btns"><button type="button" class="ghost" data-act="clear">按錯了，撤回決定</button></div>'}
     </div>`; }
     const tag = st === 'ok' ? '<span class="tag ok">已通過・等自動排程</span>' : st === 'fix' ? `<span class="tag fix">${d.note === '解說片不要' ? '不要・圖文照發，等系統拿掉' : d.note === '不發' && isTeach(r) ? '不做・等系統拿掉' : '已退回・等 Claude 改'}</span>` : r.auto ? '<span class="tag wait">沒按「不要」會自動換成影片</span>' : '';
     const caps = r.caps || {}, n = (r.imgs || []).length || r.nimg || 0;
@@ -1743,7 +1739,7 @@ function fullCard(r, i) {
         return `<div class="seg" role="group" aria-label="文案">${ks.map((k, j) => `<button type="button" data-cap="${k}" aria-pressed="${j === 0}">${lab(k)}</button>`).join('')}</div><div class="capbox">${esc(caps[ks[0]])}</div>`; })()}
       <div class="btns"><button type="button" class="okb" data-act="ok"${st === 'ok' ? ' disabled' : ''}>${st === 'ok' ? '已通過 ✓' : isTeach(r) ? (r.kind === 'teach' ? '通過做片' : '通過排程') : '通過'}</button>${r.auto || isTeach(r) ? '' : '<button type="button" data-act="date">改日期</button>'}<button type="button" data-act="fix">要改</button>${r.auto && st === 'wait' ? '<button type="button" data-act="expno">不要</button>' : ''}${isTeach(r) && st === 'wait' ? '<button type="button" data-act="teachno">不做</button>' : ''}</div>
       <div class="datebox" hidden><input type="date" min="${dayKey(new Date(Date.now() + 864e5))}"><div class="note2">選好日期按「用這天通過」，${r.kind === 'vid' ? '晚上 7 點' : '中午 11 點'}發。那天已經有貼文會自動順延。不用 Claude 改稿。</div><div class="btns"><button type="button" class="okb" data-act="okdate">用這天通過</button><button type="button" data-act="cancel">取消</button></div></div>
-      <div class="fixbox" hidden><div class="chips">${(r.kind === 'teach' ? ['台詞再短一點', '第一句再吸引人', '講更白話', '換一個重點'] : isTeach(r) ? ['字太小', '字幕對不上嘴', '黃字換一句', '字壓到臉'] : r.kind === 'vid' ? ['開頭再好笑一點', '文案短一點', '換 hashtag', '機型寫錯了'] : ['換封面', '標題再短一點', '口氣再好笑一點', '圖片字太多', 'Threads 換一句']).map((c) => `<button type="button" data-chip="${esc(c)}" aria-pressed="false">${esc(c)}</button>`).join('')}</div><textarea placeholder="點上面的選項，或自己寫：例如第 3 張字太多、換題目"></textarea><div class="note2">一次把意見寫完整，Claude 只要改一次，比較省額度。</div><div class="btns"><button type="button" class="okb" data-act="sendfix">送出意見</button><button type="button" data-act="cancel">取消</button></div></div>
+      <div class="fixbox" hidden><textarea placeholder="寫要改哪裡：例如第 3 張字太多、換題目"></textarea><div class="note2">一次把意見寫完整，Claude 只要改一次，比較省額度。</div><div class="btns"><button type="button" class="okb" data-act="sendfix">送出意見</button><button type="button" data-act="cancel">取消</button></div></div>
       ${st !== 'wait' ? '<div class="btns"><button type="button" class="ghost" data-act="clear">按錯了，撤回決定</button></div>' : ''}
     </div>`;
   })();
@@ -1902,8 +1898,7 @@ let fxRest = false, fxId = '', fxPos = 0, fxN = 0, fxAnim = 0, fxMore = false;
 function fxSave() {
   const st = $('#list .fxstage'); if (!st) return null; const o = {}, ae = document.activeElement;
   st.querySelectorAll('.card').forEach((c) => { const tas = [...c.querySelectorAll('textarea')], di = c.querySelector('.datebox input');
-    o[c.id] = { open: c.classList.contains('open'), fix: !!c.querySelector('.fixbox:not([hidden])'), date: !!c.querySelector('.datebox:not([hidden])'), ta: tas.map((t) => t.value), dv: di ? di.value : '', foc: tas.indexOf(ae),
-      chips: [...c.querySelectorAll('button[data-chip][aria-pressed="true"]')].map((b) => b.dataset.chip) }; });
+    o[c.id] = { open: c.classList.contains('open'), fix: !!c.querySelector('.fixbox:not([hidden])'), date: !!c.querySelector('.datebox:not([hidden])'), ta: tas.map((t) => t.value), dv: di ? di.value : '', foc: tas.indexOf(ae) }; });
   return o;
 }
 function fxRestore(o) {
@@ -1912,7 +1907,6 @@ function fxRestore(o) {
     if (v.open) openFull(c, true);
     const fb = c.querySelector('.fixbox'), db = c.querySelector('.datebox');
     if (fb && v.fix) fb.hidden = false; if (db && v.date) db.hidden = false; if (db && v.dv) db.querySelector('input').value = v.dv;
-    v.chips.forEach((k) => { const b = [...c.querySelectorAll('button[data-chip]')].find((x) => x.dataset.chip === k); if (b) b.setAttribute('aria-pressed', 'true'); });
     const tas = c.querySelectorAll('textarea'); tas.forEach((t, k) => { if (v.ta[k] != null) t.value = v.ta[k]; });
     if (v.foc >= 0 && tas[v.foc]) tas[v.foc].focus({ preventScroll: true }); });
 }
@@ -2433,8 +2427,6 @@ function openFull(card, force) {
 function listClick(e) {
   const cb = e.target.closest('button[data-cap]');
   if (cb) { const card = cb.closest('.card'), r = reviews()[+card.dataset.i]; card.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === cb))); card.querySelector('.capbox').textContent = (r.caps || {})[cb.dataset.cap] || ''; return; }
-  const ch = e.target.closest('button[data-chip]');
-  if (ch) { const ta = ch.closest('.fixbox').querySelector('textarea'), on = ch.getAttribute('aria-pressed') !== 'true', c = ch.dataset.chip; ch.setAttribute('aria-pressed', String(on)); const parts = ta.value.split('、').map((x) => x.trim()).filter(Boolean).filter((x) => x !== c); if (on) parts.push(c); ta.value = parts.join('、'); return; }
   if (e.target.closest('a.vplay, a.fxplay')) return;   // 12/10 解說片 ▶：直接開影片，不展開卡片
   const fx = e.target.closest('[data-fx]'); if (fx) { fxGo(+fx.dataset.fx, 0, !fx.closest('.fxdots')); return; }
   if (e.target.closest('[data-fxskip]')) { fxStep(1); return; }
