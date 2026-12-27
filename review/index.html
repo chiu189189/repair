@@ -1645,14 +1645,14 @@ function renderTodo() {
   // 招呼語＋總件數
   const hr = now.getHours(), hi = hr < 11 ? '早安' : hr < 18 ? '午安' : '晚安';
   const SR = sortReview(), waitN = SR.n, cmtN = SR.c, total = waitN + cmtN + out.length;
-  const hs = [[waitN, '等你按'], [out.length, '要處理'], [cmtN, '則留言'], [fixes, '篇 Claude 改稿中']].filter((x) => x[0]);
+  const hs = [[waitN, '等你按'], [out.length, '要處理'], [cmtN, '則留言私訊'], [fixes, '篇 Claude 改稿中']].filter((x) => x[0]);
   // 12/22 C 格子版：等你按（白底）／留言／要處理／改稿中，熱議另起一整排倒數；點了跳到那一件
   const ge = $('#greet'), d0 = new Date(), hot0 = SR.hot[0] && SR.hot[0][0];
   const hotLeft = hot0 ? (() => { const ex = hotExpire(hot0.id), l = ex ? (ex - Date.now()) / 36e5 : 9; return l < 1 ? `剩 ${Math.max(1, Math.round(l * 60))} 分` : `剩 ${Math.round(l)} 小時`; })() : '';
   ge.className = 'greet';
   ge.innerHTML = bento('hero-review', `${hi}，老闆`, `${d0.getMonth() + 1}/${d0.getDate()} 週${WD[d0.getDay()]}`, total ? [
     [waitN, '等你按', { hi: 1, go: 'list' }],
-    [cmtN, '則留言要回', cmtN ? { go: 'fx:' + SR.cmt[0][0].id } : {}],
+    [cmtN, '則留言私訊要回', cmtN ? { go: 'fx:' + SR.cmt[0][0].id } : {}],
     out.length ? [out.length, '要處理', { go: 'todo' }] : null,
     fixes ? [fixes, '篇 Claude 改稿中'] : null,
     hot0 ? ['', '', { wide: 1, go: 'fx:' + hot0.id, html: `<span class="bl">熱議快訊・只發 Threads</span><span class="bhot"><b>${esc(clean(String(hot0.title || '').split('｜')[0]))}</b><em>${hotLeft}</em></span>` }] : null,
@@ -1760,21 +1760,24 @@ function hotFixLab(d) {
   const n = (d && d.note) || '';
   return n === '熱議不發' ? '不發・等系統拿掉' : n ? '要改・Claude 改好會傳 LINE' : '不發或要改・等系統處理';
 }
+const cmtSrc = (r) => /^(IG|FB) (留言|私訊)$/.test(r.src || '') ? r.src : 'Threads 留言';   // 12/27：IG／FB 留言和私訊也進來（meta_inbox.py）
 function fullCard(r, i) {
   // 原本的完整卡片（圖、查證、文案、改日期、要改）→ 收在「看全文」裡
   const d = (data.decisions || {})[r.id], st = d ? d.decision : 'wait', hot = (r.id || '').startsWith('hot-');
   const inner = (() => {
-    if (r.kind === 'cmt') return `<div>
-      <div class="meta"><b>Threads 留言・AI 擬好了</b>・改一改按送出才會回</div>
-      <div class="cmtq">我們的貼文：${esc(String(r.post || '').split('\n')[0].slice(0, 60))}</div>
+    if (r.kind === 'cmt') { const src = cmtSrc(r), dm = /私訊/.test(src), pf = src.split(' ')[0]; return `<div>
+      <div class="meta"><b>${src}・AI 擬好了</b>・${r.late ? '你自己貼上去回' : '改一改按送出才會回'}</div>
+      ${dm ? ((r.talk || []).length ? `<details class="cmtq"><summary>看前面聊了什麼</summary>${r.talk.map((x) => `<div>${esc(x)}</div>`).join('')}</details>` : '') : `<div class="cmtq">我們的貼文：${esc(String(r.post || '').split('\n')[0].slice(0, 60))}</div>`}
       ${r.parent ? `<div class="cmtq">他在回：「${esc(r.parent)}」</div>` : ''}
       <div class="cmtq"><b>@${esc(r.user || '')}</b> 說：</div>
       <div class="cmtsay">${esc(r.text || r.title || '')}</div>
-      ${st === 'wait' ? `<textarea class="cmtta" maxlength="480">${esc((r.caps || {}).Threads || '')}</textarea>
-      <div class="note2">直接改上面的字。按送出 15 分鐘內回到 Threads。${r.url ? ` <a href="${esc(r.url)}" target="_blank" rel="noopener">在 Threads 看</a>` : ''}</div>
+      ${st === 'wait' && r.late ? `<textarea class="cmtta">${esc((r.caps || {}).Threads || '')}</textarea><div class="note2">${src === 'IG 私訊' ? 'IG 私訊 Meta 不准程式代回' : '超過 24 小時，Meta 不准程式代回'}，按下面會複製這段字、打開對話，貼上就好。回完這張會自己不見。</div>
+      <div class="btns"><a class="okb vwatch" data-act="cmtcopy" href="${esc(r.url)}" target="_blank" rel="noopener">複製，開 ${pf} 貼上</a><button type="button" data-act="cmtno">不回</button></div>`
+      : st === 'wait' ? `<textarea class="cmtta" maxlength="${src === 'IG 私訊' ? 330 : 480}">${esc((r.caps || {}).Threads || '')}</textarea>
+      <div class="note2">直接改上面的字。按送出 15 分鐘內回到 ${src.replace(' 留言', '')}。${r.url ? ` <a href="${esc(r.url)}" target="_blank" rel="noopener">${dm ? `開 ${pf} 收件匣` : `在 ${pf} 看`}</a>` : ''}</div>
       <div class="btns"><button type="button" class="okb" data-act="cmtsend">送出回覆</button><button type="button" data-act="cmtno">不回</button></div>`
-      : `<span class="tag ${st === 'ok' ? 'ok' : 'fix'}">${st === 'ok' ? '已送出・15 分鐘內回到 Threads' : '不回'}</span><div class="btns"><button type="button" class="ghost" data-act="clear">按錯了，撤回決定</button></div>`}
-    </div>`;
+      : `<span class="tag ${st === 'ok' ? 'ok' : 'fix'}">${st === 'ok' ? '已送出・15 分鐘內回到 ' + src.replace(' 留言', '') : '不回'}</span><div class="btns"><button type="button" class="ghost" data-act="clear">按錯了，撤回決定</button></div>`}
+    </div>`; }
     if (hot) { const th = (r.caps || {}).Threads || '';
       const htag = st === 'ok' ? '<span class="tag ok">已通過・5 分鐘內發 Threads</span>' : st === 'fix' ? `<span class="tag fix">${hotFixLab(d)}</span>` : '<span class="tag wait">等你審・沒按會自動作廢（晚上做的留到早上 10 點）</span>';
       return `<div>
@@ -1920,10 +1923,10 @@ function renderReview() {
       ${full(r, i)}</article>`;
   };
   const cm1 = ([r, i]) => `<article class="card fx cmt" data-i="${i}" id="c-${esc(r.id)}"><div class="fxb">
-    <div class="fxmeta"><span class="li-av" style="--h:${[...String(r.user || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % 360}">${esc(String(r.user || '?')[0].toUpperCase())}</span><b>@${esc(r.user || '')}</b><span class="dim">${esc(String(r.at || '').slice(5).replace('-', '/'))}・Threads 留言</span></div>
+    <div class="fxmeta"><span class="li-av" style="--h:${[...String(r.user || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % 360}">${esc(String(r.user || '?')[0].toUpperCase())}</span><b>@${esc(r.user || '')}</b><span class="dim">${esc(String(r.at || '').slice(5).replace('-', '/'))}・${cmtSrc(r)}</span></div>
     ${fullCard(r, i)}</div><div class="msg"></div></article>`;
   const slide = (it) => it.g ? pair(it.g) : it.x[0].kind === 'cmt' ? cm1(it.x) : one(it.x);
-  const kindOf = (r) => r.kind === 'teach' ? '教學片台詞' : (r.id || '').startsWith('tvid-') ? '教學片影片' : r.kind === 'cmt' ? `@${esc(r.user || '')} 留言` : (r.id || '').startsWith('hot-') ? '熱議・只發 Threads' : r.kind === 'vid' ? `影片・${esc(String(r.when || '').split('・')[0])}` : `教學文・${esc(String(r.when || '').split('・')[0])}`;
+  const kindOf = (r) => r.kind === 'teach' ? '教學片台詞' : (r.id || '').startsWith('tvid-') ? '教學片影片' : r.kind === 'cmt' ? `${cmtSrc(r)}・@${esc(r.user || '')}` : (r.id || '').startsWith('hot-') ? '熱議・只發 Threads' : r.kind === 'vid' ? `影片・${esc(String(r.when || '').split('・')[0])}` : `教學文・${esc(String(r.when || '').split('・')[0])}`;
   const nxRow = (it, k) => { const r = (it.g ? it.g[0] : it.x)[0];
     const lead = r.kind === 'cmt' ? `<span class="li-av" style="--h:${[...String(r.user || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % 360}">${esc(String(r.user || '?')[0].toUpperCase())}</span>` : th(r, 'li-th');
     const t = it.g ? `二選一：${ttl(it.g[0][0])}／${ttl(it.g[1][0])}` : r.kind === 'cmt' ? esc(r.text || r.title || '') : ttl(r);
@@ -1940,9 +1943,9 @@ function renderReview() {
   fxRestore(keep);
   const doneRows = S.done.map(([r, i]) => {
     const st = dec[r.id].decision, hot = (r.id || '').startsWith('hot-');
-    const lab = r.kind === 'cmt' ? (st === 'ok' ? '留言回覆・15 分鐘內送出' : '留言・不回') : hot ? (st === 'ok' ? '已通過・5 分鐘內發 Threads' : hotFixLab(dec[r.id])) : (st === 'ok' ? (r.kind === 'teach' ? '已通過・等布丁做片' : '已通過・等自動排程') : (dec[r.id] || {}).note === '解說片不要' ? '不要・圖文照發' : (dec[r.id] || {}).note === '不發' && isTeach(r) ? '不做' : '已退回・等 Claude 改');
+    const lab = r.kind === 'cmt' ? (st === 'ok' ? `${cmtSrc(r)}回覆・15 分鐘內送出` : `${cmtSrc(r)}・不回`) : hot ? (st === 'ok' ? '已通過・5 分鐘內發 Threads' : hotFixLab(dec[r.id])) : (st === 'ok' ? (r.kind === 'teach' ? '已通過・等布丁做片' : '已通過・等自動排程') : (dec[r.id] || {}).note === '解說片不要' ? '不要・圖文照發' : (dec[r.id] || {}).note === '不發' && isTeach(r) ? '不做' : '已退回・等 Claude 改');
     return `<article class="card done" data-i="${i}"><div class="dn"><span class="dn-ic${st === 'ok' ? '' : ' fix'}">${ic(st === 'ok' ? 'check' : 'undo')}</span>
-      <div class="dn-bd"><div class="dn-t">${ttl(r)}</div><div class="dn-s">${lab}</div></div>
+      <div class="dn-bd"><div class="dn-t">${r.kind === 'cmt' ? `@${esc(r.user || '')}：${esc(r.text || r.title || '')}` : ttl(r)}</div><div class="dn-s">${lab}</div></div>
       <button type="button" class="undo" data-act="clear">撤回</button></div>
       <div class="msg"></div></article>`;
   }).join('');
@@ -2471,7 +2474,7 @@ async function decide(card, decision, note) {
     // 12/20 E 版：下一件的按鈕剛好出現在同一個位置，0.8 秒內不收點擊，免得連點把沒看過的稿（熱議會馬上發）也按掉
     const fs = $('#list .fxstage'); if (fs && decision !== 'clear') { fs.classList.add('cool'); setTimeout(() => fs.classList.remove('cool'), 800); }
     const idx = card.dataset.i;
-    if (r.kind === 'cmt' && (decision === 'ok' || decision === 'fix')) toast(decision === 'ok' ? '💬 好，15 分鐘內回到 Threads' : '好，這則不回', () => { const c = document.querySelector(`.card[data-i="${idx}"]`); if (c) decide(c, 'clear'); });
+    if (r.kind === 'cmt' && (decision === 'ok' || decision === 'fix')) toast(decision === 'ok' ? '💬 好，15 分鐘內回到 ' + cmtSrc(r).replace(' 留言', '') : '好，這則不回', () => { const c = document.querySelector(`.card[data-i="${idx}"]`); if (c) decide(c, 'clear'); });
     else if (decision === 'ok' || decision === 'fix') toast(decision === 'ok' ? ((r.id || '').startsWith('hot-') ? '✅ 已通過，5 分鐘內發 Threads' : r.kind === 'teach' ? '✅ 台詞通過，15 分鐘內請布丁做片' : '✅ 已通過，會自動排程') : (note === '熱議不發' || (note === '不發' && isTeach(r)) ? '好，這篇不發' : note === '解說片不要' ? '好，不換影片，圖文照發' : '意見收到，Claude 改好會傳 LINE'), () => { const c = document.querySelector(`.card[data-i="${idx}"]`); if (c) decide(c, 'clear'); });
     else toast('已復原');
   } catch (e) { msg.textContent = '沒存到，請再按一次。'; card.querySelectorAll('button').forEach((b) => (b.disabled = false)); }
@@ -2509,6 +2512,7 @@ function listClick(e) {
   else if (act === 'hotno') decide(card, 'fix', '熱議不發');
   else if (act === 'expno') decide(card, 'fix', '解說片不要');
   else if (act === 'teachno') decide(card, 'fix', '不發');
+  else if (act === 'cmtcopy') { const t = card.querySelector('.cmtta').value.trim(); if (t) try { navigator.clipboard.writeText(t).then(() => toast('已複製，到對話裡貼上'), () => toast('複製不了，請長按上面的字自己複製')); } catch (err) { toast('複製不了，請長按上面的字自己複製'); } }
   else if (act === 'cmtsend') { const ta = card.querySelector('.cmtta'), t = ta.value.trim(); if (!t) { ta.focus(); return; } decide(card, 'ok', t); }
   else if (act === 'cmtno') decide(card, 'fix', '留言不回');
 }
