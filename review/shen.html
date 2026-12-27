@@ -1,0 +1,1231 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>審片小幫手</title>
+<style>
+  :root { --bg: #0a0a0a; --panel: #121212; --panel2: #1a1a1a; --line: #2e2e2e; --fg: #ededed; --muted: #a1a1a1;
+    --lime: #ededed; --lime2: #a1a1a1; --orange: #f5a524; --red: #ff4d4d; --blue: #5aa9ff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 -apple-system, "PingFang TC", sans-serif; }
+  button { font: inherit; color: var(--fg); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; white-space: nowrap; }
+  button:hover { border-color: #4a4a4a; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.on { background: var(--lime); color: #111; border-color: var(--lime); }
+  .app { max-width: 1440px; margin: 0 auto; padding: 10px 12px calc(16px + env(safe-area-inset-bottom)); }
+  .frame { border: 2px solid var(--lime2); border-radius: 16px; padding: 10px; box-shadow: 0 0 24px rgba(0, 0, 0, 0); }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 4px 10px; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; }
+  .brand i { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--orange); font-style: normal; font-size: 14px; }
+  .crumb { color: var(--muted); font-size: 12px; text-align: right; }
+  .crumb a { color: var(--lime); text-decoration: none; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: 10px; align-items: start; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-bottom: 10px; }
+  .card h3 { margin: 0 0 8px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .cnt { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--orange); color: #111; font-size: 12px; }
+  .cnt[hidden] { display: none; }
+  .vhead .r { display: flex; align-items: center; gap: 8px; }
+  .vhead .r button { padding: 3px 10px; font-size: 12px; }
+  .help { color: var(--muted); font-size: 12px; font-weight: 400; }
+  .vhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; color: var(--muted); }
+  .vhead b { color: var(--orange); font-weight: 600; }
+  .stage { position: relative; background: #000; border-radius: 8px; overflow: hidden; height: 56vh; }
+  .stage video { width: 100%; height: 100%; display: block; object-fit: contain; background: #000; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; touch-action: none; }
+  .stage.draw canvas { pointer-events: auto; cursor: crosshair; }
+  .inkbar { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 3; display: none; flex-wrap: wrap; gap: 6px; align-items: center; background: rgba(0, 0, 0, .78); padding: 6px 8px; border-radius: 10px; }
+  .stage.draw .inkbar { display: flex; }
+  .inkbar .sw { width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .25); cursor: pointer; flex: none; }
+  .inkbar .sw.on { border-color: #fff; box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff; }
+  .inkbar .ok { background: var(--lime); color: #111; border-color: var(--lime); font-weight: 600; margin-left: auto; }
+  .inkbar .hint { color: var(--lime); font-size: 12px; }
+  .nd { padding: 2px 7px; font-size: 13px; }
+  .ndg { display: inline-flex; gap: 2px; align-items: center; color: var(--muted); font-size: 11px; }
+  .sr .more { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding: 0 2px 4px 4px; }
+  .sr .more s { color: #8a8a8a; }
+  .sr .more .tchg { color: var(--orange); }
+  .sr .bts { display: flex; gap: 3px; }
+  .sr .bts button { padding: 4px 6px; }
+  .fxc { display: inline-flex; align-items: center; gap: 2px; margin: 2px 4px 0 0; padding: 0 2px 0 6px; border-radius: 8px; background: #262626; color: var(--fg); }
+  .fxc button { background: none; border: 0; padding: 0 4px; color: var(--muted); }
+  .pal { position: fixed; z-index: 30; display: flex; gap: 6px; padding: 8px; border-radius: 10px; background: #000; border: 1px solid var(--line); }
+  .pal span { width: 26px; height: 26px; border-radius: 50%; cursor: pointer; }
+  .badge { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); background: rgba(0, 0, 0, .75); color: var(--lime); padding: 4px 12px; border-radius: 14px; font-size: 13px; display: none; white-space: nowrap; }
+  .stage.draw .badge { display: block; }
+  .bigplay { position: absolute; inset: 0; display: grid; place-items: center; font-size: 56px; color: rgba(255, 255, 255, .85); pointer-events: none; text-shadow: 0 2px 12px #000; }
+  .scrub { position: relative; height: 10px; margin-top: 8px; border-radius: 5px; background: #1f1f1f; cursor: pointer; touch-action: none; }
+  .scrub i { position: absolute; top: 0; bottom: 0; border-radius: 5px; pointer-events: none; }
+  .scrub .fill { left: 0; background: var(--lime); opacity: .85; }
+  .scrub .del { background: var(--red); opacity: .9; border-radius: 0; }
+  .scrub .win { border: 1px solid #fff; background: rgba(255, 255, 255, .08); border-radius: 2px; top: -2px; bottom: -2px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .row b.t { margin-right: 4px; }
+  .sp { flex: 1; }
+  .red { color: #fff; background: #5a1f1f; border-color: #7d2a2a; }
+  .red.ready { background: var(--red); border-color: var(--red); }
+  input[type=range] { accent-color: var(--lime); width: 90px; vertical-align: middle; }
+  .val { color: var(--lime); font-variant-numeric: tabular-nums; min-width: 44px; display: inline-block; }
+  .tlwrap { position: relative; margin: 4px 0 6px; }
+  #tl { display: block; width: 100%; height: 172px; border-radius: 8px; background: #0f0f0f; touch-action: none; cursor: text; }
+  .stat { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .stat b { color: var(--fg); }
+  .stat label { margin-left: auto; color: var(--fg); }
+  .transport { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+  .clock { margin-left: auto; color: var(--lime); font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 600; }
+  .keys { margin-top: 8px; color: var(--muted); font-size: 12px; }
+  .keys kbd { color: var(--lime); font: inherit; }
+  .tchip { display: inline-flex; gap: 4px; align-items: center; padding: 3px 10px; border-radius: 14px; border: 1px solid var(--line); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tchip.lock { color: #111; background: var(--lime); border-color: var(--lime); }
+  /* 12/7 用戶選 B：一顆「＋ 在這裡加修改」→ 底部選單選要做什麼；剪掉一段走 1-2-3 */
+  .addbar { margin-top: 8px; }
+  .plus { width: 100%; padding: 13px; font-size: 16px; font-weight: 800; background: var(--lime); color: #111; border: 0; border-radius: 12px; }
+  .cutbar { margin-top: 8px; padding: 10px; border: 1px solid #ff3b30; border-radius: 10px; background: #2a1513; }
+  .cutbar[hidden] { display: none; }
+  .cutbar .ct { font-size: 14px; margin-bottom: 8px; line-height: 1.5; }
+  .cutbar .row { margin: 0; flex-wrap: nowrap; } .cutbar .row button { flex: 1; padding-left: 4px; padding-right: 4px; }
+  .shade { position: fixed; inset: 0; background: rgba(0, 0, 0, .6); z-index: 30; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; max-width: 520px; margin: 0 auto; background: #161616; border-radius: 18px 18px 0 0; border-top: 1px solid var(--line); padding: 14px 12px calc(14px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px rgba(0, 0, 0, .6); }
+  .shade[hidden], .sheet[hidden] { display: none; }
+  .sh { display: flex; align-items: center; margin-bottom: 10px; font-size: 16px; } .sh .x { margin-left: auto; font-size: 20px; }
+  .sg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sg button { text-align: left; padding: 11px 10px; border-radius: 12px; line-height: 1.35; }
+  .sg button b { display: block; font-size: 15px; } .sg button span { font-size: 12px; color: var(--muted); }
+  .sg .wide { grid-column: span 2; }
+  .sheet .adv { margin-top: 10px; width: 100%; background: none; border: 0; color: var(--muted); font-size: 13px; }
+  .nbtn { display: flex; gap: 6px; margin-left: auto; }   /* 12/7：插圖＋動畫綁一起，放不下就一起換行靠右 */
+  textarea, .sr input { width: 100%; font: inherit; font-size: 16px; /* 小於 16px iPhone 會放大整頁 */ color: var(--fg); background: #0f0f0f; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+  textarea { min-height: 70px; resize: vertical; }
+  .imgpick { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+  .imgpick[hidden] { display: none; }
+  .imgpick .pick { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; padding: 8px 12px; border: 1px solid var(--lime); border-radius: 8px; color: var(--lime); font-weight: 600; cursor: pointer; }
+  .imgpick .help { min-width: 0; }
+  .imgpick img { flex: none; width: 44px; height: 44px; object-fit: cover; border-radius: 4px; background: #000; }
+  .note img.ins { width: 40px; height: 40px; outline: 2px solid var(--lime); }
+  .lime { background: var(--lime); color: #111; border-color: var(--lime); font-weight: 600; flex: 1; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .note { display: flex; gap: 8px; align-items: flex-start; padding: 8px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 6px; background: var(--panel2); cursor: pointer; }
+  .note img, .note .ph { width: 54px; height: 72px; object-fit: cover; border-radius: 4px; flex: none; background: #000; display: grid; place-items: center; color: var(--muted); font-size: 11px; }
+  .note .tx { flex: 1; min-width: 0; word-break: break-word; }
+  .note .tm { color: var(--lime); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tag { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 8px; background: #2a2a2a; color: var(--lime); margin-left: 4px; }
+  .x { background: none; border: 0; color: var(--muted); padding: 0 4px; font-size: 16px; }
+  .empty { color: var(--muted); font-size: 12px; text-align: center; padding: 14px 6px; }
+  .subs { max-height: 300px; overflow: auto; }
+  .sr { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; padding: 3px 0; }
+  .sr .st { font-variant-numeric: tabular-nums; color: var(--lime); padding: 4px 6px; font-size: 12px; }
+  .sr .kd { font-size: 10px; color: var(--orange); display: block; }
+  .sr input { padding: 6px 8px; font-size: 16px; }
+  .sr.cur input { border-color: var(--lime); }
+  .sr.ed input { background: #262626; }
+  .sr.del input { text-decoration: line-through; color: var(--muted); }
+  .sr .dl { padding: 4px 7px; }
+  .sr.del .dl { background: var(--red); border-color: var(--red); }
+  .del-li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid #4a2222; border-radius: 8px; margin-bottom: 6px; background: #1d1212; font-variant-numeric: tabular-nums; }
+  .del-li .tx { flex: 1; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .actions .send { grid-column: 1 / -1; background: var(--lime); color: #111; border: 0; font-weight: 700; font-size: 16px; padding: 12px; }
+  .actions .md { background: var(--orange); color: #111; border: 0; font-weight: 600; }
+  .warn { color: var(--orange); font-size: 12px; margin-top: 6px; }
+  .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #fff; color: #111; padding: 10px 16px; border-radius: 20px; display: none; z-index: 20; max-width: 92vw; text-align: center; }
+  .msg { padding: 40px 16px; text-align: center; color: var(--muted); line-height: 1.7; }
+  .msg a { color: var(--lime); }
+  .pbar { display: none; }
+  .dock { margin-bottom: 8px; }
+  .dock .send { width: 100%; background: var(--lime); color: #111; border: 0; font-weight: 700; font-size: 16px; padding: 12px; }
+  .prog { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 10px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); font-size: 13px; }
+  .prog[hidden] { display: none; }
+  .prog .pt { flex: 1; min-width: 0; }
+  .prog .dots { display: flex; gap: 3px; width: 100%; }
+  .prog .dots i { flex: 1; height: 4px; border-radius: 2px; background: #2a2a2a; }
+  .prog .dots i.on { background: var(--lime); }
+  .prog.fail { border-color: var(--red); }
+  .prog.done, .prog.here { border-color: var(--lime); }
+  .prog a.go { background: var(--lime); color: #111; padding: 6px 12px; border-radius: 8px; text-decoration: none; font-weight: 700; }
+  .prog .x { font-size: 14px; }
+  #bAdv { display: none; }
+  .g3, .g2, .spdg { display: contents; }
+  .vlab { font-style: normal; }
+  @media (max-width: 900px) {
+    /* 11/30 手機排版（用戶選 B）：影片正下方一排 ⏪5 ◀1 ▶ 1▶ 5⏩、剪輯鍵兩排、說明收起來、進度條加粗 */
+    .vhead { gap: 8px; margin-bottom: 6px; }
+    .vhead .vn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vlab { display: none; }
+    .vhead .r { flex: none; }
+    .pbar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
+    .pbar button { padding: 10px 0; font-size: 15px; }
+    .pbar .pp { background: var(--lime); color: #111; border-color: var(--lime); font-weight: 700; }
+    .scrub { height: 16px; margin-top: 10px; border-radius: 8px; }
+    .scrub i { border-radius: 8px; }
+    .tb { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tb > .t, .tb > .sp, #cuthelp, .spdg .help, #spd, #spdv, .transport .jmp { display: none; }
+    .g3 { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 6px; width: 100%; }
+    .g2 { display: flex; gap: 6px; flex: 1; min-width: 0; }
+    .g2 button { flex: 1; padding-left: 4px; padding-right: 4px; }
+    .spdg { display: flex; gap: 4px; align-items: center; flex: none; }
+    .spdg button { padding-left: 7px; padding-right: 7px; }
+    #selv:empty { display: none; }
+    #selv { color: var(--lime); width: 100%; order: 9; }
+    .transport { margin-top: 6px; }
+    .app { padding: 0 0 calc(16px + env(safe-area-inset-bottom)); }
+    .frame { border: 0; border-radius: 0; padding: 0 8px; box-shadow: none; }
+    .top { padding: 8px 4px; margin: 0; border: 0; }
+    .crumb span { display: none; }
+    .grid { grid-template-columns: 1fr; }
+    .vcard { position: sticky; top: 0; z-index: 5; margin: 0 -8px 10px; border-radius: 0; border-left: 0; border-right: 0; }
+    .stage { height: 40vh; }
+    .keys, #tlhelp { display: none; }
+    button { padding: 8px 10px; }
+    /* 12/5 手機精簡（用戶選 ①）：波形、倍速、字幕 🎨🔍 收進「⚙ 波形／倍速」；送出鈕＋進度固定在底部 */
+    #bAdv { display: inline-block; flex: none; }
+    body:not(.adv) .wavebox, body:not(.adv) .spdg, body:not(.adv) .sr .bts [data-pal], body:not(.adv) .sr .bts [data-big] { display: none; }
+    .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; margin: 0; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: rgba(10, 10, 10, .95); border-top: 1px solid var(--line); }
+    .dock .prog { margin-bottom: 6px; }
+    body.typing .dock { display: none; }
+    #tools { display: none; } body.adv #tools { display: block; }
+    body:not(.editing):not(.cutting) .vcard { position: relative; }   /* 平常照常捲走（不會在上面留一條黑邊） */
+    body.editing .grid > section, body.cutting .grid > section { display: contents; }   /* 編輯／剪的時候影片固定在上面（不然捲下去畫筆鈕被切掉） */
+    .del-li { flex-wrap: wrap; } .del-li .tx { flex: 1 0 100%; white-space: nowrap; }   /* 12/7：舊的剪輯按鈕兩排收起來（改用＋），進階模式才出現 */
+    body:not(.editing) #compose { display: none; } body.editing .addbar { display: none; }
+    body.typing .stage, body.cutting .stage { height: 26vh; }
+    body.cutting .dock { display: none; }   /* 剪的時候送出鈕先收起來，不擋「剪到這裡」 */   /* 打字時影片縮小，留言框不會被蓋住 */
+    .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+    /* 12/15 用戶選 B：直式影片兩邊不留黑邊——框貼齊影片、放大，播放鍵改到右邊直排（橫式片照舊） */
+    .vcard.tall { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; }
+    .vcard.tall > * { grid-column: 1 / -1; }
+    .vcard.tall > .stage { grid-column: 1; grid-row: 2; aspect-ratio: var(--ar, 0.5625); height: min(58vh, calc((100vw - 110px) / var(--ar, 0.5625))); }
+    .vcard.tall > .pbar { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; justify-content: center; gap: 10px; margin: 0; }
+    .vcard.tall > .pbar button { width: 100%; flex: 1; max-height: 70px; }
+    body.editing .vcard.tall > .stage { height: min(44vh, calc((100vw - 110px) / var(--ar, 0.5625))); }   /* 編輯時小一點，留言框和「加入留言」才露得出來 */
+    body.typing .vcard.tall > .stage, body.cutting .vcard.tall > .stage { height: 26vh; }
+    body.typing .vcard.tall > .pbar, body.cutting .vcard.tall > .pbar { gap: 4px; }
+    .vcard.tall .inkbar { left: 4px; right: 4px; top: 4px; gap: 4px; padding: 4px 5px; } .vcard.tall .inkbar .hint { display: none; } .vcard.tall .inkbar .sw { width: 20px; height: 20px; } .vcard.tall .inkbar button { padding: 4px 7px; font-size: 12px; }   /* 影片變窄，畫筆列縮小才不會蓋掉半個畫面 */
+  }
+  /* 12/22 換影片＝影片牆（用戶選：小樣 1 的牆＋點開的大卡配小樣 2 的換色） */
+  .swap { position: fixed; inset: 0; z-index: 40; background: #0a0a0a; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .swap[hidden] { display: none; }
+  .swap .wh { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: calc(12px + env(safe-area-inset-top)) 20px 12px; background: linear-gradient(#0a0a0a 65%, #0a0a0a00); }
+  .swap .wh b { font-size: 20px; }
+  .swap .wh .help { flex: 1; }
+  .wx { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 0; background: #ffffff1f; font-size: 18px; flex: none; }
+  #swapList { max-width: 1240px; margin: 0 auto; padding: 6px 20px calc(50px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 26px 18px; align-items: start; }
+  #swapList .empty { grid-column: 1 / -1; padding: 50px 0; text-align: center; color: var(--muted); font-size: 16px; }
+  .wc { display: block; width: 100%; padding: 0; border: 0; border-radius: 14px; background: none; text-align: left; white-space: normal; }
+  .wc .p { position: relative; display: block; aspect-ratio: 9 / 16; border-radius: 14px; overflow: hidden; background: #161616; box-shadow: 0 0 0 1px var(--line); transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s; }
+  .wc.cur .p { box-shadow: 0 0 0 3px var(--lime); }
+  .wc .p em { position: absolute; left: 8px; bottom: 8px; padding: 4px 10px; border-radius: 99px; background: var(--lime); color: #0a0a0a; font-style: normal; font-weight: 700; font-size: 12px; }
+  .wc video, .wc img, .wd .v video, .wd .v img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .wc strong { display: block; margin-top: 10px; font-size: 16px; line-height: 1.4; }
+  .wc small { display: block; margin-top: 3px; color: #a1a1a1; font-size: 13px; font-variant-numeric: tabular-nums; }
+  @media (hover: hover) { .wc:hover .p { transform: translateY(-5px); box-shadow: 0 0 0 2px var(--lime), 0 18px 40px #000; } }
+  .wc:active .p { transform: scale(.97); }
+  .wd { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; color: #fff; background: var(--k, #0a6fa8); transition: background-color .55s; }
+  .wd[open] { display: grid; place-items: center; }
+  .wd .big { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; pointer-events: none; font-size: min(38vw, 62vh); font-weight: 900; line-height: 1; letter-spacing: -.04em; white-space: nowrap; }
+  .wd .big span { opacity: .17; }
+  .wd .bc { position: relative; width: min(400px, calc(100vw - 32px), 62dvh); min-width: min(300px, calc(100vw - 32px)); height: min(calc(100dvh - 90px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), calc(56dvh + 215px)); display: flex; flex-direction: column; border-radius: 22px; overflow: hidden; background: #0f0f0f; box-shadow: 0 26px 70px #0009; touch-action: pan-y; }
+  .wd .v { position: relative; flex: 1 1 0; min-height: 90px; }   /* 每支同高，換片按鈕不會跳 */
+  .wd .v::after { content: ""; position: absolute; inset: 60% 0 -1px; background: linear-gradient(#0f0f0f00, #0f0f0f); }
+  .wd .v > video, .wd .v > img { position: absolute; inset: 0; }
+  .wd .i { position: relative; flex: none; padding: 2px 20px 20px; }
+  .wd h2 { margin: 0; font-size: 22px; line-height: 1.35; }
+  .wd .mt { margin-top: 4px; color: #a1a1a1; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .wd p { margin: 8px 0 15px; color: #c8c8c8; font-size: 15px; line-height: 1.6; }
+  .wd p:empty { margin: 0 0 15px; }
+  .wd .b { display: flex; gap: 10px; }
+  .wd .b a, .wd .b button { display: grid; place-items: center; min-height: 48px; border-radius: 99px; font-size: 16px; }
+  .wd .b a { flex: 1; background: var(--lime); color: #0a0a0a; font-weight: 700; text-decoration: none; }
+  .wd .b button { padding: 0 20px; background: none; border: 1px solid #ffffff55; }
+  .wd .wx { position: absolute; right: 14px; top: calc(10px + env(safe-area-inset-top)); z-index: 2; background: #0008; }
+  .wd .v video, .wd .v img { object-position: 50% 15%; }
+  .wd .nav { position: absolute; top: calc(50% - 28px); width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: #0005; font-size: 26px; }
+  .wd .nav:disabled { opacity: .25; }
+  #wPv { left: max(20px, calc(50% - 320px)); } #wNx { right: max(20px, calc(50% - 320px)); }
+  .swap :focus-visible, .wd :focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
+  .wd .b a:focus-visible { outline-color: #fff; outline-offset: -5px; }
+  @media (max-width: 700px) { .wd .nav { display: none; } .wd .big { place-items: start center; padding-top: calc(8px + env(safe-area-inset-top)); font-size: 25vw; } .wd .bc { margin-top: 44px; } #swapList { grid-template-columns: 1fr 1fr; gap: 22px 12px; padding-left: 14px; padding-right: 14px; } .swap .wh { padding-left: 14px; padding-right: 14px; } .wc strong { font-size: 15px; } }
+  @media (prefers-reduced-motion: reduce) { .wc .p, .wd { transition: none; } }
+  .toast { z-index: 60; }
+  /* 12/22 美化（用戶選「A 的底色＋B 的進度條」）：黑白俐落、白色膠囊按鈕、細框；進度條＝剪映式軌道（紫藍已播、紅框剪掉、白色播放線） */
+  :root { --pu: #7c5cff; --cy: #2fb7ff; }
+  .frame { border: 1px solid var(--line); border-radius: 16px; box-shadow: none; }
+  .brand i { background: #fff; color: #000; border-radius: 7px; font-weight: 700; }
+  .card { background: #0f0f0f; border-color: var(--line); border-radius: 14px; }
+  .cnt { background: #ededed; color: #000; }
+  .crumb a { color: #fff; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #555; }
+  button { border-radius: 10px; background: #141414; border-color: var(--line); }
+  button:hover { border-color: #555; }
+  button.on, .lime, .inkbar .ok { background: #fff; color: #000; border-color: #fff; font-weight: 600; }
+  .plus, .actions .send, .dock .send, .prog a.go, .wd .b a { border-radius: 99px; font-weight: 600; background: #fff; color: #000; }
+  .pbar .pp { background: #fff; color: #000; border-color: #fff; }
+  .stage { border-radius: 12px; box-shadow: 0 0 0 1px var(--line); }
+  .tag { background: #262626; color: #ededed; }
+  .note { background: #141414; border-radius: 12px; }
+  .note .tm, .sr .st, .val, .clock { color: #fff; }
+  .tchip.lock { background: #fff; color: #000; border-color: #fff; }
+  .sheet { background: #141414; border-top-color: var(--line); }
+  .sg button { background: #1a1a1a; }
+  .imgpick .pick { border-color: #fff; color: #fff; border-radius: 99px; }
+  .scrub { height: 30px; margin-top: 10px; border-radius: 9px; overflow: hidden; background: #ffffff10 repeating-linear-gradient(90deg, #ffffff1f 0 2px, transparent 2px 7px); }
+  .scrub i { border-radius: 0; }
+  .scrub .fill { background: linear-gradient(90deg, #7c5cff70, #2fb7ff70); opacity: 1; }
+  .scrub .fill::after { content: ""; position: absolute; right: -1px; top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 8px #fff; }
+  .scrub .del { background: #ff4d6d80; border-left: 2px solid #ff4d6d; border-right: 2px solid #ff4d6d; opacity: 1; }
+  .scrub .win { top: 1px; bottom: 1px; border-color: #ffffff99; border-radius: 6px; background: none; }
+  @media (max-width: 900px) { .scrub { height: 34px; border-radius: 10px; } .scrub i { border-radius: 0; } .frame { border: 0; } }
+  .wc.cur .p { box-shadow: 0 0 0 2px #fff; }
+  .wc .p em { background: #fff; color: #000; }
+  @media (hover: hover) { .wc:hover .p { box-shadow: 0 0 0 1px #fff, 0 18px 40px #000; } }
+  .swap :focus-visible, .wd :focus-visible { outline-color: #fff; }
+  .wd .b a:focus-visible { outline-color: #000; }
+  .vhead b { color: #fff; }
+  .actions .md { background: none; color: #ededed; border: 1px solid var(--line); }
+  .scrub .win { border-color: #ffffff40; }
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="toast" id="toast" role="status"></div>
+<div class="swap" id="swap" hidden><div class="wh"><b>選影片</b><span class="help">標記會各自留著，換回來還在</span><button class="wx" id="bSwapX" aria-label="關掉">✕</button></div><div id="swapList"><div class="empty">讀取中…</div></div></div>
+<dialog class="wd" id="wd" aria-labelledby="wdT"><div class="big" aria-hidden="true"><span id="wdB"></span></div><button class="nav" id="wPv" aria-label="上一支">‹</button><button class="nav" id="wNx" aria-label="下一支">›</button><button class="wx" id="wdX" aria-label="關掉">✕</button><div class="bc" id="wdC"><div class="v" id="wdV"></div><div class="i"><h2 id="wdT"></h2><div class="mt" id="wdM"></div><p id="wdP"></p><div class="b"><a id="wdGo" href="#">開始審片</a><button id="wdN">下一支</button></div></div></div></dialog>
+<script>
+// 2026-11-30 審片小幫手（用戶：要跟 Threads 那支「小關」的審片小幫手一樣）：剪好的預覽 → 逐格留言／畫記、波形時間軸框選刪除、字幕校對
+//   → 「送給 Mac」＝分段送【審片意見】片名｜批號｜k/n｜內容（Apps Script 交代一則 500 字），Mac line_video.merge_shen 收齊合成一則【剪片修改】重剪
+// 網址：#b=<預覽 R2 連結>&j=<片名>&d=<波形字幕資料 R2 連結>（都是 base64url；d 沒有也能用，只是沒波形／字幕）
+/*BUILD*/
+function fmtT(s) { s = Math.max(0, Math.round(s * 10) / 10); var m = Math.floor(s / 60), r = (s - m * 60).toFixed(1); return m + ':' + (r < 10 ? '0' : '') + r; }
+function fmtL(s) { s = Math.max(0, s); var m = Math.floor(s / 60), r = (s - m * 60).toFixed(1); return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r; }
+function where(x, y) { var h = x < 34 ? '左' : x > 66 ? '右' : '中', v = y < 34 ? '上' : y > 66 ? '下' : '中'; return h === '中' && v === '中' ? '正中間' : v === '中' ? '中' + h : h === '中' ? '中' + v : h + v; }
+function clean(t, n) { return String(t == null ? '' : t).replace(/[｜|]+/g, '/').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n || 200); }
+function jobOk(j) { return /^[\p{L}\p{N}\p{M}_-]{1,30}$/u.test(j || ''); }
+function simplify(pts, n) { if (pts.length <= n) return pts; var out = []; for (var i = 0; i < n; i++) out.push(pts[Math.round(i * (pts.length - 1) / (n - 1))]); return out; }
+function inkText(strokes) {
+  var all = [].concat.apply([], strokes); if (!all.length) return '';
+  var xs = all.map(function (p) { return p[0]; }), ys = all.map(function (p) { return p[1]; });
+  var cx = (Math.min.apply(0, xs) + Math.max.apply(0, xs)) / 2, cy = (Math.min.apply(0, ys) + Math.max.apply(0, ys)) / 2;
+  return '畫記 圈在畫面' + where(cx, cy) + '，筆跡 ' + strokes.slice(0, 6).map(function (s) {
+    return simplify(s, 12).map(function (p) { return '(' + Math.round(p[0]) + ',' + Math.round(p[1]) + ')'; }).join('');
+  }).join('/');
+}
+var TYPE = { anim: '動畫', img: '插圖', text: '文字' };
+function mergeDels(dels) {
+  var L = dels.map(function (d) { return { a: Math.min(d.a, d.b), b: Math.max(d.a, d.b) }; }).filter(function (d) { return d.b - d.a >= 0.1; }).sort(function (x, y) { return x.a - y.a; }), out = [];
+  L.forEach(function (d) { var p = out[out.length - 1]; if (p && d.a <= p.b + 0.05) p.b = Math.max(p.b, d.b); else out.push({ a: d.a, b: d.b }); });
+  return out;
+}
+function buildReview(S, name) {
+  var parts = [], n = 0, dels = mergeDels(S.dels || []);
+  if (dels.length) { n += dels.length; parts.push('【刪除】' + dels.map(function (d) { return fmtT(d.a) + '～' + fmtT(d.b) + '（' + (d.b - d.a).toFixed(1) + ' 秒）'; }).join('；')); }
+  var notes = (S.notes || []).slice().sort(function (a, b) { return a.t - b.t; });
+  if (notes.length) {
+    n += notes.length;
+    parts.push('【留言】' + notes.map(function (m) {
+      var tags = []; if (TYPE[m.type] && !(m.type === 'img' && m.img)) tags.push(TYPE[m.type]); if (m.img) tags.push('插圖 ' + m.img); var ink = inkText(m.strokes || []); if (ink) tags.push(ink);
+      return fmtT(m.t) + (tags.length ? '〔' + tags.join('，') + '〕' : '') + '：' + (clean(m.txt) || (m.img ? '插這張圖' : '這裡要改（看畫記）'));
+    }).join('；'));
+  }
+  var groups = subGroups(S.rows);
+  if (groups.length) { n += groups.length; parts.push('【字幕】' + groups.map(subLine).join('；')); }
+  var e = clean(S.extra, 300); if (e) { n += 1; parts.push('【其他】' + e); }
+  return n ? '（審片小幫手：秒數＝' + (clean(name, 60) || '這版預覽') + ' 的秒數，共 ' + n + ' 項）' + parts.join('') : '';
+}
+// 字幕：折句拆出來的句子跟原本那句同一組（g）；效果 fx＝[{k:'color'|'big', w:那幾個字, c:顏色}]
+function rowKey(r) { return r.g || r.id || (r.kind + '@' + r.o.a + r.o.txt); }
+function timeMoved(r) { return Math.abs(r.a - r.o.a) > 0.05 || Math.abs(r.b - r.o.b) > 0.05; }
+function rowEdited(r) { return !!(r.del || r.split || clean(r.txt, 300) !== clean(r.o.txt, 300) || timeMoved(r) || (r.fx && r.fx.length)); }
+var FXC = { '#ffd60a': '黃色', '#ff3b30': '紅色', '#34c759': '綠色', '#5aa9ff': '藍色', '#f5a524': '橘色' };
+function fxText(f) { return '「' + clean(f.w, 60) + '」' + (f.k === 'big' ? '放大' : '變' + (FXC[f.c] || '別的顏色')); }
+function subGroups(rows) {
+  var G = {}, order = [];
+  (rows || []).forEach(function (r) { var k = rowKey(r); if (!G[k]) { G[k] = []; order.push(k); } G[k].push(r); });
+  return order.map(function (k) { return G[k].slice().sort(function (x, y) { return x.a - y.a; }); })
+    .filter(function (g) { return g.length > 1 || g.some(rowEdited); }).sort(function (x, y) { return x[0].o.a - y[0].o.a; });
+}
+function subLine(g) {
+  var o = g[0].o, k = (g[0].kind === '重點字' ? '重點字 ' : '') + fmtT(o.a) + '「' + clean(o.txt, 300) + '」', fx = [], L = [];
+  g.forEach(function (r) { (r.fx || []).forEach(function (f) { fx.push(fxText(f)); }); });
+  if (!g.some(function (r) { return !r.del; })) return k + ' → 刪掉';
+  if (g.length > 1) L.push('→ 斷成 ' + g.length + ' 句' + g.map(function (r) { return '「' + clean(r.txt, 300) + '」(' + fmtT(r.a) + '～' + fmtT(r.b) + (r.del ? '，刪掉' : '') + ')'; }).join('／'));
+  else {
+    if (clean(g[0].txt, 300) !== clean(o.txt, 300)) L.push('→「' + clean(g[0].txt, 300) + '」');
+    if (timeMoved(g[0])) L.push('時間 ' + fmtT(o.a) + '～' + fmtT(o.b) + ' → ' + fmtT(g[0].a) + '～' + fmtT(g[0].b));
+  }
+  return k + ' ' + L.concat(fx).join('，');
+}
+// 匯出 .md／複製文字：照小關的格式（修改清單附圖、刪除片段、字幕修正）
+function buildMd(S, name, withImg) {
+  var out = ['# 審片意見：' + (clean(name, 60) || '這版預覽'), '', '> 時間＝這版預覽影片的秒數'];
+  var notes = (S.notes || []).slice().sort(function (a, b) { return a.t - b.t; });
+  if (notes.length) {
+    out.push('', '## 📋 修改清單');
+    notes.forEach(function (m, i) {
+      var ink = m.strokes && m.strokes.length, tag = TYPE[m.type] ? '〔' + TYPE[m.type] + '〕' : '';
+      out.push((i + 1) + '. [' + fmtL(m.t) + '] → ' + tag + (m.img ? '（插圖 ' + m.img + '）' : '') + (clean(m.txt) || '看附圖') + (ink ? '（有附圖：' + inkText(m.strokes).split('，')[0] + '）' : ''));
+      if (withImg && ink && m.thumb) out.push('   ![' + fmtL(m.t) + '](' + m.thumb + ')');
+    });
+  }
+  var dels = mergeDels(S.dels || []);
+  if (dels.length) { out.push('', '## ✂️ 刪除片段（' + dels.length + ' 段）'); dels.forEach(function (d) { out.push('- ' + fmtL(d.a) + ' → ' + fmtL(d.b)); }); }
+  var groups = subGroups(S.rows);
+  if (groups.length) { out.push('', '## 📝 字幕修正'); groups.forEach(function (g) { out.push('- ' + subLine(g)); }); }
+  var e = clean(S.extra, 300); if (e) out.push('', '## 💬 其他', '- ' + e);
+  return out.length > 3 ? out.join('\n') + '\n' : '';
+}
+// 換影片（11/30 用戶：跟小關一樣有「換影片」）：讀審稿頁的剪片清單（行程資料 __schedule__.video.jobs），列出有播放連結的片
+function b64u(t) { return btoa(unescape(encodeURIComponent(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function swapItems(list, curJob) {
+  var sc = ((list && list.reviews) || []).find(function (r) { return r.id === '__schedule__'; }) || {};
+  var jobs = ((sc.video || {}).jobs || []).filter(function (j) { return j.play && jobOk(j.job) && /^https:\/\/[0-9a-f]{32}\.r2\.cloudflarestorage\.com\//.test(j.play); });
+  return jobs.sort(function (a, b) { return String(b.end || '').localeCompare(String(a.end || '')); }).map(function (j) {
+    return { job: j.job, title: j.title || j.job, ver: j.ver || 0, end: j.end || '', thumb: j.thumb || '', full: !!j.shen,
+             clip: /^https:\/\/[0-9a-f]{32}\.r2\.cloudflarestorage\.com\//.test(j.clip || '') ? j.clip : '', hook: j.hook || '', lead: j.lead || '', dur: +j.dur || 0, cur: j.job === curJob,
+             href: 'shen.html#b=' + b64u(j.play) + '&j=' + b64u(j.job) + (j.shen ? '&d=' + b64u(j.shen) : '') };
+  });
+}
+// 大卡背後的大字：片名／片頭問句裡挑一個重點詞；沒有就用機型，再沒有用片名前 4 個字
+var BIGW = ['不開機', '進水', '膨脹', '摔裂', '背板', '後殼', '螢幕', 'CPU', '主機板', '主機', '充電', '鏡頭', '電池'];
+function bigWord(x) {
+  var t = (x.title || '') + ' ' + (x.hook || ''), w = BIGW.filter(function (k) { return t.indexOf(k) >= 0; })[0];
+  if (w) return w;
+  var m = t.match(/(?:iPhone|iPad|三星|S)\s*\d{1,2}/i);
+  return m ? m[0].replace(/\s+/g, ' ') : Array.from(x.title || x.job || '').slice(0, 4).join('');
+}
+function freshen(old, now) { return old.map(function (x) { return now.filter(function (y) { return y.job === x.job; })[0] || x; }); }
+function wallMeta(x) { return [x.ver ? '第 ' + x.ver + ' 版' : '', x.dur ? Math.floor(x.dur / 60) + ':' + ('0' + Math.round(x.dur % 60)).slice(-2) : '', String(x.end).slice(5).replace('-', '/').replace('T', ' ')].filter(Boolean).join('・'); }
+function makeChunks(job, batch, text, limit) {
+  limit = limit || 500;
+  var chars = Array.from(text), head = function (k, n) { return '【審片意見】' + job + '｜' + batch + '｜' + k + '/' + n + '｜'; };
+  // Apps Script 收交代會 trim() → 切點不能落在空白上（不然接回去少一個空格）
+  var room = limit - head(99, 99).length, pieces = [], i = 0;
+  while (i < chars.length) {
+    var e = Math.min(chars.length, i + room);
+    while (e < chars.length && e > i + 1 && (/\s/.test(chars[e - 1]) || /\s/.test(chars[e]))) e--;
+    pieces.push(chars.slice(i, e).join('')); i = e;
+  }
+  if (!pieces.length) pieces.push('');
+  return pieces.map(function (p, k) { return head(k + 1, pieces.length) + p; });
+}
+function parseSrt(txt) {
+  var out = [], re = /(\d+):(\d\d):(\d\d)[,.](\d{1,3})\s*-->\s*(\d+):(\d\d):(\d\d)[,.](\d{1,3})[^\n]*\n([\s\S]*?)(?:\n\s*\n|$)/g, m;
+  var sec = function (h, mi, s, ms) { return +h * 3600 + +mi * 60 + +s + +('0.' + ms); };
+  txt = String(txt).replace(/\r/g, '');
+  while ((m = re.exec(txt))) { var t = m[9].replace(/<[^>]+>/g, '').trim().replace(/\n+/g, '／'); if (t) out.push([sec(m[1], m[2], m[3], m[4]), sec(m[5], m[6], m[7], m[8]), t]); }
+  return out;
+}
+// 12/5 拖時間軸變快（用戶選 ②）：同時只發一個跳轉；拖動中只記「最新要去哪」，上一個跳完才跳最新那格
+//   （以前每動一下就設一次 currentTime，iPhone 會一格一格排隊解碼 → 越拖越卡）。卡住超過 1.5 秒當作沒回應、直接再跳
+function makeSeeker(v, now) {
+  now = now || function () { return Date.now(); };
+  var want = null, busy = false, since = 0, sent = null, again = 0;
+  var go = function () { busy = true; since = now(); again = sent === want ? again + 1 : 0; sent = want; v.currentTime = want; };
+  return {
+    to: function (t) { want = t; if (!busy || now() - since > 1500) go(); },
+    // 跳完還沒到（拖動中又換了位置）→ 跳最新的；同一個位置跳兩次都到不了（影片不能跳）→ 放棄，免得一直重跳
+    seeked: function () { busy = false; if (want == null) return; if (Math.abs(want - (v.currentTime || 0)) > 0.02 && !(sent === want && again >= 1)) go(); else want = null; },
+    t: function () { return want != null ? want : (v.currentTime || 0); }
+  };
+}
+function countOf(S) { var m = buildReview(S, '').match(/共 (\d+) 項/); return m ? +m[1] : 0; }
+// 12/5 送出後看進度（用戶選 ③）：第 1 段交代的狀態（my_requests）＋剪片清單（list 的 __schedule__.video.jobs）做到哪一步
+var STEPS = ['整理素材', '聽聲音、轉字幕', '看畫面挑片段', '照剪法做剪映草稿', '預覽做好，最後檢查'];
+function sendStage(req, jobs, job, curPlay) {
+  var j = (jobs || []).filter(function (x) { return x.job === job; })[0] || {};
+  var st = req ? req.status : 'new', rp = String((req && req.reply) || ''), vm = rp.match(/第 (\d+) 版/) || rp.match(/_v(\d+)_預覽/), ver = vm ? +vm[1] : 0;
+  if (st === 'need_you') return { k: 'fail', txt: '⚠️ Mac 回：' + clean(rp || '要你處理', 160) };
+  if (st === 'done') {
+    var ready = !!(j.play && j.status === 'done' && (!ver || +j.ver === ver));
+    if (ready && String(j.play).split('?')[0] === String(curPlay).split('?')[0])   // 連結會自動續期，簽名不一樣也是同一支
+      return { k: 'here', txt: '✅ 現在看的就是改好的第 ' + j.ver + ' 版' };
+    return { k: 'done', txt: '✅ 改好了' + (ver ? '：第 ' + ver + ' 版' : '') + (ready ? '' : '（播放連結整理中，1～15 分鐘）'),
+             href: ready ? 'shen.html#b=' + b64u(j.play) + '&j=' + b64u(job) + (j.shen ? '&d=' + b64u(j.shen) : '') : '' };
+  }
+  if (st === 'doing') {
+    var n = j.status === 'doing' ? STEPS.indexOf(j.step) + 1 : 0;
+    return { k: 'doing', n: n, txt: '✂️ Mac 正在改' + (ver ? '第 ' + ver + ' 版' : '') + (n ? '：' + j.step + '（' + n + '/' + STEPS.length + '）' : '') + (j.status === 'doing' && j.start ? '・' + String(j.start).slice(11) + ' 開工' : '') };
+  }
+  if (/排隊/.test(rp)) return { k: 'queue', txt: '⏳ 排隊中：前面還有一支在剪，剪完就換這支' };
+  return { k: 'wait', txt: '📨 已送到，等 Mac 接手（Mac 每 15 分鐘看一次）' };
+}
+/*END*/
+var API = 'https://script.google.com/macros/s/AKfycbwcStF05qkS0cKT8l6PoTTzj21ijwnnyyJkoSDqPYZjDxFVG6EadZCwCp2GrKpV7wNSow/exec';
+var pinGet = function () { try { return localStorage.getItem('chiu189_pin') || ''; } catch (e) { return ''; } };
+var pinSet = function (p) { try { localStorage.setItem('chiu189_pin', p); } catch (e) {} };
+async function api(body, quiet) {
+  var pin = pinGet() || (quiet ? '' : (prompt('請輸入審稿密碼（只要輸入一次）') || '').trim()); if (!pin) throw new Error('nopin');
+  pinSet(pin); body.pin = pin;
+  var dev = ''; try { dev = localStorage.getItem('chiu189_dev') || ''; } catch (e) {}
+  if (dev) body.dev = dev;
+  var res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+  var j = await res.json();
+  if (j && j.dev) try { localStorage.setItem('chiu189_dev', j.dev); } catch (e) {}
+  if (!j.ok) { if (j.error === 'pin') pinSet(''); throw new Error(j.error || 'x'); }
+  return j;
+}
+
+// ── 影片牆（12/22）：每格播無聲小預覽 → 點開大卡（整頁換色）→ 開始審片。沒帶連結直接開 shen.html 也會看到這面牆
+function makeWall(curJob, onOpen, onGo) {
+  var $ = function (s) { return document.querySelector(s); }, D = $('#wd'), L = [], at = 0, src = null, busy = false, pend = null;
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var KS = ['#0a6fa8', '#b4501a', '#0f5a3c', '#8f1d4f', '#56407f', '#14708c', '#8a1f2b', '#3f6b16'];
+  var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (E) { E.forEach(function (e) { if (e.isIntersecting && !calm && !D.open) e.target.play().catch(function () {}); else e.target.pause(); }); }, { threshold: .35 }) : null;
+  var pic = function (x) { return x.clip ? '<video muted loop playsinline preload="none"' + (x.thumb ? ' poster="' + esc(x.thumb) + '"' : '') + ' src="' + esc(x.clip) + '"></video>' : x.thumb ? '<img src="' + esc(x.thumb) + '" alt="">' : ''; };
+  var name = function (x) { return x.hook || x.title; };
+  var same = function (x) { return x.cur && x.href.split('&d=')[0] === 'shen.html' + location.hash.split('&d=')[0]; };   // 同一支但有新版、或連結續期過 → 要重新載入
+  var cards = function () { return $('#swapList').querySelectorAll('.wc'); };
+  function playSeen() { if (!calm) cards().forEach(function (c) { var v = c.querySelector('video'); if (!v) return; var r = c.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) v.play().catch(function () {}); }); }
+  function render(items) {
+    if (D.open) {   // 大卡開著時不重畫，免得跳掉；但連結先換成最新的（手機存的可能過期），關掉大卡再重畫
+      pend = items; L = freshen(L, items); $('#wdGo').setAttribute('href', L[at].href); $('#wdGo').textContent = same(L[at]) ? '繼續審這支' : '開始審片'; return;
+    }
+    var sig = JSON.stringify(items.map(function (x) { return [x.job, x.ver, x.cur, x.clip.split('?')[0], x.hook, x.title, x.end, x.thumb.length]; }));   // 只是連結續期就不重畫（剛好點下去那一下會被吃掉、影片也會閃）
+    if (sig === render.sig && cards().length) {
+      L = items; cards().forEach(function (c, i) { var v = c.querySelector('video'); if (v && v.readyState === 0 && L[i].clip) v.src = L[i].clip; }); playSeen(); return;   // 還沒載到的小預覽換新連結
+    }
+    render.sig = sig; L = items; if (io) io.disconnect();
+    $('#swapList').innerHTML = L.length ? L.map(function (x, i) {
+      return '<button class="wc' + (x.cur ? ' cur' : '') + '" data-i="' + i + '"><span class="p">' + pic(x) + (x.cur ? '<em>現在這支</em>' : '') + '</span><strong>' + esc(name(x)) + '</strong><small>' + esc(wallMeta(x)) + '</small></button>';
+    }).join('') : '<div class="empty">現在沒有可以審的片，剪好會出現在這裡</div>';
+    if (io) $('#swapList').querySelectorAll('video').forEach(function (v) { io.observe(v); });
+  }
+  function fill(i) {
+    at = i; var x = L[i];
+    D.style.setProperty('--k', KS[i % KS.length]);
+    $('#wdV').innerHTML = pic(x); var v = $('#wdV video'); if (v && !calm) { v.muted = true; v.play().catch(function () {}); }
+    $('#wdB').textContent = bigWord(x); $('#wdT').textContent = name(x);
+    $('#wdM').textContent = (x.hook && x.title !== x.hook ? x.title + '・' : '') + wallMeta(x);
+    $('#wdP').textContent = x.lead ? '開頭：' + x.lead : x.full ? '' : '舊版，沒有波形和字幕';
+    $('#wdGo').textContent = same(x) ? '繼續審這支' : '開始審片'; $('#wdGo').setAttribute('href', x.href);
+    $('#wPv').disabled = i === 0; $('#wNx').disabled = i === L.length - 1; $('#wdN').hidden = L.length < 2;
+    if (!calm && D.open) $('#wdB').animate([{ transform: 'translateX(10%)', opacity: 0 }, { transform: 'none', opacity: .17 }], { duration: 500, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }
+  function turn(i, dir) {
+    if (busy || i === at || i < 0 || i >= L.length) return;
+    src = cards()[i]; if (src) src.scrollIntoView({ block: 'nearest' });
+    if (calm) { fill(i); return; }
+    busy = true;
+    $('#wdC').animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(' + (-60 * dir) + 'px)', opacity: 0 }], { duration: 130, easing: 'ease-in' }).onfinish = function () {
+      busy = false; if (!D.open) return; fill(i);
+      $('#wdC').animate([{ transform: 'translateX(' + 90 * dir + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    };
+  }
+  function show(i) {
+    src = cards()[i]; busy = false; cards().forEach(function (c) { var v = c.querySelector('video'); if (v) v.pause(); });
+    fill(i); D.showModal(); $('#wdGo').focus({ preventScroll: true });
+    if (calm) return;
+    var a = src.querySelector('.p').getBoundingClientRect(), b = $('#wdC').getBoundingClientRect();
+    D.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 });
+    $('#wdC').animate([{ transform: 'translate(' + (a.x + a.width / 2 - b.x - b.width / 2) + 'px,' + (a.y + a.height / 2 - b.y - b.height / 2) + 'px) scale(' + a.width / b.width + ')' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.85,.2,1)' });
+  }
+  function hide() { if (!D.open) return; D.close(); $('#wdV').innerHTML = ''; if (src) src.focus({ preventScroll: true }); if (pend) { var p = pend; pend = null; render(p); } playSeen(); }
+  function close() { hide(); $('#swap').hidden = true; document.documentElement.style.overflow = ''; $('#swapList').querySelectorAll('video').forEach(function (v) { v.pause(); }); }
+  function go(href) { if (onGo) onGo(); location.replace(href); location.reload(); }   // 只換 # 後面不會重新載入，要自己 reload
+  async function open() {
+    if (onOpen) onOpen();
+    $('#swap').hidden = false; document.documentElement.style.overflow = 'hidden'; playSeen();
+    var cache = null; try { cache = JSON.parse(localStorage.getItem('chiu189_cache') || 'null'); } catch (e) {}
+    if (cache) render(swapItems(cache, curJob));   // 先用手機存的秒開，再換最新的
+    try {
+      var j = await api({ a: 'list' });
+      try { localStorage.setItem('chiu189_cache', JSON.stringify(j)); } catch (e) {}
+      render(swapItems(j, curJob));
+    } catch (e) {
+      var m = e.message === 'nopin' ? '要輸入審稿密碼才看得到，請重新整理再試' : e.message === 'pin' ? '密碼不對，請重新整理再輸入' : e.message === 'locked' ? '密碼錯太多次，1 小時後再試' : '讀不到最新清單，請稍後再試';
+      if (!cards().length) $('#swapList').innerHTML = '<div class="empty">' + m + '</div>';
+      else { var t = $('#toast'); t.textContent = m + '（現在顯示的是上次的清單）'; t.style.display = 'block'; setTimeout(function () { t.style.display = 'none'; }, 2600); }   // 有舊清單也要講
+    }
+  }
+  $('#swapList').onclick = function (e) { var c = e.target.closest('.wc'); if (c) show(+c.dataset.i); };
+  $('#bSwapX').onclick = close;
+  $('#wdX').onclick = hide;
+  D.addEventListener('cancel', function (e) { e.preventDefault(); hide(); });
+  D.addEventListener('click', function (e) { if (e.target === D) hide(); });
+  $('#wPv').onclick = function () { turn(at - 1, -1); };
+  $('#wNx').onclick = function () { turn(at + 1, 1); };
+  $('#wdN').onclick = function () { turn((at + 1) % L.length, 1); };
+  $('#wdGo').onclick = function (e) { e.preventDefault(); if (same(L[at])) close(); else go(this.getAttribute('href')); };
+  document.addEventListener('keydown', function (e) {
+    if ($('#swap').hidden) return;
+    if (D.open) { if (e.key === 'ArrowRight') { e.preventDefault(); turn(at + 1, 1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); turn(at - 1, -1); } }
+    else if (e.key === 'Escape' && !$('#bSwapX').hidden) close();
+  });
+  var sx = 0, sy = 0;
+  $('#wdC').addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  $('#wdC').addEventListener('touchend', function (e) { var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) turn(at + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); }, { passive: true });
+  return { open: open, close: close, go: go };
+}
+
+
+(function () {
+  var hs = location.hash.slice(1), P = {}, $w = function (s) { return document.querySelector(s); };
+  hs.split('&').forEach(function (p) { var i = p.indexOf('='); if (i > 0) P[p.slice(0, i)] = p.slice(i + 1); });
+  var unb = function (s) { s = String(s || '').replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return decodeURIComponent(escape(atob(s))); };
+  var url = '', job = '', durl = '';
+  try { url = unb(P.b); } catch (e) {}
+  try { job = unb(P.j); } catch (e) {}
+  try { durl = P.d ? unb(P.d) : ''; } catch (e) {}
+  var R2 = /^https:\/\/[0-9a-f]{32}\.r2\.cloudflarestorage\.com\/[^\s"'<>]+$/;
+  if (!hs) { document.title = '選影片'; $w('#bSwapX').hidden = true; $w('#swap .help').textContent = '點一支開始審'; makeWall('').open(); return; }
+  if (!R2.test(url) || !jobOk(job)) { document.getElementById('app').innerHTML = '<div class="msg">連結不對或已經過期。<br>預覽也在 iPhone「檔案」→ iCloud 雲碟 → 維修影片。<br><br><a href="shen.html">選別支影片</a>　<a href="./">回審稿頁</a></div>'; return; }
+  if (durl && !R2.test(durl)) durl = '';
+  start(job, url, durl);
+})();
+
+function start(job, url, durl) {
+  var FPS = 30, $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var fileId = url.split('?')[0].split('/').pop(), KEY = 'chiu189_shen2_' + job + '_' + fileId;
+  var ls = { get: function (k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
+             set: function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('手機空間不夠，標記沒存到（縮圖太多？刪幾條）'); } } };
+  var S = ls.get(KEY) || { dels: [], notes: [], rows: null, extra: '' };
+  var data = null, peaks = null, dur = 0, vname = job;
+  var view = { a: 0, span: 8 }, sel = null, inPt = null, stopAt = null, viewing = null;
+  var cur = { t: null, type: '', strokes: [], colors: [], img: '', imgThumb: '' }, drawing = false, thumbsOK = true, pen = '#ff3b30';
+
+  $('#app').innerHTML =
+    '<div class="frame"><div class="top"><div class="brand"><i>🎬</i>審片小幫手</div><div class="crumb"><span>CHIU189 剪片流程｜留言自帶時間碼 → 送給 Mac 改片　</span><a href="./">← 回審稿頁</a></div></div>' +
+    '<div class="grid"><section>' +
+      '<div class="card vcard"><div class="vhead"><span class="vn"><i class="vlab">本輪審片版本：</i><b id="vname"></b></span><span class="r"><span id="vst">載入中…</span><button id="bSwap">換影片</button></span></div>' +
+      '<div class="stage" id="stage"><video id="v" playsinline webkit-playsinline preload="auto"></video><canvas id="ink"></canvas><div class="bigplay" id="bigplay">▶</div><div class="inkbar" id="inkbar"><span class="sw on" data-c="#ff3b30" style="background:#ff3b30"></span><span class="sw" data-c="#f5a524" style="background:#f5a524"></span><span class="sw" data-c="#ffd60a" style="background:#ffd60a"></span><span class="sw" data-c="#34c759" style="background:#34c759"></span><span class="sw" data-c="#ffffff" style="background:#fff"></span><button id="bUndo">↶ 復原</button><button id="bInkClr">清除</button><span class="hint">在畫面上圈出要改的地方</span><button class="ok" id="bInkOk">✓ 畫好了</button></div></div>' +
+      '<div class="scrub" id="scrub"></div><div class="pbar"><button data-j="-5">⏪ 5</button><button data-j="-1">◀ 1</button><button class="pp" id="bPlay2" aria-label="播放／暫停">▶</button><button data-j="1">1 ▶</button><button data-j="5">5 ⏩</button></div>' +
+      '<div class="addbar"><button class="plus" id="bPlus">＋ 在 <span id="plusT">00:00.0</span> 加修改</button></div>' +
+      '<div class="cutbar" id="cutbar" hidden><div class="ct" id="cutTxt"></div><div class="row" id="cutBtns"></div></div></div>' +
+      '<div class="card" id="tools"><div class="row tb"><b class="t">✂️ 剪輯時間軸</b><span class="g3"><button id="bIn">[ 入點 I</button><button id="bOut">] 出點 O</button><button id="bDel" class="red">標記刪除 X</button></span><span class="g2"><button id="bTry">▶ 試聽選取</button><button id="bClr">清除選取</button></span><button id="bAdv">⚙ 波形／倍速</button><span class="help" id="selv"></span>' +
+        '<span class="sp"></span><span class="spdg"><span class="help">倍速</span><input type="range" id="spd" min="0.5" max="2" step="0.05" value="1"><span class="val" id="spdv">1.00x</span><button data-s="1" class="on">1x</button><button data-s="1.1">1.1x</button><button data-s="1.25">1.25x</button></span></div>' +
+        '<div class="help" id="cuthelp">在時間軸上拖曳選取，或用 I / O 設出入點，再按 X 標記刪除；倍速可按 [ ] 微調</div>' +
+        '<div class="wavebox"><div class="row" style="margin-top:6px"><b class="t">〰️ 音軌波形</b><span class="help" id="tlhelp">拖綠線找切點；波形上拖曳框出要刪的段落 → 按 X；滾輪或 = − 縮放、Shift＋拖或拖最上面刻度平移；拖字幕框邊界改時間</span><span class="sp"></span>🔍<input type="range" id="zoom" min="0" max="100" value="40"><span class="val" id="zoomv">看 8 秒</span></div>' +
+        '<div class="tlwrap"><canvas id="tl"></canvas></div>' +
+        '<div class="stat" id="stat"><span id="statx" style="display:contents"></span><label><input type="checkbox" id="skip"> 播放時跳過已刪段落</label></div></div>' +
+        '<div class="transport"><button id="bPlay" class="jmp">▶ 播放</button><button data-j="-5" class="jmp">⏪ -5s</button><button data-j="-1" class="jmp">◀ -1s</button><button data-j="1" class="jmp">▶ +1s</button><button data-j="5" class="jmp">⏩ +5s</button>' +
+        '<button data-f="-1">|◀ 上一格</button><button data-f="1">▶| 下一格</button><button id="bInk">✏️ 畫記</button><button data-type="img">🖼 插圖</button><button data-type="text">🅰 文字</button><button id="bMute">🔊</button><span class="clock" id="clock">00:00.0 / 00:00.0</span></div>' +
+        '<div class="keys">快捷鍵：<kbd>空白鍵</kbd> 播放/暫停　<kbd>← →</kbd> ±1 秒　<kbd>Shift+← →</kbd> ±5 秒　<kbd>, .</kbd> 逐格　<kbd>I O</kbd> 出入點　<kbd>X</kbd> 標記刪除　<kbd>D</kbd> 畫記　<kbd>Enter</kbd>（留言框內）送出留言</div></div>' +
+    '</section><aside>' +
+      '<div class="card" id="compose"><div class="row"><span class="tchip" id="tlock">⏱ 00:00.0</span><span class="nbtn"><button data-type="img" id="bImg2">🖼 插圖</button><button data-type="anim" id="bAnim">✨ 動畫</button></span></div>' +
+        '<div class="help" id="inkhint" style="color:var(--lime)"></div><textarea id="note" placeholder="暫停在要改的畫面，在這裡打修改指令…（一開始打字或畫圈，時間點就會鎖定）"></textarea>' +
+        '<div class="imgpick" id="imgpick" hidden><label class="pick">📷 從相簿選圖<input type="file" id="fImg" accept="image/*" hidden></label><img id="imgprev" alt="" hidden><span class="help" id="imgst"></span></div>' +
+        '<div class="row" style="margin-top:6px;margin-bottom:0"><button class="lime" id="bAdd">＋ 加入留言</button><button id="bNclr">取消</button></div></div>' +
+      '<div class="card"><h3>📋 修改清單 <span class="cnt" id="cN">0</span></h3><ul id="notes"></ul></div>' +
+      '<div class="card"><h3>✂️ 剪掉的片段 <span class="cnt" id="cD">0</span></h3><ul id="dels"></ul></div>' +
+      '<div class="card" id="subcard"><h3>📝 字幕校對 <span class="help">↵ 折句</span><span class="cnt" id="cS" hidden></span><span class="sp"></span><label><button type="button" id="bSrt">載入字幕檔</button><input type="file" id="fSrt" accept=".srt,.vtt,text/plain" hidden></label></h3><div class="subs" id="subs"></div></div>' +
+      '<div class="card"><textarea id="extra" placeholder="整支的意見（選填，例：整支再短一點、配樂換輕快一點）" style="min-height:54px"></textarea></div>' +
+      '<div class="dock" id="dock"><div class="prog" id="prog" hidden></div><button class="send" id="bSend">📤 送給 Mac 改片</button></div>' +
+      '<div class="actions"><button class="md" id="bMd">⬇ 匯出審片意見（.md）</button><button id="bCopy">複製文字</button></div>' +
+      '<div class="warn" id="warn"></div>' +
+      '<div class="shade" id="shade" hidden></div><div class="sheet" id="sheet" hidden><div class="sh"><b>在 <span id="shT"></span> 要改什麼？</b><button class="x" id="shX" aria-label="關掉">✕</button></div><div class="sg">' +
+        '<button data-m="cut"><b>✂️ 剪掉一段</b><span>從這裡剪到…</span></button><button data-m="ink"><b>✏️ 圈起來說明</b><span>在畫面上畫</span></button>' +
+        '<button data-m="img"><b>🖼 插一張圖</b><span>從相簿選</span></button><button data-m="text"><b>🅰 加字</b><span>畫面上方加大字</span></button>' +
+        '<button data-m="anim"><b>✨ 動畫效果</b><span>推近、箭頭、定格</span></button><button data-m="note"><b>💬 只打字說明</b><span>例：這段太長</span></button>' +
+        '<button data-m="sub" class="wide"><b>📝 改字幕</b><span>錯字、斷句、變色（在下面字幕清單改）</span></button></div><button class="adv" id="shAdv">⚙ 波形／倍速（進階）</button></div>' +
+    '</aside></div></div>';
+
+  var v = $('#v'), stage = $('#stage'), ink = $('#ink'), tl = $('#tl'), note = $('#note');
+  $('#vname').textContent = vname;
+  v.crossOrigin = 'anonymous'; v.src = url;   // 要截縮圖得用 CORS（R2 有開 chiu189.com.tw）；不行就退回不帶、只是沒縮圖
+  v.addEventListener('error', function () {
+    if (v.crossOrigin) { thumbsOK = false; v.removeAttribute('crossorigin'); v.src = url; return; }
+    $('#vst').textContent = '連結過期了，按「換影片」重開這支';
+  });
+  var toast = function (t) { var e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(function () { e.style.display = 'none'; }, 2600); };
+  var save = function () { S.extra = $('#extra').value; ls.set(KEY, S); };
+
+  // ── 資料（字幕／重點字／波形）
+  function setRows(subs, tops) {
+    var rows = [];
+    (subs || []).forEach(function (s, i) { rows.push({ id: 's' + i, kind: '字幕', a: s[0], b: s[1], txt: s[2], o: { a: s[0], b: s[1], txt: s[2] }, del: false }); });
+    (tops || []).forEach(function (s, i) { rows.push({ id: 't' + i, kind: '重點字', a: s[0], b: s[1], txt: s[2], o: { a: s[0], b: s[1], txt: s[2] }, del: false }); });
+    return rows;
+  }
+  var DK = 'chiu189_shend_' + durl.split('?')[0].split('/').pop();
+  function useData(d) {
+      data = d; if (d.name) { vname = d.name; $('#vname').textContent = d.name; }
+      try { var bin = atob(d.peaks || ''); peaks = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) peaks[i] = bin.charCodeAt(i); } catch (e) { peaks = null; }
+      if (!S.rows || !S.rows.length) { S.rows = setRows(d.subs, d.tops); save(); }
+      renderSubs(); draw();
+  }
+  var dcache = durl ? ls.get(DK) : null;
+  if (dcache) useData(dcache);   // 12/5 變快：第二次開直接用手機存的，不等下載
+  else if (durl) {
+    fetch(durl).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
+      useData(d);
+      try { var keys = (ls.get('chiu189_shend_keys') || []).filter(function (k) { return k !== DK; }); keys.push(DK);
+        while (keys.length > 6) localStorage.removeItem(keys.shift()); localStorage.setItem(DK, JSON.stringify(d)); ls.set('chiu189_shend_keys', keys); } catch (e) {}
+    }).catch(function () { $('#warn').textContent = '字幕／波形資料讀不到（連結過期？）：還是可以留言、框選刪除；字幕可按「載入字幕檔」。'; renderSubs(); });
+  } else if (!durl) { $('#warn').textContent = '這支是舊版連結，沒有字幕／波形資料：還是可以留言、框選刪除；字幕可按「載入字幕檔」。'; }
+  if (!S.rows) S.rows = [];
+
+  // ── 播放
+  var skr = makeSeeker(v);
+  var ct = function () { return skr.t(); };
+  var seek = function (t) { skr.to(Math.max(0, Math.min(dur || 0, t))); draw(); };
+  var playToggle = function () { if (v.paused) { if (dur && ct() >= dur - 0.05) seek(0); v.play().catch(function () {}); } else v.pause(); };
+  v.addEventListener('loadedmetadata', function () {
+    dur = v.duration || (data && data.dur) || 0; $('#vst').textContent = Math.round(dur) + ' 秒';
+    if (v.videoWidth && v.videoHeight) { stage.style.setProperty('--ar', (v.videoWidth / v.videoHeight).toFixed(4)); $('.vcard').classList.toggle('tall', v.videoHeight > v.videoWidth); }
+    setZoom(+$('#zoom').value); fit(); renderAll();
+  });
+  v.addEventListener('play', function () { $('#bPlay').textContent = '⏸ 暫停'; $('#bPlay2').textContent = '⏸'; $('#bigplay').style.display = 'none'; viewing = null; drawInk(); loop(); });
+  v.addEventListener('pause', function () { $('#bPlay').textContent = '▶ 播放'; $('#bPlay2').textContent = '▶'; stopAt = null; draw(); });
+  v.addEventListener('seeked', function () { skr.seeked(); draw(); });
+  v.addEventListener('click', function () { if (!drawing) playToggle(); });
+  $('#bigplay').style.display = 'grid';
+  // 12/5 用戶：一進來就要有聲音、不要靜音。先試有聲自動播；手機不准（沒點過畫面）就停在 ▶，點一下就有聲播
+  v.muted = false;
+  v.play().catch(function () { toast('點一下畫面就開始播（有聲音）'); });
+  function loop() {
+    if (v.paused) return;
+    var t = ct();
+    if (stopAt != null && t >= stopAt) { v.pause(); stopAt = null; }
+    if ($('#skip') && $('#skip').checked) { var d = mergeDels(S.dels).find(function (x) { return t >= x.a && t < x.b - 0.05; }); if (d) skr.to(d.b); }
+    if (t > view.a + view.span * 0.92 || t < view.a) view.a = Math.max(0, Math.min(Math.max(0, dur - view.span), t - view.span * 0.1));
+    drawNow(); requestAnimationFrame(loop);
+  }
+
+  // ── 時間軸（波形＋字幕＋重點字）
+  var TL = { ruler: [0, 16], sub: [20, 44], wave: [48, 132], top: [136, 160] }, drag = null, ctx = tl.getContext('2d');
+  function fit() {
+    var r = tl.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    tl.width = Math.round(r.width * dpr); tl.height = Math.round(r.height * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var sr = stage.getBoundingClientRect(); ink.width = Math.round(sr.width * dpr); ink.height = Math.round(sr.height * dpr);
+    draw(); drawInk();
+  }
+  window.addEventListener('resize', fit);
+  function setZoom(z) {
+    var lo = Math.min(2, dur || 2), hi = Math.max(lo, dur || 8);
+    var c = view.a + view.span / 2;
+    view.span = lo * Math.pow(hi / lo, z / 100);
+    view.a = Math.max(0, Math.min(Math.max(0, (dur || 0) - view.span), c - view.span / 2));
+    $('#zoomv').textContent = '看 ' + (view.span < 10 ? view.span.toFixed(1) : Math.round(view.span)) + ' 秒'; draw();
+  }
+  function zoomBy(f, at) {
+    var lo = Math.min(2, dur || 2), hi = Math.max(lo, dur || 8), ns = Math.max(lo, Math.min(hi, view.span * f));
+    at = at == null ? ct() : at; var r = (at - view.a) / view.span;
+    view.span = ns; view.a = Math.max(0, Math.min(Math.max(0, dur - ns), at - r * ns));
+    $('#zoom').value = Math.round(100 * Math.log(ns / lo) / Math.log(hi / lo || 2)) || 0;
+    $('#zoomv').textContent = '看 ' + (ns < 10 ? ns.toFixed(1) : Math.round(ns)) + ' 秒'; draw();
+  }
+  var W = function () { return tl.getBoundingClientRect().width; };
+  var X = function (t) { return (t - view.a) / view.span * W(); };
+  var T = function (x) { return view.a + x / W() * view.span; };
+  function rowsOf(kind) { return (S.rows || []).filter(function (r) { return r.kind === kind; }); }
+  function draw() { if (!draw.q) draw.q = requestAnimationFrame(function () { draw.q = 0; drawNow(); }); }   // 12/5 變快：一格畫面只重畫一次
+  function drawNow() {
+    if (tl.width && tl.getBoundingClientRect().width) drawTl();
+    var sv = sel ? '選取 ' + fmtL(Math.min(sel.a, sel.b)) + ' – ' + fmtL(Math.max(sel.a, sel.b)) + '（' + Math.abs(sel.b - sel.a).toFixed(1) + 's）' : inPt != null ? '入點 ' + fmtL(inPt) + '（按 O 設出點）' : '';
+    if (drawNow.sv !== sv) { drawNow.sv = sv; $('#selv').textContent = sv; }
+    drawScrub(); clock(); stat();
+  }
+  function drawTl() {
+    var w = W(), h = 172; ctx.clearRect(0, 0, w, h);
+    // 刻度
+    var step = [0.5, 1, 2, 5, 10, 15, 30, 60].find(function (s) { return view.span / s <= 10; }) || 60;
+    ctx.fillStyle = '#6e6e6e'; ctx.font = '10px -apple-system, sans-serif'; ctx.textBaseline = 'top';
+    for (var s = Math.ceil(view.a / step) * step; s <= view.a + view.span; s += step) { var x = X(s); ctx.fillRect(x, 10, 1, 6); ctx.fillText(fmtL(s).replace(/\.0$/, ''), x + 3, 1); }
+    // 字幕、重點字軌
+    [['字幕', TL.sub, '#ededed', '#2a2a2a'], ['重點字', TL.top, '#f5a524', '#3a2a0e']].forEach(function (k) {
+      rowsOf(k[0]).forEach(function (r) {
+        var x1 = X(r.a), x2 = X(r.b); if (x2 < 0 || x1 > w) return;
+        ctx.fillStyle = r.del ? '#3a1515' : k[3]; ctx.fillRect(x1, k[1][0], Math.max(2, x2 - x1), k[1][1] - k[1][0]);
+        ctx.strokeStyle = r.del ? '#ff4d4d' : k[2]; ctx.lineWidth = 1; ctx.strokeRect(x1 + .5, k[1][0] + .5, Math.max(2, x2 - x1) - 1, k[1][1] - k[1][0] - 1);
+        ctx.save(); ctx.beginPath(); ctx.rect(x1 + 3, k[1][0], Math.max(0, x2 - x1 - 6), 24); ctx.clip();
+        ctx.fillStyle = r.del ? '#ff9a9a' : '#ededed'; ctx.font = '12px -apple-system, "PingFang TC", sans-serif'; ctx.textBaseline = 'middle';
+        ctx.fillText(r.txt, x1 + 4, (k[1][0] + k[1][1]) / 2); ctx.restore();
+      });
+    });
+    // 波形
+    var mid = (TL.wave[0] + TL.wave[1]) / 2, amp = (TL.wave[1] - TL.wave[0]) / 2 - 2;
+    ctx.fillStyle = '#121212'; ctx.fillRect(0, TL.wave[0], w, TL.wave[1] - TL.wave[0]);
+    if (peaks && peaks.length) {
+      var pps = (data && data.pps) || 50; ctx.fillStyle = '#8a8a8a';
+      for (var px = 0; px < w; px++) {
+        var i0 = Math.floor(T(px) * pps), i1 = Math.max(i0 + 1, Math.floor(T(px + 1) * pps)), m = 0;
+        for (var i = Math.max(0, i0); i < Math.min(peaks.length, i1); i++) if (peaks[i] > m) m = peaks[i];
+        var hh = Math.max(1, m / 255 * amp); ctx.fillRect(px, mid - hh, 1, hh * 2);
+      }
+    } else { ctx.fillStyle = '#2e2e2e'; ctx.fillRect(0, mid, w, 1); ctx.fillStyle = '#6e6e6e'; ctx.textBaseline = 'middle'; ctx.fillText('（沒有波形資料）', 8, mid - 12); }
+    // 刪除段、選取、入點
+    mergeDels(S.dels).forEach(function (d) { var x1 = X(d.a), x2 = X(d.b); ctx.fillStyle = 'rgba(255,77,77,.38)'; ctx.fillRect(x1, TL.wave[0], x2 - x1, TL.wave[1] - TL.wave[0]); ctx.fillStyle = '#ff4d4d'; ctx.fillRect(x1, TL.wave[0], 1, TL.wave[1] - TL.wave[0]); ctx.fillRect(x2 - 1, TL.wave[0], 1, TL.wave[1] - TL.wave[0]); });
+    if (sel) { var a = Math.min(sel.a, sel.b), b = Math.max(sel.a, sel.b); ctx.fillStyle = 'rgba(90,169,255,.28)'; ctx.fillRect(X(a), TL.wave[0], X(b) - X(a), TL.wave[1] - TL.wave[0]); ctx.fillStyle = '#5aa9ff'; ctx.fillRect(X(a), TL.wave[0], 1, TL.wave[1] - TL.wave[0]); ctx.fillRect(X(b), TL.wave[0], 1, TL.wave[1] - TL.wave[0]); }
+    else if (inPt != null) { ctx.fillStyle = '#5aa9ff'; ctx.fillRect(X(inPt), TL.wave[0], 2, TL.wave[1] - TL.wave[0]); }
+    // 留言位置
+    (S.notes || []).forEach(function (n) { var x = X(n.t); if (x < -4 || x > w + 4) return; ctx.fillStyle = '#f5a524'; ctx.beginPath(); ctx.moveTo(x - 4, TL.wave[0]); ctx.lineTo(x + 4, TL.wave[0]); ctx.lineTo(x, TL.wave[0] + 6); ctx.fill(); });
+    // 播放頭（綠線）
+    var px2 = X(ct()); ctx.fillStyle = '#ededed'; ctx.fillRect(px2 - 1, TL.ruler[1], 2, h - TL.ruler[1]); ctx.beginPath(); ctx.arc(px2, TL.ruler[1] + 2, 5, 0, 7); ctx.fill();
+  }
+  function drawScrub() {   // 刪除段有變才重畫，播放中只動進度和視窗框（Gemini 11/30：別每格重建）
+    if (!dur) return;
+    var sc = $('#scrub'), key = JSON.stringify(S.dels) + dur;
+    if (drawScrub.k !== key) {
+      drawScrub.k = key;
+      sc.innerHTML = '<i class="fill"></i>' + mergeDels(S.dels).map(function (d) { return '<i class="del" style="left:' + (d.a / dur * 100) + '%;width:' + Math.max(.4, (d.b - d.a) / dur * 100) + '%"></i>'; }).join('') + '<i class="win"></i>';
+    }
+    sc.querySelector('.fill').style.width = (ct() / dur * 100) + '%';
+    var w = sc.querySelector('.win'); w.style.left = (view.a / dur * 100) + '%'; w.style.width = Math.min(100, view.span / dur * 100) + '%';
+  }
+  function clock() { $('#clock').textContent = fmtL(ct()) + ' / ' + fmtL(dur); $('#plusT').textContent = fmtL(ct()); if (cutMode) cutUI(); if (cur.t == null) $('#tlock').textContent = '⏱ ' + fmtL(ct()); hlRow(); }
+  function stat() {
+    var d = mergeDels(S.dels), sum = d.reduce(function (s, x) { return s + x.b - x.a; }, 0);
+    var h = '<span>原長 <b>' + fmtL(dur) + '</b></span><span>刪 <b>' + d.length + '</b> 段 共 <b>' + sum.toFixed(1) + 's</b></span><span>→ 剪後 <b>' + fmtL(Math.max(0, dur - sum)) + '</b></span>';
+    if (stat.h !== h) { stat.h = h; $('#statx').innerHTML = h; }
+  }
+  function hit(x, y) {
+    var kind = y >= TL.sub[0] && y <= TL.sub[1] ? '字幕' : y >= TL.top[0] && y <= TL.top[1] ? '重點字' : '';
+    if (!kind) return null;
+    var rs = rowsOf(kind), best = null;
+    rs.forEach(function (r) { ['a', 'b'].forEach(function (e) { var d = Math.abs(X(r[e]) - x); if (d <= 7 && (!best || d < best.d)) best = { r: r, e: e, d: d }; }); });
+    if (best) return { type: 'edge', r: best.r, e: best.e };
+    var on = rs.find(function (r) { return x >= X(r.a) && x <= X(r.b); });
+    return on ? { type: 'row', r: on } : null;
+  }
+  tl.addEventListener('pointerdown', function (e) {
+    var r = tl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    tl.setPointerCapture(e.pointerId);
+    if (y < TL.ruler[1] + 2 || e.shiftKey) { drag = { k: 'pan', x0: x, a0: view.a }; return; }
+    var h = hit(x, y);
+    if (h && h.type === 'edge') { drag = { k: 'edge', r: h.r, e: h.e }; v.pause(); return; }
+    if (h && h.type === 'row') { drag = { k: 'tap', x0: x, t: h.r.a }; return; }
+    if (Math.abs(x - X(ct())) <= 9) { drag = { k: 'seek' }; v.pause(); return; }
+    drag = { k: 'sel', x0: x, a: T(x) }; v.pause();
+  });
+  tl.addEventListener('pointermove', function (e) {
+    var r = tl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (!drag) { var h = y < TL.ruler[1] + 2 ? null : hit(x, y); tl.style.cursor = y < TL.ruler[1] + 2 ? 'grab' : h && h.type === 'edge' ? 'ew-resize' : Math.abs(x - X(ct())) <= 9 ? 'col-resize' : 'text'; return; }
+    if (drag.k === 'pan') { view.a = Math.max(0, Math.min(Math.max(0, dur - view.span), drag.a0 - (x - drag.x0) / W() * view.span)); draw(); }
+    else if (drag.k === 'seek') seek(T(x));
+    else if (drag.k === 'edge') {
+      var t = Math.max(0, Math.min(dur, Math.round(T(x) * 10) / 10));
+      if (drag.e === 'a') drag.r.a = Math.min(t, drag.r.b - 0.2); else drag.r.b = Math.max(t, drag.r.a + 0.2);
+      seek(drag.e === 'a' ? drag.r.a : drag.r.b);
+    } else if (drag.k === 'sel' && Math.abs(x - drag.x0) > 4) { sel = { a: drag.a, b: Math.max(0, Math.min(dur, T(x))) }; inPt = null; draw(); refreshBtns(); }
+  });
+  var endDrag = function (e) {
+    if (!drag) return;
+    var r = tl.getBoundingClientRect(), x = e.clientX - r.left;
+    if (drag.k === 'sel' && Math.abs(x - drag.x0) <= 4) { sel = null; seek(T(x)); refreshBtns(); }
+    if (drag.k === 'tap' && Math.abs(x - drag.x0) <= 4) seek(drag.t + 0.01);
+    if (drag.k === 'edge') { save(); renderSubs(); }
+    drag = null;
+  };
+  tl.addEventListener('pointerup', endDrag); tl.addEventListener('pointercancel', endDrag);
+  tl.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { var d = (e.deltaX || e.deltaY) / W() * view.span; view.a = Math.max(0, Math.min(Math.max(0, dur - view.span), view.a + d)); draw(); }
+    else { var r = tl.getBoundingClientRect(); zoomBy(e.deltaY > 0 ? 1.15 : 1 / 1.15, T(e.clientX - r.left)); }
+  }, { passive: false });
+  $('#zoom').addEventListener('input', function () { setZoom(+this.value); });
+  // 總覽條：點／拖跳到那裡
+  (function () {
+    var sc = $('#scrub'), on = false, go = function (e) { var r = sc.getBoundingClientRect(); seek((e.clientX - r.left) / r.width * dur); var t = ct(); if (t < view.a || t > view.a + view.span) view.a = Math.max(0, Math.min(Math.max(0, dur - view.span), t - view.span / 2)); draw(); };
+    sc.addEventListener('pointerdown', function (e) { on = true; sc.setPointerCapture(e.pointerId); v.pause(); go(e); });
+    sc.addEventListener('pointermove', function (e) { if (on) go(e); });
+    sc.addEventListener('pointerup', function () { on = false; });
+  })();
+
+  // ── 出入點、刪除
+  function refreshBtns() { $('#bDel').classList.toggle('ready', !!sel); $('#bTry').disabled = !sel; }
+  function setIn() { inPt = ct(); sel = null; toast('開頭 ' + fmtT(inPt) + '：播到要結束的地方按「] 出點」（O）'); draw(); refreshBtns(); }
+  function setOut() { if (inPt == null) { toast('先設入點（I）'); return; } sel = { a: inPt, b: ct() }; inPt = null; draw(); refreshBtns(); }
+  function markDel() {
+    if (!sel || Math.abs(sel.b - sel.a) < 0.1) { toast('先在時間軸上拖曳選一段（或 I / O 設出入點）'); return; }
+    S.dels.push({ a: Math.round(Math.min(sel.a, sel.b) * 10) / 10, b: Math.round(Math.max(sel.a, sel.b) * 10) / 10 }); S.dels = mergeDels(S.dels);
+    toast('標記刪除 ' + fmtT(Math.min(sel.a, sel.b)) + '～' + fmtT(Math.max(sel.a, sel.b))); sel = null; save(); renderAll(); refreshBtns();
+  }
+  function trySel() { if (!sel) return; var a = Math.min(sel.a, sel.b), b = Math.max(sel.a, sel.b); seek(a); stopAt = b; v.play().catch(function () {}); }
+  $('#bIn').onclick = setIn; $('#bOut').onclick = setOut; $('#bDel').onclick = markDel; $('#bTry').onclick = trySel;
+  $('#bClr').onclick = function () { sel = null; inPt = null; draw(); refreshBtns(); };
+  refreshBtns();
+  // ── 12/7 用戶選 B：「＋ 在這裡加修改」→ 底部選單；剪掉一段＝開頭（按＋那刻）→ 播到結尾按「剪到這裡」→ 試聽 → 剪掉
+  var cutMode = false;
+  function sheet(on) { $('#sheet').hidden = $('#shade').hidden = !on; }
+  function cutUI() {
+    var a = sel ? Math.min(sel.a, sel.b) : inPt, b = sel ? Math.max(sel.a, sel.b) : ct();
+    $('#cutTxt').innerHTML = sel ? '✂️ 剪掉 <b>' + fmtL(a) + '～' + fmtL(b) + '</b>（' + (b - a).toFixed(1) + ' 秒）<br><span class="help">先試聽，沒問題按「✓ 剪掉」</span>'
+      : '✂️ 從 <b>' + fmtL(inPt) + '</b> 剪到 <b>' + fmtL(ct()) + '</b>…<br><span class="help">按 ▶ 播到要停的地方（或用 ◀1 1▶ 微調），再按「剪到這裡」</span>';
+    var want = sel ? 'sel' : 'in';
+    if ($('#cutBtns').dataset.k !== want) {
+      $('#cutBtns').dataset.k = want;
+      $('#cutBtns').innerHTML = sel ? '<button id="cTry">▶ 試聽</button><button class="red" id="cOk">✓ 剪掉</button><button id="cRe">重選結尾</button><button id="cX">取消</button>'
+        : '<button class="lime" id="cOut">剪到這裡</button><button id="cX">取消</button>';
+    }
+  }
+  function cutEnd() { cutMode = false; document.body.classList.remove('cutting'); inPt = null; sel = null; $('#cutbar').hidden = true; $('.addbar').hidden = false; $('#cutBtns').dataset.k = ''; draw(); refreshBtns(); }
+  $('#cutBtns').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'cOut') { if (Math.abs(ct() - inPt) < 0.1) { toast('還沒播到結尾：先按 ▶ 播一下，到要停的地方再按'); return; } v.pause(); sel = { a: inPt, b: ct() }; draw(); refreshBtns(); cutUI(); }
+    else if (b.id === 'cTry') trySel();
+    else if (b.id === 'cOk') { markDel(); cutEnd(); }
+    else if (b.id === 'cRe') { inPt = Math.min(sel.a, sel.b); sel = null; v.pause(); seek(inPt); draw(); refreshBtns(); cutUI(); }
+    else if (b.id === 'cX') cutEnd();
+  });
+  $('#bPlus').onclick = function () { v.pause(); if (cutMode) cutEnd(); $('#shT').textContent = fmtL(ct()); sheet(true); };
+  $('#shX').onclick = $('#shade').onclick = function () { sheet(false); };
+  $('#shAdv').onclick = function () { sheet(false); setAdv(true); $('#tools').scrollIntoView({ block: 'start' }); };
+  function compose() {   // 留言框捲到影片正下方（影片固定在上面，不能用 scrollIntoView，會被蓋住）
+    document.body.classList.add('editing');
+    setTimeout(function () { var c = $('#compose').getBoundingClientRect(), vb = getComputedStyle($('.vcard')).position === 'sticky' ? $('.vcard').getBoundingClientRect().height : 0; window.scrollTo(0, Math.max(0, scrollY + c.top - vb - 8)); }, 80);
+  }
+  $('#sheet').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-m]'); if (!b) return; var m = b.dataset.m; sheet(false);
+    if (m === 'cut') { unlock(); cutMode = true; document.body.classList.add('cutting'); inPt = ct(); sel = null; draw(); refreshBtns(); $('.addbar').hidden = true; $('#cutbar').hidden = false; cutUI(); return; }
+    if (m === 'sub') { unlock(); $('#subcard').scrollIntoView({ block: 'start' }); return; }
+    unlock(); lock();
+    if (m === 'ink') { compose(); setDraw(true); toast('在畫面上圈出要改的地方，畫好按「✓ 畫好了」'); return; }
+    cur.type = m === 'note' ? '' : m; typeBtns(); compose();
+    if (m === 'img') $('#fImg').click(); else note.focus();
+  });
+  var setAdv = function (on) { document.body.classList.toggle('adv', on); $('#bAdv').textContent = on ? '⚙ 收起波形' : '⚙ 波形／倍速'; $('#bAdv').classList.toggle('on', on); try { localStorage.setItem('chiu189_shen_adv', on ? '1' : ''); } catch (e) {} fit(); padDock(); };
+  $('#bAdv').onclick = function () { setAdv(!document.body.classList.contains('adv')); };
+  var isTyping = function (el) { return el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' && !/^(range|checkbox|file)$/.test(el.type)); };
+  document.addEventListener('focusin', function (e) { if (isTyping(e.target)) document.body.classList.add('typing'); });
+  document.addEventListener('focusout', function () { setTimeout(function () { document.body.classList.toggle('typing', isTyping(document.activeElement)); }, 50); });
+  function padDock() {   // 手機底部固定的送出列不能蓋住最後面的內容
+    var d = $('#dock'), fixed = d && getComputedStyle(d).position === 'fixed';
+    $('#app').style.paddingBottom = fixed ? (d.offsetHeight + 16) + 'px' : '';
+  }
+  window.addEventListener('resize', padDock);
+  // 倍速
+  var setSpd = function (s) { s = Math.max(0.5, Math.min(2, Math.round(s * 100) / 100)); v.playbackRate = s; $('#spd').value = s; $('#spdv').textContent = s.toFixed(2) + 'x'; document.querySelectorAll('[data-s]').forEach(function (b) { b.classList.toggle('on', +b.dataset.s === s); }); };
+  $('#spd').addEventListener('input', function () { setSpd(+this.value); });
+  document.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { setSpd(+b.dataset.s); }; });
+  // 播放鍵列
+  $('#bPlay').onclick = playToggle; $('#bPlay2').onclick = playToggle;
+  document.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { seek(ct() + +b.dataset.j); }; });
+  document.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { v.pause(); seek(ct() + +b.dataset.f / FPS); }; });
+  $('#bMute').onclick = function () { v.muted = !v.muted; this.textContent = v.muted ? '🔇' : '🔊'; };
+
+  // ── 留言＋畫記
+  function lock() { if (cur.t == null) { v.pause(); cur.t = Math.round(ct() * 10) / 10; $('#tlock').textContent = '⏱ ' + fmtL(cur.t) + '（已鎖定）'; $('#tlock').classList.add('lock'); } }
+  function unlock() { cur = { t: null, type: '', strokes: [], colors: [], img: '', imgThumb: '' }; imgUI(); document.body.classList.remove('editing'); $('#tlock').classList.remove('lock'); note.value = ''; typeBtns(); drawInk(); clock(); }
+  var PH = { '': '暫停在要改的畫面，在這裡打修改指令…（一開始打字或畫圈，時間點就會鎖定）',
+             img: '🖼 插圖：按下面「📷 從相簿選圖」選要插的圖，這裡寫怎麼放（例：放 3 秒、蓋滿畫面）',
+             anim: '✨ 動畫：寫要什麼效果（例：這裡推近排線、加箭頭指著螺絲）', text: '🅰 文字：寫要加的字和放哪裡（例：上方加「主機板進水」）' };
+  function typeBtns() { document.querySelectorAll('[data-type]').forEach(function (b) { b.classList.toggle('on', cur.type === b.dataset.type); }); note.placeholder = PH[cur.type] || PH['']; imgUI(); }
+  document.querySelectorAll('[data-type]').forEach(function (b) { b.onclick = function () {
+    cur.type = cur.type === b.dataset.type ? '' : b.dataset.type; lock(); typeBtns();
+    if (cur.type === 'img' && !cur.img) $('#fImg').click(); else note.focus();   // 12/7：按插圖直接開相簿（點不開的話下面還有「📷 從相簿選圖」）
+  }; });
+  // ── 插圖（12/7）：手機選圖 → 縮成 1600 像素 JPG → 傳到審稿資料（shen_img_put）→ 留言寫檔名，Mac 剪片前抓到 ~/手機傳檔
+  var imgBusy = false;
+  function imgUI() {
+    $('#imgpick').hidden = cur.type !== 'img' && !cur.img;
+    $('#imgprev').hidden = !cur.imgThumb; if (cur.imgThumb) $('#imgprev').src = cur.imgThumb;
+    $('#imgst').textContent = imgBusy ? '傳送中…' : cur.img ? '✓ 圖已傳上去（要換就再選一次）' : '';
+  }
+  function shrink(file, max, q) {
+    return new Promise(function (res, rej) {
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var sc = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(im.naturalWidth * sc)); c.height = Math.max(1, Math.round(im.naturalHeight * sc));
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', q));
+      };
+      im.onerror = function () { URL.revokeObjectURL(u); rej(new Error('img')); };
+      im.src = u;
+    });
+  }
+  $('#fImg').addEventListener('change', async function () {
+    var f = this.files && this.files[0]; this.value = ''; if (!f || imgBusy) return;
+    lock(); if (cur.type !== 'img') { cur.type = 'img'; typeBtns(); }
+    imgBusy = true; imgUI(); var mine = cur;   // 傳的途中按「清空」→ cur 換新的，圖不能跑到下一則（Gemini 12/7）
+    try {
+      var big = await shrink(f, 1600, 0.85), small = await shrink(f, 160, 0.7);
+      var name = 'shen_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + '.jpg';
+      await api({ a: 'shen_img_put', name: name, data: big.split(',')[1] });
+      if (cur !== mine) toast('剛剛清空了，那張圖沒用上');
+      else { cur.img = name; cur.imgThumb = small; toast('圖已傳上去，寫一下怎麼放再按「加入留言」'); }
+    } catch (e) {
+      toast(e.message === 'nopin' ? '要輸入審稿密碼才能傳圖' : e.message === 'img' ? '這張圖讀不出來，換一張試試' : '圖傳不上去（' + e.message + '），網路好一點再選一次');
+    }
+    imgBusy = false; imgUI();
+  });
+  note.addEventListener('input', function () { if (note.value.trim()) lock(); });
+  note.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); addNote(); } });
+  $('#bNclr').onclick = function () { setDraw(false); unlock(); };
+  function vrect() { // 畫面在 stage 裡的實際位置（上下或左右有黑邊）
+    var r = stage.getBoundingClientRect(), vw = v.videoWidth || 9, vh = v.videoHeight || 16, sc = Math.min(r.width / vw, r.height / vh);
+    return { x: (r.width - vw * sc) / 2, y: (r.height - vh * sc) / 2, w: vw * sc, h: vh * sc, r: r };
+  }
+  function drawInk() {
+    var c = ink.getContext('2d'), dpr = window.devicePixelRatio || 1, q = vrect();
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, ink.width, ink.height);
+    var paint = function (strokes, cols, def) {
+      c.lineWidth = 4; c.lineCap = c.lineJoin = 'round';
+      strokes.forEach(function (s, k) { c.strokeStyle = (cols && cols[k]) || def; c.beginPath(); s.forEach(function (p, i) { var x = q.x + p[0] / 100 * q.w, y = q.y + p[1] / 100 * q.h; if (i) c.lineTo(x, y); else c.moveTo(x, y); }); if (s.length === 1) c.lineTo(q.x + s[0][0] / 100 * q.w + .1, q.y + s[0][1] / 100 * q.h); c.stroke(); });
+    };
+    if (viewing) paint(viewing.s, viewing.c, '#f5a524');
+    paint(cur.strokes, cur.colors, '#ff3b30');
+    $('#inkhint').textContent = cur.strokes.length ? '✓ 已圈 ' + cur.strokes.length + ' 筆，會附這格畫面一起送出' : '';
+  }
+  $('#inkbar').addEventListener('click', function (e) {
+    var sw = e.target.closest('.sw');
+    if (sw) { pen = sw.dataset.c; this.querySelectorAll('.sw').forEach(function (x) { x.classList.toggle('on', x === sw); }); }
+  });
+  $('#bUndo').onclick = function () { cur.strokes.pop(); cur.colors.pop(); drawInk(); };
+  $('#bInkClr').onclick = function () { cur.strokes = []; cur.colors = []; drawInk(); };
+  $('#bInkOk').onclick = function () { setDraw(false); note.focus(); };
+  function setDraw(on) { drawing = on; stage.classList.toggle('draw', on); $('#bInk').classList.toggle('on', on); if (on) { lock(); viewing = null; drawInk(); } }
+  $('#bInk').onclick = function () { setDraw(!drawing); };
+  (function () {
+    var st = null, pt = function (e) { var q = vrect(); return [Math.max(0, Math.min(100, (e.clientX - q.r.left - q.x) / q.w * 100)), Math.max(0, Math.min(100, (e.clientY - q.r.top - q.y) / q.h * 100))]; };
+    ink.addEventListener('pointerdown', function (e) { if (!drawing) return; e.preventDefault(); ink.setPointerCapture(e.pointerId); lock(); st = [pt(e)]; cur.strokes.push(st); cur.colors.push(pen); drawInk(); });
+    ink.addEventListener('pointermove', function (e) { if (st) { st.push(pt(e)); drawInk(); } });
+    ink.addEventListener('pointerup', function () { if (st) { cur.strokes[cur.strokes.length - 1] = simplify(st, 40); st = null; drawInk(); } });
+  })();
+  function thumb(t, strokes, cols) {
+    return new Promise(function (res) {
+      if (!thumbsOK) return res('');
+      var snap = function () {
+        try {
+          var vw = v.videoWidth, vh = v.videoHeight, H = 120, Wd = Math.round(H * vw / vh), c = document.createElement('canvas'); c.width = Wd; c.height = H;
+          var g = c.getContext('2d'); g.drawImage(v, 0, 0, Wd, H); g.lineWidth = 2; g.lineJoin = 'round';
+          strokes.forEach(function (s, k) { g.strokeStyle = (cols && cols[k]) || '#ff3b30'; g.beginPath(); s.forEach(function (p, i) { if (i) g.lineTo(p[0] / 100 * Wd, p[1] / 100 * H); else g.moveTo(p[0] / 100 * Wd, p[1] / 100 * H); }); g.stroke(); });
+          res(c.toDataURL('image/jpeg', 0.6));
+        } catch (e) { thumbsOK = false; res(''); }
+      };
+      if (!v.seeking && Math.abs(v.currentTime - t) < 0.05) return snap();
+      var done = false, f = function (e) { if (done || (e && Math.abs(v.currentTime - t) >= 0.05)) return; done = true; v.removeEventListener('seeked', f); snap(); };
+      v.addEventListener('seeked', f); seek(t); setTimeout(f, 1500);
+    });
+  }
+  async function addNote() {
+    var txt = clean(note.value, 200);
+    if (imgBusy) { toast('圖還在傳，等一下再按'); return; }
+    if (cur.type === 'img' && !cur.img) { toast('還沒選圖：按「📷 從相簿選圖」'); return; }
+    if (!txt && !cur.strokes.length && !cur.img) { note.focus(); toast('寫一下要改什麼，或按「畫記」在畫面上圈'); return; }
+    lock();
+    var m = { id: Date.now().toString(36), t: cur.t, txt: txt, type: cur.type, strokes: cur.strokes.map(function (s) { return simplify(s, 24).map(function (p) { return [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]; }); }), colors: cur.colors.slice() };
+    if (cur.img) { m.img = cur.img; m.imgThumb = cur.imgThumb; }
+    setDraw(false);
+    m.thumb = await thumb(m.t, m.strokes, m.colors);
+    S.notes.push(m); save(); unlock(); renderAll(); toast('已加入修改清單（' + fmtT(m.t) + '）');
+  }
+  $('#bAdd').onclick = addNote;
+  function renderNotes() {
+    var L = S.notes.slice().sort(function (a, b) { return a.t - b.t; });
+    $('#cN').textContent = L.length;
+    $('#notes').innerHTML = L.length ? L.map(function (m) {
+      return '<li class="note" data-id="' + m.id + '">' + (m.thumb ? '<img src="' + m.thumb + '" alt="">' : '<span class="ph">' + fmtT(m.t) + '</span>') +
+        '<div class="tx"><span class="tm">' + fmtL(m.t) + '</span>' + (TYPE[m.type] ? '<span class="tag">' + TYPE[m.type] + '</span>' : '') + (m.strokes && m.strokes.length ? '<span class="tag">畫記</span>' : '') +
+        (m.imgThumb ? '<div><img class="ins" src="' + m.imgThumb + '" alt="插圖"></div>' : '') + '<div>' + esc(m.txt || '（看畫記）') + '</div></div><button class="x" data-x="' + m.id + '" aria-label="刪掉這條">✕</button></li>';
+    }).join('') : '<div class="empty">停在要改的畫面，按「＋ 加修改」選要做什麼</div>';
+  }
+  $('#notes').addEventListener('click', function (e) {
+    var x = e.target.closest('[data-x]'); if (x) { S.notes = S.notes.filter(function (m) { return m.id !== x.dataset.x; }); save(); renderAll(); return; }
+    var li = e.target.closest('.note'); if (!li) return; var m = S.notes.find(function (n) { return n.id === li.dataset.id; });
+    if (m) { v.pause(); seek(m.t); viewing = { s: m.strokes || [], c: m.colors || [] }; drawInk(); }
+  });
+
+  // ── 字幕校對
+  function moreHtml(r) {
+    var H = [];
+    if (clean(r.txt, 300) !== clean(r.o.txt, 300) || r.split) H.push('原：<s>' + esc(r.o.txt) + '</s>' + (r.split ? '（斷句）' : ''));
+    if (timeMoved(r)) H.push('<span class="tchg">⏱ 時間改成 ' + fmtL(r.a) + ' → ' + fmtL(r.b) + '（原 ' + fmtL(r.o.a) + ' → ' + fmtL(r.o.b) + '）</span>');
+    var fx = (r.fx || []).map(function (f, k) { return '<span class="fxc"' + (f.c ? ' style="color:' + f.c + '"' : '') + '>' + esc(fxText(f)) + '<button data-fxx="' + r.id + ',' + k + '" aria-label="取消">✕</button></span>'; }).join('');
+    return H.length || fx ? '<div class="more">' + H.join('<br>') + (fx ? '<div>' + fx + '</div>' : '') + '</div>' : '';
+  }
+  function renderSubs() {
+    var L = (S.rows || []).slice().sort(function (a, b) { return a.a - b.a || (a.kind > b.kind ? 1 : -1); });
+    $('#subs').innerHTML = L.length ? L.map(function (r) {
+      return '<div class="sr' + (rowEdited(r) ? ' ed' : '') + (r.del ? ' del' : '') + '" data-id="' + r.id + '"><button class="st" data-go="' + r.id + '">' + fmtL(r.a) + '<span class="kd">' + r.kind + '</span></button>' +
+        '<input value="' + esc(r.txt) + '" data-in="' + r.id + '" enterkeyhint="done">' +
+        '<span class="bts"><button data-pal="' + r.id + '" title="調色盤：先選幾個字，再挑顏色">🎨</button><button data-big="' + r.id + '" title="先選幾個字，按這個放大">🔍</button><button class="dl" data-dl="' + r.id + '" aria-label="刪掉這句">🗑</button></span>' + moreHtml(r) + '</div>';
+    }).join('') : '<div class="empty">' + (durl ? '這版沒有字幕' : '沒有字幕資料，可按「載入字幕檔」（.srt）') + '</div>';
+    var n = subGroups(S.rows).length, c = $('#cS'); c.hidden = !n; c.textContent = n + ' 句已改';
+    hlRow.id = null; draw();
+  }
+  var lastSel = null;   // 字幕框裡選了哪幾個字（按 🎨／🔍 時輸入框可能已經失焦）
+  document.addEventListener('selectionchange', function () {
+    var i = document.activeElement; if (!i || !i.dataset || !i.dataset.in) return;   // 焦點離開（手機按 🎨 時會先失焦）→ 保留剛剛選的字
+    lastSel = i.selectionEnd > i.selectionStart ? { id: i.dataset.in, s: i.selectionStart, e: i.selectionEnd } : null;   // 在框裡點一下取消選取 → 清掉（Gemini 11/30）
+  });
+  function pickWords(r) { var w = lastSel && lastSel.id === r.id ? r.txt.slice(lastSel.s, lastSel.e).trim() : ''; return w || r.txt; }
+  function addFx(r, f) { r.fx = (r.fx || []).filter(function (x) { return !(x.k === f.k && x.w === f.w); }); r.fx.push(f); lastSel = null; save(); renderSubs(); toast(fxText(f)); }
+  function palette(btn, r) {
+    var old = document.querySelector('.pal'); if (old) old.remove();
+    var b = btn.getBoundingClientRect(), p = document.createElement('div'); p.className = 'pal';
+    p.innerHTML = Object.keys(FXC).map(function (c) { return '<span data-c="' + c + '" title="' + FXC[c] + '" style="background:' + c + '"></span>'; }).join('');
+    p.style.top = Math.min(innerHeight - 50, b.bottom + 4) + 'px'; p.style.left = Math.max(4, Math.min(innerWidth - 190, b.left - 150)) + 'px';
+    p.addEventListener('click', function (e) { var sw = e.target.closest('[data-c]'); if (sw) addFx(r, { k: 'color', c: sw.dataset.c, w: pickWords(r) }); p.remove(); });
+    document.body.appendChild(p);
+    setTimeout(function () { document.addEventListener('pointerdown', function cl(e) { if (!p.contains(e.target)) { p.remove(); document.removeEventListener('pointerdown', cl); } }); }, 0);
+  }
+  var rowById = function (id) { return (S.rows || []).find(function (r) { return r.id === id; }); };
+  $('#subs').addEventListener('click', function (e) {
+    var g = e.target.closest('[data-go]'), d = e.target.closest('[data-dl]'), pl = e.target.closest('[data-pal]'), bg = e.target.closest('[data-big]'), fx = e.target.closest('[data-fxx]');
+    if (pl) { palette(pl, rowById(pl.dataset.pal)); return; }
+    if (bg) { var rb = rowById(bg.dataset.big); addFx(rb, { k: 'big', w: pickWords(rb) }); return; }
+    if (fx) { var q = fx.dataset.fxx.split(','), rf = rowById(q[0]); rf.fx.splice(+q[1], 1); save(); renderSubs(); return; }
+    if (g) { var r = rowById(g.dataset.go); v.pause(); seek(r.a + 0.01); view.a = Math.max(0, Math.min(Math.max(0, dur - view.span), r.a - view.span * 0.2)); draw(); }
+    if (d) { var r2 = rowById(d.dataset.dl); r2.del = !r2.del; save(); renderSubs(); }
+  });
+  $('#subs').addEventListener('focusin', function (e) { var i = e.target.closest('[data-in]'); if (i) { var r = rowById(i.dataset.in); v.pause(); seek(r.a + 0.01); } });
+  $('#subs').addEventListener('pointerdown', function (e) { if (e.target.closest('[data-pal],[data-big]')) e.preventDefault(); });   // 不讓輸入框失焦、選的字還在
+  $('#subs').addEventListener('input', function (e) { var i = e.target.closest('[data-in]'); if (!i) return; var r = rowById(i.dataset.in); r.txt = clean(i.value, 120); lastSel = null; i.closest('.sr').classList.toggle('ed', rowEdited(r)); save(); draw(); });
+  $('#subs').addEventListener('change', function (e) { if (e.target.closest('[data-in]')) renderSubs(); });
+  // ↵ 折句：游標放在要斷開的地方按 Enter → 拆成兩句，時間照字數自動切
+  $('#subs').addEventListener('keydown', function (e) {
+    var i = e.target.closest('[data-in]'); if (!i || e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+    e.preventDefault();
+    var r = rowById(i.dataset.in), txt = i.value, p = i.selectionStart;
+    if (!(p > 0 && p < txt.length)) { toast('游標放在要斷開的地方再按 Enter'); return; }
+    var a = txt.slice(0, p).trim(), b = txt.slice(p).trim(); if (!a || !b) { toast('游標放在要斷開的地方再按 Enter'); return; }
+    var cut = Math.round((r.a + (r.b - r.a) * p / txt.length) * 10) / 10; cut = Math.max(r.a + 0.1, Math.min(r.b - 0.1, cut));
+    r.g = rowKey(r); r.split = true;
+    var r2 = { id: r.id + '_' + Date.now().toString(36), g: r.g, kind: r.kind, a: cut, b: r.b, txt: b, o: r.o, del: false, split: true, fx: [] };
+    r.txt = a; r.b = cut; S.rows.push(r2); save(); renderSubs();
+    toast('斷成兩句：「' + a + '」' + fmtT(r.a) + '～' + fmtT(cut) + '／「' + b + '」' + fmtT(cut) + '～' + fmtT(r2.b));
+    var n2 = document.querySelector('[data-in="' + r2.id + '"]'); if (n2) n2.focus();
+  });
+  function hlRow() {   // 播到哪句字幕：換句了才動畫面
+    var t = ct(), box = $('#subs'), r = (S.rows || []).find(function (x) { return x.kind === '字幕' && t >= x.a && t < x.b; }), id = r ? r.id : '';
+    if (hlRow.id === id) return;
+    var old = hlRow.id && box.querySelector('.sr[data-id="' + hlRow.id + '"]'); if (old) old.classList.remove('cur');
+    hlRow.id = id; var el = id && box.querySelector('.sr[data-id="' + id + '"]');
+    if (el) { el.classList.add('cur'); if (!v.paused && !box.contains(document.activeElement)) box.scrollTop = el.offsetTop - box.offsetTop - 60; }
+  }
+  $('#bSrt').onclick = function () { $('#fSrt').click(); };
+  $('#fSrt').onchange = function () {
+    var f = this.files[0]; if (!f) return; var rd = new FileReader();
+    rd.onload = function () { var subs = parseSrt(rd.result); if (!subs.length) { toast('這個檔讀不到字幕'); return; } S.rows = setRows(subs, (S.rows || []).filter(function (r) { return r.kind === '重點字'; }).map(function (r) { return [r.o.a, r.o.b, r.o.txt]; })); save(); renderSubs(); toast('載入 ' + subs.length + ' 句字幕'); };
+    rd.readAsText(f); this.value = '';
+  };
+
+  // ── 刪除片段
+  function renderDels() {
+    var L = mergeDels(S.dels); $('#cD').textContent = L.length;
+    var nd = function (i, k) { return '<span class="ndg">' + (k === 'a' ? '起' : '迄') + '<button class="nd" data-nd="' + i + ',' + k + ',-1" aria-label="' + (k === 'a' ? '起點' : '終點') + '往前 0.1 秒">‹</button><button class="nd" data-nd="' + i + ',' + k + ',1" aria-label="' + (k === 'a' ? '起點' : '終點') + '往後 0.1 秒">›</button></span>'; };
+    $('#dels').innerHTML = L.length ? L.map(function (d, i) { return '<li class="del-li"><span class="tx">' + (i + 1) + '. ' + fmtL(d.a) + ' – ' + fmtL(d.b) + ' <span class="help">' + (d.b - d.a).toFixed(1) + 's</span></span>' + nd(i, 'a') + nd(i, 'b') + '<button data-pl="' + i + '" aria-label="試聽這段">▶</button><button class="x" data-dx="' + i + '" aria-label="取消刪除">✕</button></li>'; }).join('')
+      : '<div class="empty">按「＋ 加修改」→「✂️ 剪掉一段」；電腦也可以在時間軸拖曳選取後按 X。送出時一起帶給 Mac。</div>';
+  }
+  $('#dels').addEventListener('click', function (e) {
+    var L = mergeDels(S.dels), p = e.target.closest('[data-pl]'), x = e.target.closest('[data-dx]'), m = e.target.closest('[data-nd]');
+    if (m) {
+      var q = m.dataset.nd.split(','), d0 = L[+q[0]], k = q[1], nv = Math.round((d0[k] + 0.1 * +q[2]) * 10) / 10;
+      if (k === 'a') d0.a = Math.max(0, Math.min(d0.b - 0.1, nv)); else d0.b = Math.min(dur || nv, Math.max(d0.a + 0.1, nv));
+      S.dels = mergeDels(L); v.pause(); seek(d0[k]); save(); renderAll(); return;
+    }
+    if (p) { var d = L[+p.dataset.pl]; seek(d.a); stopAt = d.b; v.play().catch(function () {}); }
+    if (x) { L.splice(+x.dataset.dx, 1); S.dels = L; save(); renderAll(); }
+  });
+  $('#extra').value = S.extra || '';
+  $('#extra').addEventListener('input', save);
+  function renderAll() { renderNotes(); renderDels(); renderSubs(); sendLabel(); }
+  var sending = false;
+  function sendLabel() { if (sending) return; var n = countOf(S); $('#bSend').textContent = '📤 送給 Mac 改片' + (n ? '（' + n + ' 項）' : ''); }
+  document.addEventListener('input', function () { clearTimeout(sendLabel.h); sendLabel.h = setTimeout(function () { save(); sendLabel(); }, 400); });
+
+  // ── 送出／匯出
+  var reviewText = function () { save(); return buildReview(S, vname); };
+  $('#bCopy').onclick = function () {
+    save(); var t = buildMd(S, vname, false); if (!t) { toast('還沒有任何修改'); return; }
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('已複製，可以貼給 Claude'); }, function () { prompt('複製下面這段', t); });
+  };
+  $('#bMd').onclick = function () {
+    save(); var md = buildMd(S, vname, true); if (!md) { toast('還沒有任何修改'); return; }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' })); a.download = '審片意見_' + vname + '.md'; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+  };
+  var ask = function (text) { return api({ a: 'ask', text: text }); };
+  // ── 送出後看進度（12/5）：記第 1 段交代的 id（Mac 合併後就回覆在這一則），每分鐘問一次；畫面在背景就不問
+  var TK = 'chiu189_shen_track_' + job, trk = ls.get(TK), pollH = 0, pollN = 0, jobsNow = null;
+  if (trk && !(Date.now() - trk.at < 2 * 86400000)) { trk = null; ls.set(TK, null); }
+  function showProg(st, note) {
+    var b = $('#prog'); if (!st) { b.hidden = true; padDock(); return; }
+    b.hidden = false; b.className = 'prog ' + st.k;
+    b.innerHTML = '<span class="pt">' + esc(st.txt) + (note ? ' <span class="help">' + esc(note) + '</span>' : '') + '</span>' +
+      (st.href ? '<a class="go" href="' + esc(st.href) + '" data-swap="1">▶ 打開新版</a>' : '') + '<button class="x" id="bProgX" aria-label="不用再顯示">✕</button>' +
+      (st.k === 'doing' ? '<span class="dots">' + STEPS.map(function (x, i) { return '<i class="' + (i < st.n ? 'on' : '') + '"></i>'; }).join('') + '</span>' : '');
+    padDock();
+  }
+  $('#prog').addEventListener('click', function (e) {
+    if (e.target.closest('#bProgX')) { trk = null; ls.set(TK, null); clearTimeout(pollH); showProg(null); return; }
+    var a = e.target.closest('a.go'); if (a) { e.preventDefault(); save(); location.replace(a.getAttribute('href')); location.reload(); }
+  });
+  async function poll() {
+    clearTimeout(pollH); if (!trk || !trk.rid) return;
+    if (document.hidden) return;   // 回到畫面時再問（visibilitychange）
+    var next = 60000;
+    try {
+      var r = await api({ a: 'my_requests' }, true), req = (r.requests || []).filter(function (x) { return x.id === trk.rid; })[0];
+      if (req && (req.status === 'doing' && pollN++ % 2 === 0 || req.status === 'done' || !jobsNow && req.status === 'doing')) {
+        var L = await api({ a: 'list' }, true);
+        try { localStorage.setItem('chiu189_cache', JSON.stringify(L)); } catch (e) {}
+        var sc = (L.reviews || []).filter(function (x) { return x.id === '__schedule__'; })[0] || {};
+        jobsNow = (sc.video || {}).jobs || [];
+      }
+      if (!trk) return;   // 等回應的時候按了 ✕
+      var st = sendStage(req, jobsNow, job, url); trk.k = st.k; showProg(st);
+      if (st.k === 'here') { trk = null; ls.set(TK, null); return; }   // 已經在看新版：顯示這一次就好
+      ls.set(TK, trk);
+      if (st.k === 'fail' || st.k === 'done' && st.href) return;
+      if (st.k === 'done' && (trk.dn = (trk.dn || 0) + 1) > 20) { showProg(st, '（等太久了，請到審稿頁剪片分頁打開新版）'); return; }
+    } catch (e) {
+      if (e.message === 'nopin') { showProg({ k: 'wait', txt: '已送出' }, '（要輸入審稿密碼才看得到進度）'); return; }
+      showProg(sendStage(null, null, job, url), '（暫時讀不到最新進度，等一下再看）'); next = 90000;
+    }
+    pollH = setTimeout(poll, next);
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && trk) poll(); });
+  if (trk) { showProg(trk.k === 'done' ? { k: 'done', txt: '✅ 改好了（讀取新版連結…）' } : sendStage(null, null, job, url), '（讀取中…）'); poll(); }
+  $('#bSend').onclick = async function () {
+    var t = reviewText(), b = this; if (!t) { toast('還沒有任何修改'); return; }
+    var SK = KEY + '_send', P = ls.get(SK);
+    if (P && P.text === t && P.done >= P.chunks.length) { toast('這些已經送過了，改好會通知你'); return; }
+    if (!P || P.text !== t) P = { text: t, chunks: makeChunks(job, Math.random().toString(36).slice(2, 6), t), done: 0 };   // 上次送一半（網路斷）→ 同一批接著送
+    b.disabled = true;
+    try {
+      sending = true;
+      for (var k = P.done; k < P.chunks.length; k++) {
+        b.textContent = '送出中… ' + (k + 1) + '/' + P.chunks.length; var rr = await ask(P.chunks[k]);
+        if (k === 0) { var c0 = P.chunks[0].trim().slice(0, 500), mine = (rr.requests || []).filter(function (x) { return x.text === c0; })[0]; P.rid = mine ? mine.id : ''; }
+        P.done = k + 1; ls.set(SK, P);
+      }
+      trk = { rid: P.rid || '', at: Date.now(), k: 'wait' }; ls.set(TK, trk); pollN = 0; jobsNow = null;
+      showProg(sendStage(null, null, job, url), P.rid ? '' : '（沒對到交代編號，進度請看審稿頁剪片分頁）');
+      pollH = setTimeout(poll, 5000);
+      // 送出後字幕回到這版原樣（折句拆出來的那句拿掉）
+      S = { dels: [], notes: [], rows: S.rows ? S.rows.filter(function (r) { return !r.g || r.g === r.id; }).map(function (r) { return Object.assign({}, r, { a: r.o.a, b: r.o.b, txt: r.o.txt, del: false, fx: [], split: false, g: undefined }); }) : null, extra: '' };
+      ls.set(KEY, S); $('#extra').value = ''; renderAll();
+      b.textContent = '✅ 已送出，進度看上面'; toast('送出了：改好會通知你');
+      setTimeout(function () { b.disabled = false; sending = false; sendLabel(); }, 8000);
+    } catch (e) {
+      b.disabled = false; sending = false; b.textContent = '📤 送給 Mac 改片（上次送到 ' + P.done + '/' + P.chunks.length + '，再按一次接著送）';
+      toast(e.message === 'pin' ? '密碼不對，再按一次送出' : e.message === 'locked' ? '密碼錯太多次，1 小時後再試' : e.message === 'nopin' ? '要輸入審稿密碼才送得出去' : '沒送出去，請再按一次（標記都還在）');
+    }
+  };
+
+  // ── 換影片（影片牆，見 makeWall）
+  var wall = makeWall(job, function () { v.pause(); }, save);
+  $('#bSwap').onclick = wall.open;
+  document.addEventListener('click', function (e) { var a = e.target.closest('#prog [data-swap]'); if (!a) return; e.preventDefault(); wall.go(a.getAttribute('href')); });
+
+  // ── 快捷鍵
+  document.addEventListener('keydown', function (e) {
+    if (!$('#swap').hidden) return;   // 影片牆開著：方向鍵是換片，不要動到後面的影片
+    var tg = e.target, typing = tg && (tg.tagName === 'INPUT' && tg.type !== 'range' && tg.type !== 'checkbox' || tg.tagName === 'TEXTAREA');
+    if (e.key === 'Escape') { if (drawing) setDraw(false); if (typing) tg.blur(); return; }
+    if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key, hit2 = true;
+    if (k === ' ') playToggle();
+    else if (k === 'ArrowLeft') seek(ct() - (e.shiftKey ? 5 : 1));
+    else if (k === 'ArrowRight') seek(ct() + (e.shiftKey ? 5 : 1));
+    else if (k === ',' || k === '<') { v.pause(); seek(ct() - 1 / FPS); }
+    else if (k === '.' || k === '>') { v.pause(); seek(ct() + 1 / FPS); }
+    else if (k === 'i' || k === 'I') setIn();
+    else if (k === 'o' || k === 'O') setOut();
+    else if (k === 'x' || k === 'X' || k === 'Delete') markDel();
+    else if (k === 'd' || k === 'D') setDraw(!drawing);
+    else if (k === '[') setSpd(v.playbackRate - 0.05);
+    else if (k === ']') setSpd(v.playbackRate + 0.05);
+    else if (k === '=' || k === '+') zoomBy(1 / 1.4);
+    else if (k === '-' || k === '_') zoomBy(1.4);
+    else hit2 = false;
+    if (hit2) e.preventDefault();
+  });
+  $('#stat').addEventListener('change', function (e) { if (e.target.id === 'skip') toast(e.target.checked ? '播放會跳過紅色段落（試看剪後）' : '照原片播放'); });
+  renderAll(); setAdv(function () { try { return !!localStorage.getItem('chiu189_shen_adv'); } catch (e) { return false; } }()); setTimeout(fit, 50);
+}
+</script>
+</body>
+</html>

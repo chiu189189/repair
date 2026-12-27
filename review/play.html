@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>預覽播放</title>
+<style>
+  :root { --bg: #0a0a0a; --fg: #ededed; --muted: #a1a1a1; --accent: #fff; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+    font: 16px -apple-system, "PingFang TC", sans-serif; }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  .msg { margin: auto; padding: 24px 16px; text-align: center; color: var(--muted); line-height: 1.6; }
+</style>
+</head>
+<body>
+<script src="player.js?v=1226a"></script>
+<script>
+// 2026-11-21：剪片預覽的 R2 播放連結放在 # 後面（不會送到伺服器）；只接受 R2 網址
+// #b=<base64url>（新）或 #<encodeURIComponent>（舊）；iPhone 會不會先幫忙解碼 % 不一定，base64 不受影響
+// 2026-11-30：連結有片名（&j=）＝要審片 → 換到審片小幫手 shen.html（同一串 # 參數）
+if (/[#&]j=/.test(location.hash)) location.replace('shen.html' + location.hash);
+else (function () {
+  var h = location.hash.slice(1), u = '';
+  try {
+    if (h.indexOf('b=') === 0) { var s = h.slice(2).split('&')[0].replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; u = atob(s); }
+    else u = decodeURIComponent(h);
+  } catch (e) { u = ''; }
+  var ok = chPlayer.isR2(u);
+  var back = '<br>預覽也在 iPhone「檔案」→ iCloud 雲碟 → 維修影片。<br><br><a href="./">回審稿頁</a>';
+  if (!ok) { document.body.innerHTML = '<div class="msg">連結不對或已經過期。' + back + '</div>'; return; }
+  var box = document.createElement('div'); document.body.appendChild(box);
+  chPlayer.fill(box, u, function () { location.href = './'; });   // 畫面和秘書頁裡打開的同一支 player.js
+})();
+</script>
+</body>
+</html>

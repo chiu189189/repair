@@ -1,0 +1,33 @@
+// 查價共用程式（quote／recycle 中英 4 頁＋check.html）：型號清單先拿，價格點一台查一台。後台＝Cloudflare Worker，原始碼和說明在 tools/查價後台/
+window.PQ=(()=>{
+  const API="https://chiu189-price.chiu189-price.workers.dev";
+  const store=(k,v)=>{ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){} return null; };
+  try{ localStorage.removeItem("price_csv_v1"); }catch(e){}   // 舊版把整份價目存在手機裡，清掉
+  // 隨機編號，只用來算這支手機今天查了幾台，不含個資
+  let id=store("pq_id");
+  if(!/^[0-9a-f]{32}$/.test(id||"")){ id=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,"0")).join(""); store("pq_id",id); }
+  const timed=(u,o)=>{ const c=new AbortController(), t=setTimeout(()=>c.abort(),12000); return fetch(u,{...o,signal:c.signal}).finally(()=>clearTimeout(t)); };
+  // 清單：上次記住的先畫，後台來的不一樣才換；都沒有就 cb(null)
+  function list(kind,cb){
+    const key="pq_list_"+kind; let shown=store(key), ok=false;
+    if(shown) try{ cb(JSON.parse(shown)); ok=true; }catch(e){ shown=null; }
+    timed(API+"/api/list?kind="+kind).then(r=>r.ok?r.text():Promise.reject()).then(t=>{ const d=JSON.parse(t); if(t!==shown){ store(key,t); ok=true; cb(d); } }).catch(()=>{ if(!ok) cb(null); });
+  }
+  // 查一台：{rows}＝有價格、{stop:1}＝今天查太多台、{fail:1}＝連不上。查到的這一頁會記住，不重複問
+  const done=new Map();
+  function price(kind,b,m){
+    const k=kind+"|"+b+"|"+m;
+    if(!done.has(k)) done.set(k, timed(API+"/api/price",{method:"POST",body:JSON.stringify({kind,b,m,d:id})})
+      .then(r=>r.status===429?{stop:1}:r.ok?r.json():{fail:1}).catch(()=>({fail:1})).then(r=>{ if(!r.rows) done.delete(k); return r; }));
+    return done.get(k);
+  }
+  const st=document.createElement("style");
+  st.textContent=`.pq-wait{display:flex;align-items:center;justify-content:center;gap:10px;padding:34px 0;color:var(--muted);font-size:15px}
+.pq-spin{width:20px;height:20px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:pqr .8s linear infinite}
+@keyframes pqr{to{transform:rotate(1turn)}}@media (prefers-reduced-motion:reduce){.pq-spin{animation-duration:3s}}
+.pq-stop{text-align:center;padding:20px 6px;font-size:15px;line-height:1.7}
+.pq-stop button{display:block;margin-top:12px;border:0;border-radius:12px;background:var(--ok);color:#fff;font-weight:700;font-size:16px;padding:13px 18px;width:100%;cursor:pointer}
+.pq-stop .pq-again{background:none;color:var(--muted);font-weight:400;font-size:14px;padding:8px;margin-top:4px;text-decoration:underline}`;
+  document.head.append(st);
+  return {list,price};
+})();

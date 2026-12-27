@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CHIU189 收銀</title>
+<meta name="robots" content="noindex">
+<!-- 頂端狀態列跟收銀頁同色（收銀頁跟著手機深淺色模式） -->
+<meta name="theme-color" content="#121214" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
+<!-- 加入主畫面後全螢幕打開，像 App 一樣 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="CHIU189 收銀">
+<link rel="apple-touch-icon" href="pos-icon.png">
+<link rel="icon" href="pos-icon.png">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://n-cyag6pi2e3zdz6rjml5fymc53asamxxh5sybcda-0lu-script.googleusercontent.com" crossorigin>
+<style>
+  :root { --bg: #f6f5f2; --card: #ffffff; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #121214; --card: #1c1c1f; } }
+  html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
+  /* 狀態列用黑色（不透明），網頁從狀態列下面開始，高度剛好等於可用畫面；底部橫條的留白交給裡面的頁面 */
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: var(--bg, #0E0E10); }
+  /* 打開時先蓋一層載入畫面，裡面好了再淡出（不然頭幾秒是一片空白，像當機） */
+  #splash { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    background: var(--bg, #0E0E10); transition: opacity .35s ease; font: 14px -apple-system, "PingFang TC", sans-serif; color: #9a9aa2; letter-spacing: .1em; }
+  #splash img { width: 84px; height: 84px; border-radius: 20px; }
+  #splash i { width: 22px; height: 22px; border: 2px solid rgba(200,169,106,.25); border-top-color: #C8A96A; border-radius: 50%; animation: spin .8s linear infinite; }
+  #splash.done { opacity: 0; pointer-events: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<script>
+  // 2026-11-17 iPhone 每次都要重輸密碼、打開很慢：裡面那層（Google 網域）存的東西 Safari 關掉就清，
+  // 所以通行證、價目快取等同步存一份在這裡（自己的網站，Safari 不會清）。只回給「我們自己框框裡的收銀頁」。
+  (() => {
+    if (window.top !== window) return;   // 這頁被別的網站包住 → 不給
+    const PFX = "posmirror:";
+    const fromUs = src => {   // 訊息要來自我們這個 iframe 裡面（收銀頁在 Google 的兩層框框裡）
+      const f = document.getElementById("posFrame");
+      let w = src;
+      for (let i = 0; w && i < 5; i++) { if (f && w === f.contentWindow) return true; if (w === w.parent) break; w = w.parent; }
+      return false;
+    };
+    addEventListener("message", e => {
+      const d = e.data;
+      if (!d || d.chiu189pos !== 1 || !/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin) || !fromUs(e.source)) return;
+      try {
+        if (d.op === "get") {
+          const items = {};
+          for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.indexOf(PFX) === 0) items[k.slice(PFX.length)] = localStorage.getItem(k); }
+          e.source.postMessage({ chiu189pos: 1, op: "data", items: items }, e.origin);
+        } else if (d.op === "set") localStorage.setItem(PFX + d.k, String(d.v));
+        else if (d.op === "del") localStorage.removeItem(PFX + d.k);
+      } catch (x) {}
+    });
+  })();
+</script>
+<iframe id="posFrame" src="https://script.google.com/macros/s/AKfycbx3DCMskoPLo9LdGVBYDY06KbOuc6BI2HGzG2RJVHU2MbfqZloc0F4JMenCG4gSI8yeDQ/exec"
+  allow="clipboard-read; clipboard-write" title="CHIU189 收銀"></iframe>
+<div id="splash"><img src="pos-icon.png" alt=""><i></i><span>載入中…</span></div>
+<script>
+  // 框架載完後再等一下（裡面的頁面還要畫一次），然後淡出；最多等 15 秒
+  (() => {
+    const sp = document.getElementById("splash");
+    const hide = () => { sp.classList.add("done"); setTimeout(() => sp.remove(), 400); };
+    document.querySelector("iframe").addEventListener("load", () => setTimeout(hide, 500), { once: true });
+    setTimeout(hide, 15000);
+  })();
+</script>
+</body>
+</html>
