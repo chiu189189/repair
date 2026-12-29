@@ -353,7 +353,7 @@ try{
 <section class="blk b3"><div class="bi">
     <h2 class="sec">為什麼選 CHIU189</h2>
     <div class="trust">
-      <a href="https://maps.app.goo.gl/GdYtfryHyToNYyn66" target="_blank" rel="noopener"><span class="ic">⭐</span><b class="mc">Google 評價 <span class="n" data-to="5.0" data-dec="1">5.0</span></b><small><span class="n" data-to="53" data-dec="0">53</span> 則評論・點我看</small><i class="bar" aria-hidden="true"><b></b></i></a>
+      <a href="https://maps.app.goo.gl/GdYtfryHyToNYyn66" target="_blank" rel="noopener"><span class="ic">⭐</span><b class="mc">Google 評價 <span class="n" data-to="5.0" data-dec="1">5.0</span></b><small><span class="n" data-to="55" data-dec="0">55</span> 則評論・點我看</small><i class="bar" aria-hidden="true"><b></b></i></a>
       <div><span class="ic">👀</span><b>維修現場透明</b><small>多數可在旁邊看</small></div>
       <div><span class="ic">📦</span><b>外縣市可寄修</b><small>先 LINE 確認再寄</small></div>
       <div><span class="ic">🏠</span><b>店內維修</b><small>手機不外送，安心</small></div>
@@ -447,6 +447,12 @@ document.querySelectorAll(".mc").forEach(b=>{const card=b.closest("a,div"),ns=[.
 // 2026-12-23 卡片浮起：光圈跟著滑鼠
 document.querySelectorAll(".tile,.trust>*,.pro").forEach(el=>el.addEventListener("pointermove",e=>{const r=el.getBoundingClientRect();el.style.setProperty("--mx",e.clientX-r.left+"px");el.style.setProperty("--my",e.clientY-r.top+"px")}));
 document.querySelectorAll(".grid .tile").forEach(t=>t.addEventListener("transitionend",e=>{if(e.propertyName==="opacity")t.style.transitionDelay=""}));  // 浮上來的延遲用完就拿掉，滑過才不會慢半拍
+</script>
+<script>
+// 2026-12-29 Google 評分／評論數：讀 gbp.json（Mac 的 gbp_public.py 有變才更新），讀不到就用頁面上寫的數字
+fetch("gbp.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(g=>{if(!g||!(g.rating>=1&&g.rating<=5)||!Number.isInteger(g.reviews)||g.reviews<1)return;
+ const card=document.querySelector(".mc").closest("a"),wait=card.querySelector(".bar.wait");
+ card.querySelectorAll(".n").forEach((n,k)=>{n.dataset.to=k?g.reviews:g.rating;if(!wait)n.textContent=(+n.dataset.to).toFixed(+n.dataset.dec)})}).catch(()=>{});
 </script>
 </body>
 </html>

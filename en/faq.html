@@ -229,7 +229,7 @@
     "name": "Do you buy used phones?",
     "acceptedAnswer": {
      "@type": "Answer",
-     "text": "Yes. Please bring your ID in person and sign out of your Apple ID / Google account first. See our trade-in page (Chinese)."
+     "text": "Yes. Please bring your ID in person and sign out of your Apple ID / Google account first. For an estimate, see our trade-in page."
     }
    }
   ]
@@ -255,6 +255,12 @@
 ]
 </script>
 <link rel="stylesheet" href="../top.css?v=11">
+<style>
+/* 2026-12-22 常見問題滑順展開（AIMRAN Smooth accordion 改寫） */
+.faq summary::after{content:"+";transition:transform .35s cubic-bezier(.22,1,.36,1)}
+.faq details[open]:not(.shut) summary::after{content:"+";transform:rotate(45deg)}
+.faq details p{overflow:hidden}
+</style>
 </head>
 <body class="svc">
 <header class="top"><div class="in">
@@ -287,7 +293,7 @@
   </section>
   <section class="card" id="data">
     <h2>Data and privacy</h2>
-    <div class="faq"><details><summary>Will the repair erase my data?</summary><p>Most repairs (screen, battery, charging port, camera) don't touch your data. Logic board, water damage and dead phones can still lose data during repair, so please back up if you can.</p></details><details><summary>Will you look at my photos or messages?</summary><p>No. We never view, copy, back up or send out your photos, messages, contacts or accounts. After repair we only test that the phone works (touch, camera, calls, charging and so on).</p></details><details><summary>Do I have to give you my passcode?</summary><p>No. A passcode lets us test the phone after repair and is used only for that. If you'd rather not, we can test it together when you pick it up.</p></details><details><summary>Will my phone be sent somewhere else?</summary><p>No. All repairs are done in our shop, and for most of them you can watch.</p></details></div>
+    <div class="faq"><details><summary>Will the repair erase my data?</summary><p>Most repairs (screen, battery, charging port, camera) don't touch your data. Logic board, water damage and dead phones can still lose data during repair, so please back up if you can.</p></details><details><summary>Will you look at my photos or messages?</summary><p>No. We never view, copy, back up or send out your photos, messages, contacts or accounts. After repair we only test that the phone works (touch, camera, calls, charging and so on). See our <a href="../privacy.html?v=33" lang="zh-Hant">Privacy Policy</a> (Chinese).</p></details><details><summary>Do I have to give you my passcode?</summary><p>No. A passcode lets us test the phone after repair and is used only for that. If you'd rather not, we can test it together when you pick it up.</p></details><details><summary>Will my phone be sent somewhere else?</summary><p>No. All repairs are done in our shop, and for most of them you can watch.</p></details></div>
   </section>
   <section class="card" id="pickup">
     <h2>Time and pickup</h2>
@@ -295,7 +301,7 @@
   </section>
   <section class="card" id="apple">
     <h2>About Apple</h2>
-    <div class="faq"><details><summary>Are you an Apple Authorized Service Provider?</summary><p>No, we're an independent repair shop. Apple products repaired by us may no longer be covered by Apple's warranty.</p></details><details><summary>My phone is still under Apple warranty or AppleCare+. Should I come to you?</summary><p>Check with Apple first — it may cost less. Come to us if Apple's quote is too high, the warranty has ended, or you want to keep your data on a logic board repair.</p></details><details><summary>Do you buy used phones?</summary><p>Yes. Please bring your ID in person and sign out of your Apple ID / Google account first. See our <a href="../recycle.html?v=33" lang="zh-Hant">trade-in page</a> (Chinese).</p></details></div>
+    <div class="faq"><details><summary>Are you an Apple Authorized Service Provider?</summary><p>No, we're an independent repair shop. Apple products repaired by us may no longer be covered by Apple's warranty.</p></details><details><summary>My phone is still under Apple warranty or AppleCare+. Should I come to you?</summary><p>Check with Apple first — it may cost less. Come to us if Apple's quote is too high, the warranty has ended, or you want to keep your data on a logic board repair.</p></details><details><summary>Do you buy used phones?</summary><p>Yes. Please bring your ID in person and sign out of your Apple ID / Google account first. For an estimate, see our <a href="recycle.html?v=33">trade-in page</a>.</p></details></div>
   </section>
 
   <section class="card cta">
@@ -318,6 +324,14 @@ document.querySelectorAll("[data-line]").forEach(a => a.onclick = e => {
   e.preventDefault();
   location.href = (window.lineUrl||String)("https://line.me/R/oaMessage/" + encodeURIComponent("@891llnje") + "/?" + encodeURIComponent("Hi, I have a question about a repair.\nModel:\nQuestion:"));
 });
+</script>
+<script>
+(()=>{if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+document.querySelectorAll(".faq details").forEach(d=>{const sm=d.querySelector("summary"),body=d.querySelector("p");let busy=false;
+ sm.addEventListener("click",e=>{e.preventDefault();if(busy)return;busy=true;
+  if(d.open){const h=body.offsetHeight;d.classList.add("shut");body.animate([{height:h+"px",opacity:1,marginTop:"8px"},{height:"0px",opacity:0,marginTop:"0px"}],{duration:320,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});setTimeout(()=>{d.open=false;d.classList.remove("shut");body.getAnimations().forEach(a=>a.cancel());busy=false},330)}
+  else{d.open=true;const h=body.offsetHeight;body.animate([{height:"0px",opacity:0,marginTop:"0px"},{height:h+"px",opacity:1,marginTop:"8px"}],{duration:380,easing:"cubic-bezier(.22,1,.36,1)"});setTimeout(()=>{busy=false},390)}
+ })})})();
 </script>
 </body>
 </html>
