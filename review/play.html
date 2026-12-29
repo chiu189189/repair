@@ -27,7 +27,7 @@ else (function () {
     else u = decodeURIComponent(h);
   } catch (e) { u = ''; }
   var ok = chPlayer.isR2(u);
-  var back = '<br>預覽也在 iPhone「檔案」→ iCloud 雲碟 → 維修影片。<br><br><a href="./">回審稿頁</a>';
+  var back = '<br>預覽也在 iPhone「檔案」→ iCloud 雲碟 → 維修影片。<br><br><a href="./">回秘書</a>';
   if (!ok) { document.body.innerHTML = '<div class="msg">連結不對或已經過期。' + back + '</div>'; return; }
   var box = document.createElement('div'); document.body.appendChild(box);
   chPlayer.fill(box, u, function () { location.href = './'; });   // 畫面和秘書頁裡打開的同一支 player.js

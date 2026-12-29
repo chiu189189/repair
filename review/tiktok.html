@@ -39,16 +39,16 @@
     }
   } catch (e) { d = null; }
   var ok = d && /^https:\/\/[0-9a-f]{32}\.r2\.cloudflarestorage\.com\/[^\s"'<>]+$/.test(d.v || '');
-  if (!ok) { app.innerHTML = '<div class="msg">連結不對或已經過期（7 天）。<br><br><a class="link" href="./">回審稿頁</a></div>'; return; }
+  if (!ok) { app.innerHTML = '<div class="msg">連結不對或已經過期（7 天）。<br><br><a class="link" href="./">回秘書</a></div>'; return; }
   var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   app.innerHTML =
     '<h1>📱 TikTok 待發：' + esc(d.t || '') + '</h1>' +
     '<video id="v" controls playsinline webkit-playsinline muted preload="metadata"></video>' +
     '<button class="btn" id="save">① 存影片到相簿</button><div class="st" id="s1"></div>' +
     (d.c ? '<button class="btn" id="copy">② 複製文案</button><div class="st" id="s2"></div><pre>' + esc(d.c) + '</pre>'
-         : '<div class="st bad">這次文案沒放進連結，請到審稿頁行程複製</div>') +
+         : '<div class="st bad">這次文案沒放進連結，請到秘書的行程複製</div>') +
     '<ol><li>打開 TikTok App → 下面「＋」→ 右下「上傳」</li><li>選剛存的影片 → 下一步</li><li>描述欄長按 → 貼上 → 發佈</li></ol>' +
-    '<a class="btn alt" href="./">← 回審稿頁</a>';
+    '<a class="btn alt" href="./">← 回秘書</a>';
   var v = document.getElementById('v'); v.src = d.v;
   var say = function (id, t, cls) { var el = document.getElementById(id); el.textContent = t; el.className = 'st' + (cls ? ' ' + cls : ''); };
   var fallback = function (why) {

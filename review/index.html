@@ -14,7 +14,8 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@700&display=swap">
-<title>CHIU189 秘書</title>
+<title>CHIU189 私人秘書</title>
+<script src="pin.js"></script>
 <script>
 // 12/20 待辦最上面的 3D 卡片：主程式只丟要畫的稿，真正畫圖在下面的 module（載不到 three.js 就只剩大數字，不影響其他功能）
 // 12/20 每個分頁最上面都有一塊：hero3d(要畫的東西, 放在哪個區塊, 'cards' 卡片／'bars' 長條)；不帶參數＝換分頁時重畫看得到的那塊
@@ -1286,7 +1287,15 @@ async function apiPost(o) {
   if (j && j.dev) setDev(j.dev);
   return { json: async () => j };
 }
-function askPin() { const v = prompt('請輸入審稿密碼（只要輸入一次）'); if (v) setPin(v.trim()); return v ? v.trim() : ''; }
+// 12/29 用戶：密碼畫面跟收銀台一樣（pin.js，審片頁共用）。keep＝密碼畫面先不收，等 load() 確認密碼對了才收；其他地方輸入完就收、可以按「先不用」
+let pinWhy = '';
+async function askPin(keep) {
+  const why = pinWhy; pinWhy = '';
+  const v = window.PinSheet ? await PinSheet.ask({ why, cancel: !keep, note: !why && getDev() ? pinDiag() : '' }) : (prompt('請輸入秘書密碼（只要輸入一次）') || '').trim();
+  if (v) setPin(v);
+  if (!keep && window.PinSheet) PinSheet.close();
+  return v;
+}
 const sched = () => (data.reviews || []).find((r) => r.id === '__schedule__') || {};
 const reviews = () => (data.reviews || []).filter((r) => r.id !== '__schedule__');
 // 2026-11-19 加速：清單只帶小封面 cover＋張數 nimg，點開那篇才去拿大圖（a=imgs），拿過的記在 imgCache
@@ -1382,14 +1391,14 @@ async function load(quiet) {
   try {
     let r;
     // 2026-11-10：讀稿也要密碼（PIN 存在這支手機，只輸入一次）
-    let pin = getPin() || askPin();
-    if (!pin) { hideOld(); stateMsg('要輸入審稿密碼才看得到內容。', '輸入密碼'); $('#state .statebox').insertAdjacentHTML('beforeend', `<small style="display:block;margin-top:10px;opacity:.6;font-size:12px">${esc(pinDiag())}</small>`); throw new Error('nopin'); }
+    let pin = getPin() || await askPin(true);
+    if (!pin) { hideOld(); stateMsg('要輸入秘書密碼才看得到內容。', '輸入密碼'); $('#state .statebox').insertAdjacentHTML('beforeend', `<small style="display:block;margin-top:10px;opacity:.6;font-size:12px">${esc(pinDiag())}</small>`); throw new Error('nopin'); }
     const post = () => apiPost({ a: 'list', pin });
     try { r = await post(); } catch (e1) { await new Promise((ok) => setTimeout(ok, 1500)); r = await post(); }
     let j = await r.json();
     if (!j.ok && j.error === 'pin') { await new Promise((ok) => setTimeout(ok, 1500)); j = await (await post()).json(); }   // 12/10：回「密碼不對」先再問一次，兩次都不對才清（網路轉址偶爾會誤回）
     if (!j.ok) {
-      if (j.error === 'pin') { dropPin('打開頁面時伺服器連兩次說密碼不對'); try { localStorage.removeItem('chiu189_cache'); } catch (e) {} hideOld(); stateMsg('密碼不對，請重新輸入。', '輸入密碼'); throw new Error('pin'); }
+      if (j.error === 'pin') { dropPin('打開頁面時伺服器連兩次說密碼不對'); try { localStorage.removeItem('chiu189_cache'); } catch (e) {} hideOld(); stateMsg('密碼不對，請重新輸入。', '輸入密碼'); pinWhy = '密碼不對，請重新輸入'; throw new Error('pin'); }
       if (j.error === 'locked') { stateMsg('密碼錯太多次，暫時鎖定中，請稍後再試。'); throw new Error('locked'); }
       throw new Error(j.error);
     }
@@ -1414,6 +1423,7 @@ async function load(quiet) {
     if (!['nopin', 'pin', 'locked'].includes(e.message)) { if (firstLoad) stateMsg('讀不到資料，可能是網路不穩。', '再試一次'); else if (!quiet) toast('讀不到最新資料，請稍後往下拉再試一次'); }
   }
   btn.disabled = false; loading = false;
+  if (pinWhy) load(); else if (window.PinSheet) PinSheet.close();   // 密碼不對：畫面留著直接重打
 }
 
 // 2026-11-21：密碼錯時把畫面上舊的數字／稿子收起來，免得以為密碼錯還看得到
@@ -2471,7 +2481,7 @@ function renderStats() {
 
 async function decide(card, decision, note) {
   const r = reviews()[+card.dataset.i];
-  const pin = getPin() || askPin();
+  const pin = getPin() || await askPin();
   if (!pin) return;
   const msg = card.querySelector(':scope > .msg') || card.querySelector('.msg');
   card.querySelectorAll('button').forEach((b) => (b.disabled = true));
@@ -2558,7 +2568,7 @@ document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.t
   if (window.visualViewport) { let h = visualViewport.height; visualViewport.addEventListener('resize', () => { const nh = visualViewport.height; if (nh > h + 80) setTimeout(nudge, 60); h = nh; }); }
 })();
 async function askApi(body) {
-  const pin = getPin() || askPin(); if (!pin) return null;
+  const pin = getPin() || await askPin(); if (!pin) return null;
   const res = await apiPost(Object.assign({ pin }, body));
   const j = await res.json();
   if (!j.ok && j.error === 'pin') { setTimeout(() => load(true), 0); throw new Error('pin'); }   // 12/10：背景呼叫不清密碼，交給 load() 再確認（連兩次錯才清、跳輸入）
@@ -2576,7 +2586,7 @@ function renderAsk(list) {
 }
 async function loadAsk() {
   $('#askList').innerHTML = '<div class="empty">載入中…</div>';
-  try { const j = await askApi({ a: 'my_requests' }); if (j) renderAsk(j.requests); else $('#askList').innerHTML = '<div class="empty">輸入審稿密碼後才看得到</div>'; }
+  try { const j = await askApi({ a: 'my_requests' }); if (j) renderAsk(j.requests); else $('#askList').innerHTML = '<div class="empty">輸入秘書密碼後才看得到</div>'; }
   catch (e) { $('#askList').innerHTML = e.message === 'pin' ? '<div class="empty">密碼不對，切換分頁再試一次</div>' : '<div class="empty">讀不到，請稍後再試</div>'; }
 }
 $('#askSend').addEventListener('click', async () => {
@@ -2993,7 +3003,7 @@ const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent), standalone = navigat
 let swReg = null;
 const b64key = (s) => { s = s.replace(/-/g, '+').replace(/_/g, '/'); s += '='.repeat((4 - s.length % 4) % 4); return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); };
 const setBell = (on) => bell.classList.toggle('on', on);
-async function saveSub(sub, a) { const pin = getPin() || askPin(); if (!pin) throw new Error('nopin'); const res = await apiPost({ a: a || 'push_sub', pin, sub: sub.toJSON() }); const j = await res.json(); if (!j.ok && j.error === 'pin') { setTimeout(() => load(true), 0); throw new Error('pin'); } if (!j.ok) throw new Error(j.error); }   // 12/10：開 App 會在背景跑這支，不清密碼，交給 load() 再確認
+async function saveSub(sub, a) { const pin = getPin() || await askPin(); if (!pin) throw new Error('nopin'); const res = await apiPost({ a: a || 'push_sub', pin, sub: sub.toJSON() }); const j = await res.json(); if (!j.ok && j.error === 'pin') { setTimeout(() => load(true), 0); throw new Error('pin'); } if (!j.ok) throw new Error(j.error); }   // 12/10：開 App 會在背景跑這支，不清密碼，交給 load() 再確認
 // 2026-11-21：點通知後要開的頁面（例：預覽播放 play.html）。iPhone 主畫面版常只叫回審稿頁不換頁 → sw.js 先記下，這裡接手跳過去（只收同網站）
 function goPending(url) { if (typeof url === 'string' && url.indexOf(location.origin + '/') === 0 && url !== location.href) location.href = url; }
 async function takePending() {
@@ -3039,7 +3049,7 @@ if (canPush) {
 })();
 async function pushToggle() {
   if (/Line\//.test(navigator.userAgent)) return alert('LINE 裡面沒辦法開通知，請按右上角「⋯」→ 用預設瀏覽器開啟，再按 🔔。');
-  if (isIOS && !standalone) return alert('iPhone 要先加到主畫面：\n1. 用 Safari 打開這頁\n2. 按下方「分享」⬆︎\n3. 選「加入主畫面」\n4. 從主畫面的 CHIU189 審稿 圖示打開，再按 🔔');
+  if (isIOS && !standalone) return alert('iPhone 要先加到主畫面：\n1. 用 Safari 打開這頁\n2. 按下方「分享」⬆︎\n3. 選「加入主畫面」\n4. 從主畫面的「秘書」圖示打開，再按 🔔');
   if (!canPush) return alert('這個瀏覽器不支援通知，請用 iPhone 主畫面圖示或 Chrome 打開。');
   try {
     const r = await swReg;
@@ -3049,10 +3059,10 @@ async function pushToggle() {
       await saveSub(sub, 'push_unsub').catch(() => {}); await sub.unsubscribe(); setBell(false); return toast('已關掉通知');
     }
     const p = await Notification.requestPermission();
-    if (p !== 'granted') return alert('通知被關掉了：請到 iPhone「設定 → 通知 → CHIU189 審稿」打開，再按一次 🔔。');
+    if (p !== 'granted') return alert('通知被關掉了：請到 iPhone「設定 → 通知 → 秘書」打開，再按一次 🔔。');
     sub = sub || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64key(VKEY) });
     await saveSub(sub); setBell(true); toast('已開啟！有新稿、排程結果會直接通知你 🔔');
-  } catch (e) { toast(e.message === 'pin' ? '密碼不對，請再按一次 🔔' : e.message === 'nopin' ? '要輸入審稿密碼才能開通知' : '沒開成功，請再按一次 🔔'); }
+  } catch (e) { toast(e.message === 'pin' ? '密碼不對，請再按一次 🔔' : e.message === 'nopin' ? '要輸入秘書密碼才能開通知' : '沒開成功，請再按一次 🔔'); }
 }
 // 2026-12-01 通知紀錄：sw.js 收到推播時存進 IndexedDB chiu189/notes（最近 50 則），這裡讀出來；看過的時間記在 localStorage nseen
 function readNotes() {

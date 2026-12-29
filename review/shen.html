@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>審片小幫手</title>
+<script src="pin.js"></script>
 <style>
   :root { --bg: #0a0a0a; --panel: #121212; --panel2: #1a1a1a; --line: #2e2e2e; --fg: #ededed; --muted: #a1a1a1;
     --lime: #ededed; --lime2: #a1a1a1; --orange: #f5a524; --red: #ff4d4d; --blue: #5aa9ff; }
@@ -452,7 +453,15 @@ var API = 'https://script.google.com/macros/s/AKfycbwcStF05qkS0cKT8l6PoTTzj21ijw
 var pinGet = function () { try { return localStorage.getItem('chiu189_pin') || ''; } catch (e) { return ''; } };
 var pinSet = function (p) { try { localStorage.setItem('chiu189_pin', p); } catch (e) {} };
 async function api(body, quiet) {
-  var pin = pinGet() || (quiet ? '' : (prompt('請輸入審稿密碼（只要輸入一次）') || '').trim()); if (!pin) throw new Error('nopin');
+  var pin = pinGet(); if (pin || quiet) return post(body, pin);
+  for (var why = ''; ;) {   // 12/29 密碼畫面跟秘書頁同一個（pin.js）；打錯直接重打，不用重新整理
+    pin = window.PinSheet ? await PinSheet.ask({ why: why, cancel: true }) : (prompt('請輸入秘書密碼（只要輸入一次）') || '').trim();
+    var again = false;
+    try { return await post(body, pin); } catch (e) { if (e.message !== 'pin') throw e; again = true; why = '密碼不對，請重新輸入'; } finally { if (!again && window.PinSheet) PinSheet.close(); }
+  }
+}
+async function post(body, pin) {
+  if (!pin) throw new Error('nopin');
   pinSet(pin); body.pin = pin;
   var dev = ''; try { dev = localStorage.getItem('chiu189_dev') || ''; } catch (e) {}
   if (dev) body.dev = dev;
@@ -531,7 +540,7 @@ function makeWall(curJob, onOpen, onGo) {
       try { localStorage.setItem('chiu189_cache', JSON.stringify(j)); } catch (e) {}
       render(swapItems(j, curJob));
     } catch (e) {
-      var m = e.message === 'nopin' ? '要輸入審稿密碼才看得到，請重新整理再試' : e.message === 'pin' ? '密碼不對，請重新整理再輸入' : e.message === 'locked' ? '密碼錯太多次，1 小時後再試' : '讀不到最新清單，請稍後再試';
+      var m = e.message === 'nopin' ? '要輸入秘書密碼才看得到，請重新整理再試' : e.message === 'pin' ? '密碼不對，請重新整理再輸入' : e.message === 'locked' ? '密碼錯太多次，1 小時後再試' : '讀不到最新清單，請稍後再試';
       if (!cards().length) $('#swapList').innerHTML = '<div class="empty">' + m + '</div>';
       else { var t = $('#toast'); t.textContent = m + '（現在顯示的是上次的清單）'; t.style.display = 'block'; setTimeout(function () { t.style.display = 'none'; }, 2600); }   // 有舊清單也要講
     }
@@ -567,7 +576,7 @@ function makeWall(curJob, onOpen, onGo) {
   try { durl = P.d ? unb(P.d) : ''; } catch (e) {}
   var R2 = /^https:\/\/[0-9a-f]{32}\.r2\.cloudflarestorage\.com\/[^\s"'<>]+$/;
   if (!hs) { document.title = '選影片'; $w('#bSwapX').hidden = true; $w('#swap .help').textContent = '點一支開始審'; makeWall('').open(); return; }
-  if (!R2.test(url) || !jobOk(job)) { document.getElementById('app').innerHTML = '<div class="msg">連結不對或已經過期。<br>預覽也在 iPhone「檔案」→ iCloud 雲碟 → 維修影片。<br><br><a href="shen.html">選別支影片</a>　<a href="./">回審稿頁</a></div>'; return; }
+  if (!R2.test(url) || !jobOk(job)) { document.getElementById('app').innerHTML = '<div class="msg">連結不對或已經過期。<br>預覽也在 iPhone「檔案」→ iCloud 雲碟 → 維修影片。<br><br><a href="shen.html">選別支影片</a>　<a href="./">回秘書</a></div>'; return; }
   if (durl && !R2.test(durl)) durl = '';
   start(job, url, durl);
 })();
@@ -584,7 +593,7 @@ function start(job, url, durl) {
   var cur = { t: null, type: '', strokes: [], colors: [], img: '', imgThumb: '' }, drawing = false, thumbsOK = true, pen = '#ff3b30';
 
   $('#app').innerHTML =
-    '<div class="frame"><div class="top"><div class="brand"><i>🎬</i>審片小幫手</div><div class="crumb"><span>CHIU189 剪片流程｜留言自帶時間碼 → 送給 Mac 改片　</span><a href="./">← 回審稿頁</a></div></div>' +
+    '<div class="frame"><div class="top"><div class="brand"><i>🎬</i>審片小幫手</div><div class="crumb"><span>CHIU189 剪片流程｜留言自帶時間碼 → 送給 Mac 改片　</span><a href="./">← 回秘書</a></div></div>' +
     '<div class="grid"><section>' +
       '<div class="card vcard"><div class="vhead"><span class="vn"><i class="vlab">本輪審片版本：</i><b id="vname"></b></span><span class="r"><span id="vst">載入中…</span><button id="bSwap">換影片</button></span></div>' +
       '<div class="stage" id="stage"><video id="v" playsinline webkit-playsinline preload="auto"></video><canvas id="ink"></canvas><div class="bigplay" id="bigplay">▶</div><div class="inkbar" id="inkbar"><span class="sw on" data-c="#ff3b30" style="background:#ff3b30"></span><span class="sw" data-c="#f5a524" style="background:#f5a524"></span><span class="sw" data-c="#ffd60a" style="background:#ffd60a"></span><span class="sw" data-c="#34c759" style="background:#34c759"></span><span class="sw" data-c="#ffffff" style="background:#fff"></span><button id="bUndo">↶ 復原</button><button id="bInkClr">清除</button><span class="hint">在畫面上圈出要改的地方</span><button class="ok" id="bInkOk">✓ 畫好了</button></div></div>' +
@@ -935,7 +944,7 @@ function start(job, url, durl) {
       if (cur !== mine) toast('剛剛清空了，那張圖沒用上');
       else { cur.img = name; cur.imgThumb = small; toast('圖已傳上去，寫一下怎麼放再按「加入留言」'); }
     } catch (e) {
-      toast(e.message === 'nopin' ? '要輸入審稿密碼才能傳圖' : e.message === 'img' ? '這張圖讀不出來，換一張試試' : '圖傳不上去（' + e.message + '），網路好一點再選一次');
+      toast(e.message === 'nopin' ? '要輸入秘書密碼才能傳圖' : e.message === 'img' ? '這張圖讀不出來，換一張試試' : '圖傳不上去（' + e.message + '），網路好一點再選一次');
     }
     imgBusy = false; imgUI();
   });
@@ -1159,9 +1168,9 @@ function start(job, url, durl) {
       if (st.k === 'here') { trk = null; ls.set(TK, null); return; }   // 已經在看新版：顯示這一次就好
       ls.set(TK, trk);
       if (st.k === 'fail' || st.k === 'done' && st.href) return;
-      if (st.k === 'done' && (trk.dn = (trk.dn || 0) + 1) > 20) { showProg(st, '（等太久了，請到審稿頁剪片分頁打開新版）'); return; }
+      if (st.k === 'done' && (trk.dn = (trk.dn || 0) + 1) > 20) { showProg(st, '（等太久了，請到秘書的剪片分頁打開新版）'); return; }
     } catch (e) {
-      if (e.message === 'nopin') { showProg({ k: 'wait', txt: '已送出' }, '（要輸入審稿密碼才看得到進度）'); return; }
+      if (e.message === 'nopin') { showProg({ k: 'wait', txt: '已送出' }, '（要輸入秘書密碼才看得到進度）'); return; }
       showProg(sendStage(null, null, job, url), '（暫時讀不到最新進度，等一下再看）'); next = 90000;
     }
     pollH = setTimeout(poll, next);
@@ -1182,7 +1191,7 @@ function start(job, url, durl) {
         P.done = k + 1; ls.set(SK, P);
       }
       trk = { rid: P.rid || '', at: Date.now(), k: 'wait' }; ls.set(TK, trk); pollN = 0; jobsNow = null;
-      showProg(sendStage(null, null, job, url), P.rid ? '' : '（沒對到交代編號，進度請看審稿頁剪片分頁）');
+      showProg(sendStage(null, null, job, url), P.rid ? '' : '（沒對到交代編號，進度請看秘書的剪片分頁）');
       pollH = setTimeout(poll, 5000);
       // 送出後字幕回到這版原樣（折句拆出來的那句拿掉）
       S = { dels: [], notes: [], rows: S.rows ? S.rows.filter(function (r) { return !r.g || r.g === r.id; }).map(function (r) { return Object.assign({}, r, { a: r.o.a, b: r.o.b, txt: r.o.txt, del: false, fx: [], split: false, g: undefined }); }) : null, extra: '' };
@@ -1191,7 +1200,7 @@ function start(job, url, durl) {
       setTimeout(function () { b.disabled = false; sending = false; sendLabel(); }, 8000);
     } catch (e) {
       b.disabled = false; sending = false; b.textContent = '📤 送給 Mac 改片（上次送到 ' + P.done + '/' + P.chunks.length + '，再按一次接著送）';
-      toast(e.message === 'pin' ? '密碼不對，再按一次送出' : e.message === 'locked' ? '密碼錯太多次，1 小時後再試' : e.message === 'nopin' ? '要輸入審稿密碼才送得出去' : '沒送出去，請再按一次（標記都還在）');
+      toast(e.message === 'pin' ? '密碼不對，再按一次送出' : e.message === 'locked' ? '密碼錯太多次，1 小時後再試' : e.message === 'nopin' ? '要輸入秘書密碼才送得出去' : '沒送出去，請再按一次（標記都還在）');
     }
   };
 
