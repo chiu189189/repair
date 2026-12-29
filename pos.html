@@ -26,7 +26,7 @@
   /* 打開時先蓋一層載入畫面，裡面好了再淡出（不然頭幾秒是一片空白，像當機） */
   #splash { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
     background: var(--bg, #0E0E10); transition: opacity .35s ease; font: 14px -apple-system, "PingFang TC", sans-serif; color: #9a9aa2; letter-spacing: .1em; }
-  #splash img { width: 84px; height: 84px; border-radius: 20px; }
+  #splash img { width: 96px; height: 96px; }
   #splash i { width: 22px; height: 22px; border: 2px solid rgba(200,169,106,.25); border-top-color: #C8A96A; border-radius: 50%; animation: spin .8s linear infinite; }
   #splash.done { opacity: 0; pointer-events: none; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -62,7 +62,7 @@
 </script>
 <iframe id="posFrame" src="https://script.google.com/macros/s/AKfycbx3DCMskoPLo9LdGVBYDY06KbOuc6BI2HGzG2RJVHU2MbfqZloc0F4JMenCG4gSI8yeDQ/exec"
   allow="clipboard-read; clipboard-write" title="CHIU189 收銀"></iframe>
-<div id="splash"><img src="pos-icon.png" alt=""><i></i><span>載入中…</span></div>
+<div id="splash"><img src="pos-logo.png" alt=""><i></i><span>載入中…</span></div>
 <script>
   // 等裡面的收銀頁說「好了」才淡出（密碼框或收銀畫面已經在底下）；沒收到通知：框架載完 6 秒後自己收，最多 15 秒
   (() => {
