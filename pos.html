@@ -23,25 +23,13 @@
   html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
   /* 狀態列用黑色（不透明），網頁從狀態列下面開始，高度剛好等於可用畫面；底部橫條的留白交給裡面的頁面 */
   iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: var(--bg, #0E0E10); }
-  /* 打開時先蓋一層載入畫面：跟收銀頁的進站動畫（pos/index.html #posIntro）長得一模一樣，載好直接接著播，看不出換畫面（2026-12-28）。改樣子兩邊要一起改 */
-  #splash { position: fixed; inset: 0; z-index: 2; overflow: hidden; background: #0E0E10; transition: opacity .35s ease; user-select: none; -webkit-user-select: none;
-    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
-  .piMk { position: absolute; left: 0; right: 0; top: 34%; text-align: center; }
-  .piWd { font-family: "Noto Serif TC", "Songti TC", serif; font-size: 44px; font-weight: 700; letter-spacing: .12em; padding-left: .12em;
-    background: linear-gradient(100deg, #A8843F 0%, #EAD29C 30%, #FFF7DF 45%, #EAD29C 60%, #A8843F 100%); background-size: 250% 100%;
-    -webkit-background-clip: text; background-clip: text; color: transparent; animation: piShine 3.2s linear infinite; }
-  .piSb { margin-top: 12px; font-size: 13px; letter-spacing: .4em; padding-left: .4em; color: #C8A96A; }
-  .piOrb { --d: min(118vw, 560px); box-sizing: border-box; position: absolute; left: 50%; bottom: calc(var(--d) * -.5); width: var(--d); height: var(--d); margin-left: calc(var(--d) * -.5); border-radius: 50%;
-    background: radial-gradient(circle at 50% 28%, rgba(255,246,220,.95) 0%, #EAD29C 12%, #C8A15A 38%, #6B5226 70%, #2A2010 100%);
-    box-shadow: 0 -10px 60px rgba(230,203,143,.35), inset 0 10px 30px rgba(255,255,255,.35); animation: piWob 4s ease-in-out infinite; }
-  .piOrb::after { content: ""; position: absolute; top: 5%; left: 18%; right: 18%; height: 18%; border-radius: 50%; background: linear-gradient(rgba(255,255,255,.55), rgba(255,255,255,0)); filter: blur(4px); }
-  .piUp { position: absolute; left: 0; right: 0; bottom: 34px; text-align: center; font-size: 12.5px; font-weight: 600; letter-spacing: .25em; padding-left: .25em; color: #2A2010; }
-  .piUp i { display: block; box-sizing: border-box; margin: 0 auto 6px; width: 16px; height: 16px; border: 2px solid rgba(42,32,16,.25); border-top-color: #2A2010; border-radius: 50%; animation: spin .8s linear infinite; }
+  /* 打開時先蓋一層載入畫面，裡面好了再淡出（不然頭幾秒是一片空白，像當機） */
+  #splash { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    background: var(--bg, #0E0E10); transition: opacity .35s ease; font: 14px -apple-system, "PingFang TC", sans-serif; color: #9a9aa2; letter-spacing: .1em; }
+  #splash img { width: 84px; height: 84px; border-radius: 20px; }
+  #splash i { width: 22px; height: 22px; border: 2px solid rgba(200,169,106,.25); border-top-color: #C8A96A; border-radius: 50%; animation: spin .8s linear infinite; }
   #splash.done { opacity: 0; pointer-events: none; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  @keyframes piShine { from { background-position: 120% 0; } to { background-position: -120% 0; } }
-  @keyframes piWob { 0%, 100% { border-radius: 50% 50% 48% 52% / 52% 48% 52% 48%; } 50% { border-radius: 47% 53% 52% 48% / 48% 52% 48% 52%; translate: 0 -6px; } }
-  @media (prefers-reduced-motion: reduce) { .piWd, .piOrb { animation: none; } }
 </style>
 </head>
 <body>
@@ -74,9 +62,9 @@
 </script>
 <iframe id="posFrame" src="https://script.google.com/macros/s/AKfycbx3DCMskoPLo9LdGVBYDY06KbOuc6BI2HGzG2RJVHU2MbfqZloc0F4JMenCG4gSI8yeDQ/exec"
   allow="clipboard-read; clipboard-write" title="CHIU189 收銀"></iframe>
-<div id="splash"><div class="piMk"><div class="piWd">CHIU189</div><div class="piSb">手機維修中心</div></div><div class="piOrb"></div><div class="piUp"><i></i>載入中</div></div>
+<div id="splash"><img src="pos-icon.png" alt=""><i></i><span>載入中…</span></div>
 <script>
-  // 等裡面的收銀頁說「好了」才淡出（進站動畫或收銀畫面已經在底下）；沒收到通知：框架載完 6 秒後自己收，最多 15 秒
+  // 等裡面的收銀頁說「好了」才淡出（密碼框或收銀畫面已經在底下）；沒收到通知：框架載完 6 秒後自己收，最多 15 秒
   (() => {
     const sp = document.getElementById("splash"), f = document.getElementById("posFrame");
     let gone = false;
