@@ -311,7 +311,8 @@ function toRows(b,raw,rows){
 
 // 匿名計數（不記個資）：打開網站、查哪個機型、加入哪個維修項目、搜尋找不到的字、按預約 → 審稿頁「成效」顯示
 const HIT_URL = "https://script.google.com/macros/s/AKfycbwcStF05qkS0cKT8l6PoTTzj21ijwnnyyJkoSDqPYZjDxFVG6EadZCwCp2GrKpV7wNSow/exec";
-function hit(t, m){ try { const k = "chiu189_hit_" + t + (m || ""); if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, 1); navigator.sendBeacon(HIT_URL, new Blob([JSON.stringify({a: "hit", t: t, m: m || ""})], {type: "text/plain"})); } catch (e) {} }
+function hit(t, m){ if (navigator.webdriver || !/(^|\.)chiu189\.com\.tw$/.test(location.hostname)) return;   // 自動測試、本機預覽不算
+  try { const k = "chiu189_hit_" + t + (m || ""); if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, 1); navigator.sendBeacon(HIT_URL, new Blob([JSON.stringify({a: "hit", t: t, m: m || ""})], {type: "text/plain"})); } catch (e) {} }
 function fmt(p){ return /^\d+$/.test(p) ? "NT$ "+Number(p).toLocaleString() : isMasked(p) ? "NT$ "+p : p; }
 // 遮過的價格（3,••• 或 8••）：只露第一位數，完整價格到店報價
 function isMasked(p){ return /^\d+(,•••|•+)$/.test(p); }

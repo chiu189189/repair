@@ -441,7 +441,8 @@ try { if (matchMedia("(prefers-reduced-motion:no-preference)").matches && "Inter
   document.querySelectorAll(".grid .tile").forEach((t, i) => { if (t.getBoundingClientRect().top < innerHeight) return; t.style.transitionDelay = (i % 2) * 90 + "ms"; t.classList.add("rv"); io.observe(t); });
 } } catch (e) {}
 // 匿名計數（同一次瀏覽只算一次，不記個資）
-try { if (!sessionStorage.getItem("chiu189_hit_view")) { sessionStorage.setItem("chiu189_hit_view", 1);
+try { if (!(navigator.webdriver || !/(^|\.)chiu189\.com\.tw$/.test(location.hostname)) && !sessionStorage.getItem("chiu189_hit_view")) {   // 自動測試、本機預覽不算
+  sessionStorage.setItem("chiu189_hit_view", 1);
   navigator.sendBeacon("https://script.google.com/macros/s/AKfycbwcStF05qkS0cKT8l6PoTTzj21ijwnnyyJkoSDqPYZjDxFVG6EadZCwCp2GrKpV7wNSow/exec", new Blob([JSON.stringify({a:"hit",t:"view"})], {type:"text/plain"})); } } catch (e) {}
 </script>
 <script>
