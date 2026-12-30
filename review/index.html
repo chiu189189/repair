@@ -603,6 +603,7 @@ details.sd-past .sd { opacity: .75; }
 .st-panel .sc, .st-body .sc { box-shadow: none; margin: 0 0 4px; }
 .st-panel .sc-t, .st-body .sc-t, .st-panel .sc-big, .st-body .sc-big { display: none; }
 .st-panel .sc-hd:not(:has(.seg2)), .st-body .sc-hd:not(:has(.seg2)) { display: none; }
+#dk-stats .sc-big { display: none; }   /* 12/30：大數字上面 4 格已經有，大卡只留明細 */
 .st-panel { margin-bottom: 8px; }
 details.st-row { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); margin-bottom: 8px; }
 details.st-row > summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; }
@@ -989,6 +990,7 @@ button.btile { cursor: pointer; } button.btile:active { transform: scale(.98); }
 .btile.wide.hi .bn { font-size: 26px; }
 .btile .bl, .btile.hi .bl, .btile.hi .bs, .btile.hi .bn small { color: var(--sub); }
 .bhot b { font-weight: 500; } .bhot em { color: var(--accent); font-weight: 600; }
+.bspark { height: 18px; bottom: 14px; }   /* 12/30：原本 34px 會疊到「次打開」，縮到跟「近 7 天」同一行 */
 .bspark i { border-radius: 0; background: var(--soft); } .bspark i.on { background: var(--accent); }
 .bcal > span { border-radius: 0; } .bcal > span.td { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); } .bcal > span.td.has { color: var(--accent-ink); }
 /* 卡片：拿掉方框和陰影，直接放在紙上 */
@@ -1510,7 +1512,7 @@ function luxCard(it) {
   const edit = it.hold ? '改品名、價格' : lxNoCat(it.x) ? '改品名、價格' : '改品名、價格、分類';
   return `<div class="lrv lx1" data-id="${esc(it.id)}">
     <div class="lxph"><div class="ph">${c.ph.map((p, k) => `<span class="${p.qr ? 'qrph' : ''}"><img src="${esc(p.u)}"${k ? ' loading="lazy"' : ''} alt="商品照片 ${k + 1}">${p.qr ? `<i>${p.qr}</i>` : ''}</span>`).join('') || '<span class="nop">沒有照片</span>'}</div>${c.ph.length > 1 ? `<b class="lxc">1 / ${c.ph.length}</b>` : ''}</div>
-    <h3>${esc(c.name)}</h3><div class="lxp">${esc(c.price)}</div><div class="why">${esc(c.why)}</div>${it.lost ? `<div class="why">上次送出的「${esc(it.lost)}」好像沒處理到，請再按一次</div>` : ''}
+    <h3>${esc(c.name)}</h3><div class="lxp">${esc(c.price)}</div><div class="why">${esc(c.name === '（沒有品名）' ? String(c.why || '').split('；').filter((w) => w !== '沒有品名').join('；') : c.why)}</div>${it.lost ? `<div class="why">上次送出的「${esc(it.lost)}」好像沒處理到，請再按一次</div>` : ''}
     ${c.mate}<div class="lxform"${c.open ? '' : ' hidden'}>${c.form}</div><div class="lxgo">${c.go}<span class="lxmsg" role="alert"></span></div>
     ${c.open ? '' : `<button type="button" class="lxlink" data-lredit="1">${edit}</button>`}${c.more}</div>`;
 }
@@ -1638,9 +1640,11 @@ function renderTodo() {
     if ([2, 5].includes(new Date(k + 'T00:00:00').getDay()) && !day.some((x) => x.k === 'vid') && !rv.some((r) => r.kind === 'vid' && String(r.when || '').startsWith(`${+k.slice(5, 7)}/${+k.slice(8)}`))) noVid.push(k);
   }
   // 排程缺口只是提醒；「搜尋找不到」放成效分頁
-  const gap = !!lack || noVid.length > 0;
+  const gap = !!lack || noVid.length > 0, vidN = vidReady().length;
   const sub2 = (t) => { const [a, b] = String(t).split('｜'); return esc(a) + (b ? `<small>${esc(b)}</small>` : ''); };
-  const gapLines = [lack ? `${lack[0]} ${md(lack[1])} 11:00 沒圖文` : '', noVid.length ? `影片缺 ${noVid.length} 天・最近 ${md(noVid[0])}・丟進「待發」` : ''].filter(Boolean);
+  const gapLines = [lack ? `${lack[0]} ${md(lack[1])} 11:00 沒圖文` : '', noVid.length && !vidN ? `影片缺 ${noVid.length} 天・最近 ${md(noVid[0])}・丟進「待發」` : ''].filter(Boolean);
+  // 12/30 用戶：剪好 15 支卡著，這裡卻叫他丟影片 → 有剪好的就請他去挑，點了直接到剪片頁
+  const vidRow = noVid.length && vidN ? `<button type="button" class="ti" data-go="video"><span class="ic o"></span><span class="tx">有 ${vidN} 支剪好的，挑一支發<small>影片缺 ${noVid.length} 天・最近 ${md(noVid[0])}</small></span><span class="go">去挑片${ic('chev')}</span></button>` : '';
   todoN = out.length; todoGap = !!gap;
   const fixes = rv.filter((x) => ((data.decisions || {})[x.id] || {}).decision === 'fix' && !['解說片不要', '不發'].includes(((data.decisions || {})[x.id] || {}).note) && !/^(hot|cmt)-/.test(x.id || '')).length;
   const nowait = !sortReview().n;
@@ -1649,7 +1653,7 @@ function renderTodo() {
   const otherRows = out.map(([c, t, go, gl]) => /^https?:/.test(go)
       ? `<a href="${esc(go)}" target="_blank" rel="noopener"><span class="ic ${c}"></span><span class="tx">${sub2(t)}</span><span class="go">${gl}${ic('ext')}</span></a>`
       : `<button type="button" class="ti" data-go="${go}"><span class="ic ${c}"></span><span class="tx">${sub2(t)}</span><span class="go">${gl}${ic('chev')}</span></button>`).join('')
-    + (gap ? `<button type="button" class="ti" data-go="sched"><span class="ic o"></span><span class="tx">排程缺口${gapLines.map((x) => `<small>${x}</small>`).join('')}</span><span class="go sub">看行程${ic('chev')}</span></button>` : '');
+    + vidRow + (gapLines.length ? `<button type="button" class="ti" data-go="sched"><span class="ic o"></span><span class="tx">排程缺口${gapLines.map((x) => `<small>${x}</small>`).join('')}</span><span class="go sub">看行程${ic('chev')}</span></button>` : '');
   $('#todo').innerHTML = tpHtml + (otherRows ? `<div class="sec">其他</div><div class="todo">${otherRows}</div>` : '');
   renderLux();
   // 招呼語＋總件數
@@ -2159,7 +2163,7 @@ function renderSched() {
     else html += list.map((x) => it(x, k)).join('') + (noImg ? gap(k) : '');
   }
   const vids7 = items.filter((x) => x.k === 'vid' && x.at.slice(0, 10) >= tk && x.at.slice(0, 10) < dayKey(new Date(now.getTime() + 7 * 864e5))).length;
-  const vidNote = vids7 ? '' : `<div class="sd gap vidgap"><div class="sd-th">${ic('video')}</div><div class="sd-bd">接下來 7 天沒有影片・丟一支進「維修影片/待發」</div></div>`;
+  const vidNote = vids7 ? '' : `<div class="sd gap vidgap"><div class="sd-th">${ic('video')}</div><div class="sd-bd">接下來 7 天沒有影片・${vidReady().length ? `有 ${vidReady().length} 支剪好的，到「剪片」挑一支` : '丟一支進「維修影片/待發」'}</div></div>`;
   const pastBox = past.length ? `<details class="more sd-past"><summary>已發 ${past.length} 篇（${[...new Set([past[0], past[past.length - 1]].map((x) => x.at.slice(5, 10).replace('-', '/')))].join('～')}）</summary><div class="lst">${past.map((x) => it(x, x.at.slice(0, 10))).join('')}</div></details>` : '';
   const fut = items.filter((x) => x.at.slice(0, 10) >= tk);
   const hero = heroBox('hero-sched', '接下來的行程', fut.length, '篇已經排好', [[fut.filter((x) => x.k !== 'vid').length, '篇圖文'], [fut.filter((x) => x.k === 'vid').length, '支影片'], [fut.filter((x) => x.th).length, '篇也發 Threads']]);
@@ -2344,7 +2348,7 @@ function renderStats() {
       ${vs ? '' : say}
       <div class="sc-big"><b>${n(got)}</b><i>${isMsg ? '人私訊' : '次點擊'}</i></div><div class="sc-desc">${n(a.reach)} 人看到 → ${n(a.clicks)} 人點${isMsg ? ` → ${n(a.msgs)} 人傳訊息` : ''}</div>
       ${budget}${vs}${visitRow}${old}<div class="sc-foot">更新 ${esc(String(st.ads.asOf).slice(11))}${vs && cfg ? `・來店＝收銀「${esc(cfg.promo)}」結帳` : '・約 2 小時一次'}</div></div>`;
-    adTile = ['正在跑的廣告', a.review ? 'Meta 審核中' : a.day ? `第 ${a.day} 天` : (a.end ? '播到 ' + a.end : ''), n(got) + (isMsg ? ' 人' : ' 次'), isMsg ? '私訊' : '點擊'];
+    adTile = ['正在跑的廣告', a.review ? 'Meta 審核中' : a.day ? `第 ${a.day} 天` : (a.end ? '播到 ' + a.end : ''), n(got), isMsg ? '人私訊' : '次點擊'];
   } else if (ads.length) {
     adCard = card('mega', '廣告花費', '近 30 天', 'NT$' + n(st.ads.twd), '', '', '現在沒有正在跑的廣告', ads.map(oldRow).join('') + lfRow, `更新 ${esc(String(st.ads.asOf).slice(11))}`);
   }
@@ -2357,7 +2361,7 @@ function renderStats() {
       : row('出現在搜尋結果', '', `${n(sc.impressions)} 次`, '') + row('點進網站', '', `${n(sc.clicks)} 次`, '')
         + ((sc.queries || []).length ? `<div class="sc-desc">大家搜尋：${sc.queries.map((q) => esc(q[0]) + `（${n(q[1])}）`).join('、')}</div>` : '<div class="sc-desc">還沒有搜尋資料（Search Console 會晚 2～3 天）</div>')) : ''),
     wb.asOf ? `chiu189.com.tw・更新 ${esc(wb.asOf)}・每 30 分鐘・GA 數字本身會晚幾小時${wb.now ? `・現在 ${n(wb.now)} 人在看` : ''}` : '');
-  const thrCard = card('eye', 'Threads 一般一篇', '近 7 天', med == null ? '—' : n(med), '次觀看', '', `${views.length} 篇的中位數・粉絲 ${n(thr.followers)} 人`,
+  const thrCard = card('eye', 'Threads 一般一篇', '近 7 天', med == null ? '—' : n(med), '次觀看', '', '',
     // 12/1 用戶選「合併」：原本只列前 3 篇、「看詳細數據→Threads」再列全部 → 這裡直接列全部（高到低）
     (thr.posts || []).slice().sort((a, b) => (b.views || 0) - (a.views || 0)).map((p, k) => `<a class="sr link" href="${esc(p.url)}" target="_blank" rel="noopener"><div class="sl"><span class="rk">${k + 1}</span><span>${esc(p.t)}</span></div><div class="sv">${n(p.views)}</div></a>`).join(''),
     [topP && share >= 40 ? `第 1 篇占了全部觀看的 ${share}%` : '', `7 天總觀看 ${n(tv)}`, thr.asOf ? `更新 ${esc(thr.asOf)}・每 30 分鐘` : ''].filter(Boolean).join('・'));
@@ -2387,7 +2391,7 @@ function renderStats() {
       ${(Q.models || []).length ? sub('查最多的機型', brands) + bars(Q.models.slice(0, 6), ' 次') : ''}
       ${(Q.items || []).length ? sub('客人想修的（機型＋項目）', '可以拿來備料或做貼文') + Q.items.slice(0, 6).map(([k, v]) => `<div class="sr"><div class="sl">${esc(k.split('｜')[0])}<small>${esc(k.split('｜')[1] || '')}</small></div><div class="sv">${n(v)} 次<button type="button" class="mini" data-topic="${esc(k)}">做成貼文</button></div></div>`).join('') : ''}
       ${(Q.miss || []).length ? sub('搜尋找不到的', '價目表可以補這些') + `<div class="qmiss">${Q.miss.map(([k, v]) => `<span>${esc(k)}${v > 1 ? ` ×${v}` : ''}</span>`).join('')}</div>` : ''}
-      <div class="sc-foot">${((st.site || {}).q || {}).first ? `${esc(String(st.site.q.first).slice(5).replace('-', '/'))} 開始記錄・` : ''}不記錄個人資料・自己測試也會算進去</div></div>`;
+      <div class="sc-foot">${((st.site || {}).q || {}).first ? `${esc(String(st.site.q.first).slice(5).replace('-', '/'))} 開始記錄・` : ''}不記錄個人資料${(Q.skip || []).length ? '・' + Q.skip.map(esc).join('、') + ' 被我們自己測試灌水，那天整天不算' : ''}</div></div>`;
   })() : '';
   // 11/8 用戶「內容缺了些什麼」→ 最上面放實際來店（收銀數字，不顯示金額）＋ FB／IG 粉絲（shop_stats.py）
   const sh = st.shop, so = st.social;
@@ -2417,7 +2421,6 @@ function renderStats() {
     const est = String(lx.estUntil || ''), hasEst = est && d7.some((i) => dk(i) <= est);
     luxCard = card('bag', '精品報價頁', '今天', n(dv(0)), '台裝置進來看', first && dk(1) < first ? '' : delta(dv(0), dv(1)), '批發專區輸入通行碼進去的裝置數・跟昨天比',
       `<div class="qdays">${d7.map((i) => `<div title="${esc(dk(i))} ${dv(i)} 台"><b>${n(dv(i))}</b><i style="height:calc((100% - 34px) * ${(dv(i) / mx).toFixed(3)})"></i><span>${esc(dk(i).slice(5).replace('-', '/'))}</span></div>`).join('')}</div>`
-      + row('平均一天', `近 ${d7.length} 天`, `${(Math.round(avg * 10) / 10)} 台`, '')
       + (lx.devices7 != null ? row('不同的裝置', '近 7 天總共', `${n(lx.devices7)} 台`, '') : ''),
       `精品批發的數字，跟維修無關・算裝置不算人，你自己看也算${hasEst ? `・${esc(est.slice(5).replace('-', '/'))} 以前是估的` : ''}・更新 ${esc(String(lx.asOf || '').slice(5).replace('-', '/'))}`);
   }
@@ -2474,7 +2477,7 @@ function renderStats() {
   // 12/22 C 格子版：最上面 4 格＝下面大卡那 4 項（點了換那項），報價網站那格帶每天打開小長條
   const sHero = bento('hero-stats', '成效', '近 7 天', tiles.filter((x) => x[1]).map(([k, , l, per, v, u, d], i2) => [`${v}<small>${u}</small>${d ? `<span class="bd2">${d}</span>` : ''}`, esc(l), { top: 1, hi: !i2, go: 'stats:' + k, sub: esc(per), spark: k === 'q' && dly.length ? dv : null }]));
   $('#stats').innerHTML = sHero + simple + more;
-  dk('stats', deckStats, { label: '一次看一項', unit: '項' });
+  dk('stats', deckStats, { label: '一次看一項', unit: '項', noRest: 1 });
   $('#stats').querySelectorAll('details.st-row').forEach((d2) => d2.addEventListener('toggle', () => { stOpen.rows[d2.dataset.k] = d2.open; }));
   $('#stats').querySelectorAll('details.fold').forEach((d) => d.addEventListener('toggle', () => { try { const o = JSON.parse(localStorage.getItem('chiu189_open') || '{}'); o[d.dataset.k] = d.open; localStorage.setItem('chiu189_open', JSON.stringify(o)); } catch (e) {} }));
 }
@@ -2700,7 +2703,7 @@ const hm = (s) => (s ? String(s).slice(5, 16).replace('-', '/').replace('T', ' '
 let vidGen = 0;
 async function loadVid() {
   vidAt = Date.now(); const g = vidGen;
-  try { const j = await askApi({ a: 'my_requests' }); if (j && g === vidGen) { vidReqs = j.requests || []; renderVideo(); } } catch (e) {}
+  try { const j = await askApi({ a: 'my_requests' }); if (j && g === vidGen) { vidReqs = j.requests || []; renderVideo(); renderTodo(); renderSched(); } } catch (e) {}
 }
 // 「觀看」：直接開 iPhone「檔案」App 裡 iCloud 雲碟的預覽片（11/21 用戶要把定案鈕換成觀看；11/24 定案以「✓ 好了」圓鈕加回來，不然卡片收不掉）
 const vidUrl = (name) => 'shareddocuments:///private/var/mobile/Library/Mobile%20Documents/com~apple~CloudDocs/' + ['維修影片', name].map(encodeURIComponent).join('/');
@@ -2817,6 +2820,18 @@ document.addEventListener('click', (e) => {
   try { const o = vSeen(); o[a.dataset.seen] = Date.now(); const ks = Object.keys(o); if (ks.length > 80) ks.sort((x, y) => o[x] - o[y]).slice(0, ks.length - 80).forEach((k) => delete o[k]); localStorage.setItem('chiu189_vseen', JSON.stringify(o)); } catch (err) {}
   const it = a.closest('.vitem'), n = it && it.querySelector('.vnew'); if (n) n.remove();
 }, true);
+// 剪好、還沒按過（確認發片／不發／要改）的片；待辦、行程、剪片的件數都用這個
+function vidReady() {
+  const jobs = ((sched().video || {}).jobs || []).filter((j) => j.status === 'done');
+  const reqs = (vidReqs || []).map((q) => Object.assign({ q }, vParse(q.text))).filter((x) => x.kind);
+  return jobs.filter((j) => !vidPending(reqs, j.job, j.ver));
+}
+// 已送出還沒被 Mac 接手的定案／修改：那支先不給按鈕
+// 確認發片 Mac 做完、但這頁資料還沒同步時，按鈕也不能再出現（不然按「不發」會以為擋下來了）
+function vidPending(reqs, job, ver) {
+  return reqs.find((x) => ['new', 'doing'].includes(x.q.status) && x.kind !== '剪片' && x.arg === job)
+    || reqs.find((x) => x.kind === '剪片發片' && x.arg === job && x.q.status === 'done' && x.note === 'v' + (ver || 1));
+}
 function renderVideo() {
   const v = sched().video, box = $('#video');
   if (!box) return;
@@ -2826,10 +2841,7 @@ function renderVideo() {
   const live = reqs.filter((x) => ['new', 'doing'].includes(x.q.status));
   const recent = (x) => Date.now() - new Date(x.q.at).getTime() < 3 * 864e5;
   const jobs = v.jobs || [], byJob = {}; jobs.forEach((j) => { byJob[j.job] = j; });
-  // 已送出還沒被 Mac 接手的定案／修改：那支先不給按鈕
-  // 確認發片 Mac 做完、但這頁資料還沒同步時，按鈕也不能再出現（不然按「不發」會以為擋下來了）
-  const pendingOn = (job) => live.find((x) => x.kind !== '剪片' && x.arg === job)
-    || reqs.find((x) => x.kind === '剪片發片' && x.arg === job && x.q.status === 'done' && x.note === 'v' + ((byJob[job] || {}).ver || 1));
+  const pendingOn = (job) => vidPending(reqs, job, (byJob[job] || {}).ver);
   const ready = jobs.filter((j) => j.status === 'done');
   // 先開工的排上面；剛送出、還掛在「剪好等你看」那張卡上的修改不重複列
   // 12/3 用戶：按了修改卻沒看到「排隊中」→ 剪好的片送修改也列進來（原本只掛在上面那張卡）
@@ -2889,14 +2901,14 @@ function renderVideo() {
   vwDraw(ready, vCard, vInfo);
   const vr = ready.filter((j) => j.thumb).slice(0, 4);
   hero3d(vr.map((j) => ({ id: j.job + j.ver, cover: j.thumb })), 'hero-video', 'cards', (i) => vr[i] && vwOpen(vr[i].job));
-  const n = ready.filter((j) => !pendingOn(j.job)).length, bv = $('#badgeV');
+  const n = vidReady().length, bv = $('#badgeV');
   bv.hidden = !n; bv.textContent = n;
 }
 async function vidSend(text, okMsg) {
   try {
     vidGen++; const j = await askApi({ a: 'ask', text });
     if (!j) return false;
-    vidReqs = j.requests || vidReqs; vidOpen = ''; renderVideo(); toast(okMsg); return true;
+    vidReqs = j.requests || vidReqs; vidOpen = ''; renderVideo(); renderTodo(); renderSched(); toast(okMsg); return true;
   } catch (e) { toast(e.message === 'pin' ? '密碼不對，請再按一次。' : '沒送出去，請再按一次。'); return false; }
 }
 const vidClick = async (e) => {
