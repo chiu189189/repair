@@ -168,8 +168,10 @@
     width:var(--w,2.6em);height:1.25em;border-radius:.28em;overflow:hidden;color:#17171A;background:#C8A96A;
     transition:width .55s cubic-bezier(.34,1.3,.64,1),scale .3s cubic-bezier(.34,1.56,.64,1)}
   .wr{display:inline-flex;align-items:center;white-space:nowrap;vertical-align:top}  /* 12/22 iPhone Safari 膠囊往下掉：三段改一起置中 */
-  @media (max-width:389px){.hero h1{font-size:29px}}  /* 英文 won't charge 比較長，小螢幕縮字才不會超出 */
-  @media (max-width:359px){.hero h1{font-size:27px}}
+  @media (max-width:389px){.hero h1{font-size:29px;line-height:42.5px}.blk .sec{font-size:21px;line-height:33.6px}.blk .sec small{line-height:1.4}}  /* 英文比較長，小螢幕縮字才不會超出；行高跟中文首頁一樣，兩版位置才會對齊 */
+  @media (min-width:640px) and (max-width:899px){.open{max-width:460px}}
+  @media (max-width:374px){.hero p{font-size:14px;line-height:25.5px}.open b{font-size:14px}}
+  @media (max-width:359px){.hero h1{font-size:27px;line-height:36.25px}.blk .sec{font-size:18px}}
   .wr .pl:active{scale:.96}
   .wr .ly{font-weight:inherit;font-size:inherit;position:absolute;left:0;top:0;display:grid;place-items:center;height:100%;padding:0 .3em .04em;white-space:nowrap;animation:wr-in .6s cubic-bezier(.22,1,.36,1) both}
   .wr .ly.out{animation:wr-out .4s cubic-bezier(.25,.1,.25,1) both}
@@ -327,8 +329,8 @@ try{
 <div class="band">
   <section class="hero">
     <div class="txt">
-      <h1><span class="eyebrow">Phone Repair in Taichung｜CHIU189</span><span class="wr">Phone<button type="button" class="pl" aria-label="Show next problem"><span class="sr">broken</span><span class="vs" aria-hidden="true"></span></button>?</span><br>Bring it in for a free check</h1><ul class="ws" hidden><li>broken</li><li>cracked</li><li>dying fast</li><li>won't charge</li><li>won't start</li><li>got wet</li></ul>
-      <p>Longjing · Tunghai area｜iPhone, Android and tablet repair.</p>
+      <h1><span class="eyebrow">Phone Repair in Taichung｜CHIU189</span><span class="wr">Phone<button type="button" class="pl" aria-label="Show next problem"><span class="sr">broken</span><span class="vs" aria-hidden="true"></span></button>?</span><br>Get a free check</h1><ul class="ws" hidden><li>broken</li><li>cracked</li><li>dying fast</li><li>won't charge</li><li>won't start</li><li>got wet</li></ul>
+      <p>Longjing · Tunghai｜iPhone, Android, tablets</p>
       <div class="open" id="open"><i></i><div><b>Hours 12:00–22:00</b><small>Closed Mondays · <a href="#" id="openLine">Message us on LINE</a> anytime</small></div></div>
     </div>
     <picture><source type="image/webp" srcset="../shop-bench-600.webp 600w, ../shop-bench.webp 1000w" sizes="100vw"><img src="../shop-bench.jpg" alt="Repair bench inside CHIU189 Phone Repair Center" width="1000" height="563" fetchpriority="high"></picture>
@@ -337,7 +339,7 @@ try{
 
 <section class="blk b0"><div class="bi">
     <h2 class="sec">What's wrong with your phone?<small>Tap for details. Times are approximate.</small></h2>
-    <a class="askck" href="check.html"><span>Not sure what's broken? Check it here<small>A 3D phone opens up to show you</small></span><span aria-hidden="true">→</span></a>
+    <a class="askck" href="check.html"><span>Not sure? Check it here<small>A 3D phone opens up to show you</small></span><span aria-hidden="true">→</span></a>
     <div class="grid">
       <a class="tile" href="screen.html?v=33"><span class="ic">📱</span><b>Cracked screen</b><span>Broken glass, ink leak, touch issues</span><em>About 1 hour</em></a>
       <a class="tile" href="battery.html?v=33"><span class="ic">🔋</span><b>Battery dies fast</b><span>Fast drain, shutdowns, swelling</span><em>About 30 min</em></a>
@@ -415,7 +417,7 @@ document.getElementById("lineAdd").onclick = e => { e.preventDefault(); location
 (() => {
   const t = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Taipei" }));
   const d = t.getDay(), m = t.getHours() * 60 + t.getMinutes(), el = document.getElementById("open"), b = el.querySelector("b"), sm = el.querySelector("small");
-  const hrs = "Hours 12:00–22:00 (closed Mon) · ";
+  const hrs = "12:00–22:00 (closed Mon) · ";
   // 臨時店休：跟中文首頁同一份日期（共用/店休.py 一起改），過了自動恢復
   const OFF = [["2027-01-05", "2027-01-08", "Sat 1/9"]];
   const fmt = x => x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"), ymd = fmt(t);
@@ -423,11 +425,11 @@ document.getElementById("lineAdd").onclick = e => { e.preventDefault(); location
   const nx = new Date(t); if (!(d !== 1 && m < 720)) do nx.setDate(nx.getDate() + 1); while (nx.getDay() === 1);
   const soon = OFF.find(r => fmt(nx) >= r[0] && fmt(nx) <= r[1]);
   const off = OFF.find(r => ymd >= r[0] && ymd <= r[1]);
-  if (off) { b.textContent = "Temporarily closed · reopens " + off[2] + " 12:00"; sm.firstChild.textContent = ""; sm.lastChild.textContent = " now, we'll reply when we're back"; }
+  if (off) { b.textContent = "On break · back " + off[2] + " 12:00"; sm.firstChild.textContent = ""; sm.lastChild.textContent = " anytime"; }
   else if (d !== 1 && m >= 720 && m < 1320) { el.classList.add("on"); b.textContent = "Open now · until 22:00"; sm.firstChild.textContent = hrs; sm.lastChild.textContent = " anytime"; }
   else {
-    b.textContent = soon ? "Closed for a break · reopens " + soon[2] + " 12:00" : d === 1 ? "Closed today · opens Tue 12:00" : m < 720 ? "Opens today at 12:00" : (d === 0 ? "Closed now · opens Tue 12:00" : "Closed now · opens tomorrow 12:00");
-    sm.firstChild.textContent = hrs; sm.lastChild.textContent = " now, we'll reply when we open";
+    b.textContent = soon ? "Break soon · back " + soon[2] + " 12:00" : d === 1 ? "Closed · opens Tue 12:00" : m < 720 ? "Opens today at 12:00" : (d === 0 ? "Closed now · opens Tue 12:00" : "Closed · opens tomorrow 12:00");
+    sm.firstChild.textContent = hrs; sm.lastChild.textContent = " anytime";
   }
   document.getElementById("openLine").onclick = e => { e.preventDefault(); document.getElementById("lineBtn").click(); };
 })();

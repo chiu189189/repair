@@ -170,6 +170,8 @@
     width:var(--w,2.6em);height:1.25em;border-radius:.28em;overflow:hidden;color:#17171A;background:#C8A96A;
     transition:width .55s cubic-bezier(.34,1.3,.64,1),scale .3s cubic-bezier(.34,1.56,.64,1)}
   .wr{display:inline-flex;align-items:center;white-space:nowrap;vertical-align:top}  /* 12/22 iPhone Safari 膠囊往下掉：三段改一起置中 */
+  @media (min-width:640px) and (max-width:899px){.open{max-width:460px}}
+  @media (max-width:374px){.hero p{font-size:14px;line-height:25.5px}.open b{font-size:15px}}  /* 副標維持一行，跟英文首頁對齊 */
   @media (max-width:359px){.hero h1{font-size:29px}}
   .wr .pl:active{scale:.96}
   .wr .ly{font-weight:inherit;font-size:inherit;position:absolute;left:0;top:0;display:grid;place-items:center;height:100%;padding:0 .3em .04em;white-space:nowrap;animation:wr-in .6s cubic-bezier(.22,1,.36,1) both}
@@ -408,7 +410,7 @@ document.getElementById("lineAdd").onclick = e => { e.preventDefault(); location
   if (off) { b.textContent = "店休中・" + off[2] + "12:00 恢復營業"; sm.firstChild.textContent = "這幾天可先 "; sm.lastChild.textContent = "，回來後依序回覆"; }
   else if (d !== 1 && m >= 720 && m < 1320) { el.classList.add("on"); b.textContent = "營業中・今天開到 22:00"; sm.firstChild.textContent = hrs + "可先 "; sm.lastChild.textContent = " 預約"; }
   else {
-    b.textContent = soon ? "接下來店休・" + soon[2] + "12:00 恢復營業" : d === 1 ? "今天公休・明天 12:00 開門" : m < 720 ? "還沒開門・今天 12:00 開門" : (d === 0 ? "已打烊・週二 12:00 開門" : "已打烊・明天 12:00 開門");
+    b.textContent = soon ? "接下來店休・" + soon[2] + "12:00 開門" : d === 1 ? "今天公休・明天 12:00 開門" : m < 720 ? "還沒開門・今天 12:00 開門" : (d === 0 ? "已打烊・週二 12:00 開門" : "已打烊・明天 12:00 開門");
     sm.firstChild.textContent = hrs + "現在可先 "; sm.lastChild.textContent = "，開門後回覆";
   }
   document.getElementById("openLine").onclick = e => { e.preventDefault(); document.getElementById("lineBtn").click(); };
