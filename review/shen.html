@@ -15,7 +15,8 @@
   button:hover { border-color: #4a4a4a; }
   button:disabled { opacity: .45; cursor: default; }
   button.on { background: var(--lime); color: #111; border-color: var(--lime); }
-  .app { max-width: 1440px; margin: 0 auto; padding: 10px 12px calc(16px + env(safe-area-inset-bottom)); }
+  .app { max-width: 1440px; margin: 0 auto; padding: calc(10px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); }
+  body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--bg); z-index: 6; }   /* 12/31：主畫面 App 的時間列會吃掉點擊，內容一律從它下面開始 */
   .frame { border: 2px solid var(--lime2); border-radius: 16px; padding: 10px; box-shadow: 0 0 24px rgba(0, 0, 0, 0); }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 4px 10px; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
   .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; }
@@ -153,7 +154,7 @@
     .vhead { gap: 8px; margin-bottom: 6px; }
     .vhead .vn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .vlab { display: none; }
-    .vhead .r { flex: none; }
+    .vhead .r { flex: none; } .vhead .r button { min-height: 38px; padding: 0 14px; }
     .pbar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
     .pbar button { padding: 10px 0; font-size: 15px; }
     .pbar .pp { background: var(--lime); color: #111; border-color: var(--lime); font-weight: 700; }
@@ -169,12 +170,12 @@
     #selv:empty { display: none; }
     #selv { color: var(--lime); width: 100%; order: 9; }
     .transport { margin-top: 6px; }
-    .app { padding: 0 0 calc(16px + env(safe-area-inset-bottom)); }
+    .app { padding: env(safe-area-inset-top) 0 calc(16px + env(safe-area-inset-bottom)); }
     .frame { border: 0; border-radius: 0; padding: 0 8px; box-shadow: none; }
-    .top { padding: 8px 4px; margin: 0; border: 0; }
+    .top { padding: 2px 4px; margin: 0; border: 0; }
     .crumb span { display: none; }
     .grid { grid-template-columns: 1fr; }
-    .vcard { position: sticky; top: 0; z-index: 5; margin: 0 -8px 10px; border-radius: 0; border-left: 0; border-right: 0; }
+    .vcard { position: sticky; top: env(safe-area-inset-top); z-index: 5; margin: 0 -8px 10px; border-radius: 0; border-left: 0; border-right: 0; }
     .stage { height: 40vh; }
     .keys, #tlhelp { display: none; }
     button { padding: 8px 10px; }
@@ -185,7 +186,7 @@
     .dock .prog { margin-bottom: 6px; }
     body.typing .dock { display: none; }
     #tools { display: none; } body.adv #tools { display: block; }
-    body:not(.editing):not(.cutting) .vcard { position: relative; }   /* 平常照常捲走（不會在上面留一條黑邊） */
+    body:not(.editing):not(.cutting) .vcard { position: relative; top: 0; }   /* 平常照常捲走（不會在上面留一條黑邊） */
     body.editing .grid > section, body.cutting .grid > section { display: contents; }   /* 編輯／剪的時候影片固定在上面（不然捲下去畫筆鈕被切掉） */
     .del-li { flex-wrap: wrap; } .del-li .tx { flex: 1 0 100%; white-space: nowrap; }   /* 12/7：舊的剪輯按鈕兩排收起來（改用＋），進階模式才出現 */
     body:not(.editing) #compose { display: none; } body.editing .addbar { display: none; }
@@ -254,7 +255,7 @@
   .brand i { background: #fff; color: #000; border-radius: 7px; font-weight: 700; }
   .card { background: #0f0f0f; border-color: var(--line); border-radius: 14px; }
   .cnt { background: #ededed; color: #000; }
-  .crumb a { color: #fff; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #555; }
+  .crumb a { color: #fff; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #555; display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px 0 16px; font-size: 14px; }
   button { border-radius: 10px; background: #141414; border-color: var(--line); }
   button:hover { border-color: #555; }
   button.on, .lime, .inkbar .ok { background: #fff; color: #000; border-color: #fff; font-weight: 600; }
@@ -871,7 +872,7 @@ function start(job, url, durl) {
   $('#shAdv').onclick = function () { sheet(false); setAdv(true); $('#tools').scrollIntoView({ block: 'start' }); };
   function compose() {   // 留言框捲到影片正下方（影片固定在上面，不能用 scrollIntoView，會被蓋住）
     document.body.classList.add('editing');
-    setTimeout(function () { var c = $('#compose').getBoundingClientRect(), vb = getComputedStyle($('.vcard')).position === 'sticky' ? $('.vcard').getBoundingClientRect().height : 0; window.scrollTo(0, Math.max(0, scrollY + c.top - vb - 8)); }, 80);
+    setTimeout(function () { var c = $('#compose').getBoundingClientRect(), vb = getComputedStyle($('.vcard')).position === 'sticky' ? $('.vcard').getBoundingClientRect().height + (parseFloat(getComputedStyle($('.vcard')).top) || 0) : 0; window.scrollTo(0, Math.max(0, scrollY + c.top - vb - 8)); }, 80);
   }
   $('#sheet').addEventListener('click', function (e) {
     var b = e.target.closest('[data-m]'); if (!b) return; var m = b.dataset.m; sheet(false);
