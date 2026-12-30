@@ -1095,7 +1095,8 @@ main { padding-bottom: calc(100px + env(safe-area-inset-bottom)) !important; }
 /* 12/24 3D 小店首頁＋待辦甩牌（用戶從三款小樣選 1＋2）。body.no3d＝手機跑不動 3D，小店收起來、其他照舊 */
 #scene3d { position: fixed; inset: 0; z-index: 0; opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s; }
 #scene3d canvas { display: block; width: 100%; height: 100%; }
-#scene3d { background: linear-gradient(#efe9df, #e6ddcf 45%); }   /* 12/26 木桌後面的牆；最上面跟 iPhone 狀態列同色 */
+#scene3d { background: #efe9df; }   /* 12/31 白色圓台：整片同一色（跟 iPhone 狀態列也同色） */
+html:has(body[data-scene="shop"]) { background: #efe9df !important; }   /* iPhone 上 3D 有時沒鋪到螢幕底，露出來的也要同色 */
 body[data-scene="shop"] #scene3d { opacity: 1; visibility: visible; } body[data-scene="shop"] #scene3d canvas { cursor: grab; touch-action: none; }
 body[data-scene="strip"] #scene3d { opacity: 1; visibility: visible; } body[data-scene="strip"] #scene3d canvas { cursor: grab; touch-action: pan-y; }
 .s3tip { position: absolute; left: 0; top: 0; padding: 6px 12px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; pointer-events: none; } .s3tip[hidden] { display: none; }
@@ -2932,7 +2933,7 @@ $('#video').addEventListener('click', vidClick); $('#vwd').addEventListener('cli
     ico.style.transform = `rotate(${d * 3}deg)`;
     main.style.transform = d ? `translateY(${d * .6}px)` : '';
   };
-  const hide = () => { ptr.classList.add('anim'); main.classList.add('ptr-anim'); ptr.classList.remove('ready', 'busy'); show(0); setTimeout(() => { ptr.classList.remove('anim'); main.classList.remove('ptr-anim'); }, 260); };
+  const hide = () => { ptr.classList.add('anim'); main.classList.add('ptr-anim'); ptr.classList.remove('ready', 'busy'); show(0); setTimeout(() => { ptr.classList.remove('anim'); main.classList.remove('ptr-anim'); if (window.shop3d) window.shop3d.wake(); }, 260); };   // 標題彈回來，3D 跟著擺回原位
   async function refresh() {
     busy = true; const t = curTab();
     ptr.classList.add('busy', 'anim'); main.classList.add('ptr-anim'); ico.style.transform = '';
@@ -2947,9 +2948,10 @@ $('#video').addEventListener('click', vidClick); $('#vwd').addEventListener('cli
     await new Promise((ok) => setTimeout(ok, 600));
     busy = false; hide();
   }
+  // 12/31 用戶「首頁沒辦法下拉更新」：3D 桌面也可以拉了（往下＝更新、左右＝轉視角）
   // 從這些地方開始拉不算（通知面板、看大圖、打字框、左右滑的照片列）
   const skip = (el) => {
-    if (el.closest && el.closest('body[data-scene="shop"] #scene3d, .dk3c.on, .nsheet, .zbox, textarea, input, select, .sd-pics, [contenteditable]')) return true;
+    if (el.closest && el.closest('.dk3c.on, .nsheet, .zbox, textarea, input, select, .sd-pics, [contenteditable]')) return true;
     for (let n = el; n && n !== document.body; n = n.parentElement) if (n.scrollTop > 0) return true;   // 文案框等裡面捲到一半：讓它自己捲
     return false;
   };
@@ -3146,7 +3148,7 @@ document.addEventListener('click', (e) => {
   function onLost() { const now = Date.now(); lost = lost.filter((t) => now - t < 60000); lost.push(now); if (lost.length > 3) return fail(new Error('3D 一直被收走')); drop(); setTimeout(start, 300); }
   function fetch3d() { if (ready || loading) return; loading = true;
     const js = document.createElement('script'), late = setTimeout(fail, 12000);   // 太慢先給平面版，載到了再換回來
-    js.src = 'shop3d.js?v=1226a'; js.onerror = (e) => { loading = false; clearTimeout(late); js.remove(); fail(e); };
+    js.src = 'shop3d.js?v=1231b'; js.onerror = (e) => { loading = false; clearTimeout(late); js.remove(); fail(e); };
     js.onload = () => { loading = false; ready = true; clearTimeout(late); start(); }; document.head.appendChild(js); }
   const again = () => { if (document.hidden) return; if (!ready) return fetch3d(); if (window.shop3d && window.shop3d.dead()) return onLost(); start(); };
   document.addEventListener('visibilitychange', again); window.addEventListener('pageshow', (e) => { if (e.persisted) again(); });
