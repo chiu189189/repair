@@ -603,6 +603,9 @@ details.sd-past .sd { opacity: .75; }
 .st-panel .sc, .st-body .sc { box-shadow: none; margin: 0 0 4px; }
 .st-panel .sc-t, .st-body .sc-t, .st-panel .sc-big, .st-body .sc-big { display: none; }
 .st-panel .sc-hd:not(:has(.seg2)), .st-body .sc-hd:not(:has(.seg2)) { display: none; }
+/* 12/30：行程點開＝唯一看全文的地方 → 圓角淡框，標題完整顯示 */
+#sched .sd-more { border: 1px solid var(--line) !important; border-radius: 22px !important; margin: 6px 0 10px; overflow: hidden; }
+#sched .sd.open .sd-tt { white-space: normal; overflow: visible; -webkit-line-clamp: unset; }
 #dk-stats .sc-big { display: none; }   /* 12/30：大數字上面 4 格已經有，大卡只留明細 */
 .st-panel { margin-bottom: 8px; }
 details.st-row { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); margin-bottom: 8px; }
@@ -1355,16 +1358,19 @@ function shopData() {
 }
 // 各頁上方的 3D 點了要做什麼（成效的長條在 shop3d.js 裡自己跳數字）
 function s3Act(k, i) {
-  if (k === 'sched' && i >= 0) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + i); const L = (dkItems.sched || []).filter((x) => String(x.id).startsWith(dayKey(d)));
-    if (!L.length) { toast(`${d.getMonth() + 1}/${d.getDate()} 沒有排程`); return; }
-    const at = L.findIndex((x) => x.id === dkId.sched); dkId.sched = L[(at + 1) % L.length].id; dkDraw('sched', 1); }   // 同一天有兩篇：再點一次換下一篇
+  if (k === 'sched' && i >= 0) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + i); const day = dayKey(d);
+    // 12/30：大卡拿掉了，點桌曆那天 → 捲到清單那天、閃一下
+    if (!(sched().schedule || []).some((x) => x.at.slice(0, 10) === day)) { toast(`${d.getMonth() + 1}/${d.getDate()} 沒有排程`); return; }
+    const row = () => [...document.querySelectorAll('#sched .sd[data-si]')].find((e) => sdList[+e.dataset.si].at.slice(0, 10) === day);
+    if (!row()) { showAll = true; renderSched(); }
+    const e = row(); if (e) heroJump(e.closest('.sd-day') || e, false); if (window.shop3d) window.shop3d.sel('sched', i); }
   else if (k === 'appt') { if ((dkItems.appt || []).length > 1) dkGo('appt', (dkPos.appt || 0) + 1, 1); }
   else if (k === 'lux') { const b = document.querySelector('#lux [data-lr], #lux [data-lx]'), c = b && b.closest('.lrv, .lxfix'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); else toast('精品都看完了'); }   // 點包包 → 捲到第一件還沒審的
   else if (k === 'video') { const v = ((sched().video || {}).jobs || []).find((j) => j.status === 'done'); if (v) vwOpen(v.job); else toast('沒有剪好的片'); }
 }
 function s3Sel(key) {
   if (!window.shop3d) return; const x = (dkItems[key] || [])[dkPos[key]];
-  if (key === 'sched') { const t0 = new Date(); t0.setHours(0, 0, 0, 0); window.shop3d.sel('sched', x ? Math.round((new Date(String(x.id).slice(0, 10) + 'T00:00:00') - t0) / 864e5) : -1); }
+  if (key === 'sched') window.shop3d.sel('sched', -1);
   if (key === 'appt') { const e = document.createElement('i'); e.innerHTML = x ? String(x.sm).split('・')[0] + ' ' + x.tt : ''; window.shop3d.sel('appt', e.textContent); }
 }
 function renderShop() {
@@ -2100,7 +2106,7 @@ function dkShow(key, id) { dkId[key] = id; dkDraw(key, 0); heroJump(document.que
     if (Math.abs(dx) > 60 && Math.abs(dx) > 1.6 * Math.abs(dy) && (dkItems[k] || []).length > 1) { const op = e.target.closest && e.target.closest('.open'); dkGo(k, dkPos[k] + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); if (op) dkTop(k); } }, { passive: true });
   document.addEventListener('keydown', (e) => {
     if (e.target.closest('input, textarea, select, [contenteditable], video, audio, .imgs, details') || e.defaultPrevented || e.metaKey || e.ctrlKey || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
-    const k = ['sched', 'stats', 'appt', 'video'].find((x) => !$('#pane-' + x).hidden); if (!k || (dkItems[k] || []).length < 2) return;
+    const k = ['stats', 'appt', 'video'].find((x) => !$('#pane-' + x).hidden); if (!k || (dkItems[k] || []).length < 2) return;
     const d = e.key === 'ArrowRight' ? 1 : -1; dkGo(k, dkPos[k] + d, d);
   });
 })();
@@ -2167,32 +2173,9 @@ function renderSched() {
   const pastBox = past.length ? `<details class="more sd-past"><summary>已發 ${past.length} 篇（${[...new Set([past[0], past[past.length - 1]].map((x) => x.at.slice(5, 10).replace('-', '/')))].join('～')}）</summary><div class="lst">${past.map((x) => it(x, x.at.slice(0, 10))).join('')}</div></details>` : '';
   const fut = items.filter((x) => x.at.slice(0, 10) >= tk);
   const hero = heroBox('hero-sched', '接下來的行程', fut.length, '篇已經排好', [[fut.filter((x) => x.k !== 'vid').length, '篇圖文'], [fut.filter((x) => x.k === 'vid').length, '支影片'], [fut.filter((x) => x.th).length, '篇也發 Threads']]);
-  $('#sched').innerHTML = hero + dkBox('sched') + `${fut.length ? '<div class="sec">每天行程</div>' : ''}<div class="lst">${pastBox}${vidNote}${html}</div>` + (span > total ? `<button class="more" type="button" id="more">再看後面 ${span - total} 天</button>` : '');
-  // 12/20 E 版：接下來要發的一篇一張大卡（圖／影片、時間、平台、文案），第一次打開先看「還沒發的下一篇」
-  const t0 = new Date(tk + 'T00:00:00'), nowHM = `${tk}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
-  const dayTx = (k) => { const d = new Date(k + 'T00:00:00'), df = Math.round((d - t0) / 864e5); return df === 0 ? '今天' : df === 1 ? '明天' : `${d.getMonth() + 1}/${d.getDate()}（${WD[d.getDay()]}）`; };
-  const sid = (x) => x.at + '|' + x.k + '|' + String(x.t || '').slice(0, 20);
-  const slide = (x) => {
-    const pics = x.pics && x.pics.length ? x.pics : x.img && !x.vurl ? [x.img] : [], [kn, kc] = kind(x), op = sdBig.has(sid(x));
-    const media = x.vurl && (op || !x.img) ? `<div class="dkvw"><video class="dkv" src="${esc(x.vurl)}"${x.img ? ` poster="${esc(x.img)}"` : ''} controls playsinline preload="metadata"${op ? ' autoplay' : ''}></video></div>`
-      : x.vurl ? fxCover(x.img, 0, `data-sdbig="${esc(sid(x))}"`, 1)
-      : !pics.length ? '' : op ? `<div class="imgs">${pics.map((u2, k2) => `<img src="${esc(u2)}" alt="第 ${k2 + 1} 張圖" loading="lazy">`).join('')}</div>`
-      : fxCover(pics[0], pics.length, `data-sdbig="${esc(sid(x))}"`);
-    const fb = x.k === 'vid' || x.p.some((v) => v !== 'Threads'), cap = String((fb ? x.cap : '') || x.cth || '').trim(), cth = fb && x.cth ? String(x.cth).trim() : '';
-    return `<article class="card fx dkc${op ? ' open' : ''}${x.ck === 'fail' ? ' hot' : ''}">${media}<div class="fxb">
-      <div class="fxmeta"><span class="pill ${kc}">${kn}</span><span class="dt">${dayTx(x.at.slice(0, 10))} ${esc(x.at.slice(11, 16))}</span>${x.pics && x.pics.length > 1 ? `<span class="dim">${x.pics.length} 張</span>` : ''}</div>
-      <h3 class="fxt">${esc(ttl(x))}</h3><div class="sd-st dkst">${stOf(x)}</div>
-      ${cap ? `${op && cth ? '<h4 class="dkh">FB／IG</h4>' : ''}<p class="fxcap">${esc(cap)}</p>` : ''}${op && cth ? `<h4 class="dkh">Threads</h4><p class="fxcap">${esc(cth)}</p>` : ''}</div>
-      ${cap || pics.length > 1 || x.vurl ? `<button type="button" class="linkb" data-sdbig="${esc(sid(x))}">${op ? '收起 ︿' : `看${x.vurl ? '影片・' : pics.length > 1 ? '全部圖・' : ''}完整文案${cth ? '・Threads' : ''} ﹀`}</button>` : '<div class="dkpad"></div>'}</article>`;
-  };
-  dk('sched', fut.map((x) => ({ id: sid(x), slide: () => slide(x), lead: `<span class="li-th">${x.img ? `<img src="${esc(x.img)}" alt="" loading="lazy">` : ic(x.k === 'vid' ? 'video' : 'doc')}</span>`,
-    sm: `${kind(x)[0]}・${dayTx(x.at.slice(0, 10))} ${esc(x.at.slice(11, 16))}${x.ck === 'fail' ? '・<span class="bad">沒發出去</span>' : ''}`, tt: esc(ttl(x)) })),
-    { label: '接下來要發', unit: '篇', noRest: true /* 12/24 用戶：跟下面「每天行程」重複，行程頁不放「接下來」格子 */, start: Math.max(0, fut.findIndex((x) => x.at.slice(0, 16) >= nowHM && x.ck !== 'ok')) });
-  const sf = fut.filter((x) => x.img).slice(0, 4);
-  hero3d(sf.map((x) => ({ id: x.at + x.k, cover: x.img })), 'hero-sched', 'cards', (i) => sf[i] && dkShow('sched', sid(sf[i])));
+  $('#sched').innerHTML = hero + `${fut.length ? '<div class="sec">每天行程</div>' : ''}<div class="lst">${pastBox}${vidNote}${html}</div>` + (span > total ? `<button class="more" type="button" id="more">再看後面 ${span - total} 天</button>` : '');
+  // 12/30 用戶：「接下來要發」大卡跟「每天行程」是同一批 → 拿掉大卡，點那一行就看得到圖、影片和全文
 }
-const sdBig = new Set();
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-sdbig]'); if (!b) return; const k = b.dataset.sdbig; if (sdBig.has(k)) sdBig.delete(k); else sdBig.add(k); dkDraw('sched', 0); });
 
 let stOpen = { tile: '', rows: {} };
 function renderStats() {
