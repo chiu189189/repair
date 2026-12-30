@@ -1293,6 +1293,17 @@ async function apiPost(o) {
   if (j && j.dev) setDev(j.dev);
   return { json: async () => j };
 }
+// 12/31 用戶：按通過跳出要打密碼，其實已經存好了——Google 偶爾做完事卻回「密碼不對」。先用 body（讀取類）再確認最多兩次；
+// 回 null＝密碼真的不對（或這支沒有裝置碼，不多試，免得算進猜密碼次數）
+async function pinReally(body) {
+  for (let i = 0; getDev() && i < 2; i++) {
+    await new Promise((ok) => setTimeout(ok, 1500));
+    const j = await (await apiPost(Object.assign({ pin: getPin() }, body))).json();
+    if (j.ok) return j;
+    if (j.error !== 'pin') throw new Error(j.error);
+  }
+  return null;
+}
 // 12/29 用戶：密碼畫面跟收銀台一樣（pin.js，審片頁共用）。keep＝密碼畫面先不收，等 load() 確認密碼對了才收；其他地方輸入完就收、可以按「先不用」
 let pinWhy = '';
 async function askPin(keep) {
@@ -2474,9 +2485,14 @@ async function decide(card, decision, note) {
   card.querySelectorAll('button').forEach((b) => (b.disabled = true));
   msg.textContent = '存檔中…';
   try {
-    const res = await apiPost({ a: 'decide', id: r.id, decision, note: note || '', pin });
-    const j = await res.json();
-    if (!j.ok && j.error === 'pin') { dropPin('按通過／退回時密碼不對'); msg.textContent = '密碼不對，請再按一次重新輸入。'; card.querySelectorAll('button').forEach((b) => (b.disabled = false)); return; }
+    const t0 = Date.now(), send = async () => (await apiPost({ a: 'decide', id: r.id, decision, note: note || '', pin })).json();
+    let j = await send(), bad = false;
+    if (!j.ok && j.error === 'pin') {
+      const L = await pinReally({ a: 'list' });
+      if (!L) bad = true;
+      else { const d = (L.decisions || {})[r.id]; j = (decision === 'clear' ? !d : d && d.decision === decision && Date.parse(L.now) - Date.parse(d.at) < Date.now() - t0 + 5000) ? { ok: true } : await send(); }   // 已經存好（用伺服器自己的時間比，不管手機時鐘準不準）就不再送
+    }
+    if (bad) { dropPin('按通過／退回時密碼不對'); msg.textContent = '密碼不對，請再按一次重新輸入。'; card.querySelectorAll('button').forEach((b) => (b.disabled = false)); return; }
     if (!j.ok) throw new Error(j.error);
     if (decision === 'clear') { delete data.decisions[r.id]; fxId = r.id; } else data.decisions[r.id] = { decision, note: note || '' };
     if (decision !== 'clear' && card.closest('.fxstage')) fxAnim = 1;
@@ -2556,8 +2572,13 @@ document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.t
 })();
 async function askApi(body) {
   const pin = getPin() || await askPin(); if (!pin) return null;
-  const res = await apiPost(Object.assign({ pin }, body));
-  const j = await res.json();
+  const t0 = Date.now(), send = async () => (await apiPost(Object.assign({ pin }, body))).json();
+  let j = await send();
+  if (!j.ok && j.error === 'pin') {   // 12/31：先確認是不是誤回；交代類已經收到就不再送，免得變兩則
+    const L = await pinReally({ a: 'my_requests' });
+    if (L) j = body.a === 'my_requests' || (body.a === 'ask' && (L.requests || []).some((q) => q.text === String(body.text).trim().slice(0, 500) && Date.parse(q.at) > t0 - 300e3)) ? L : await send();   // 手機時鐘容許差 5 分鐘
+    if (L && j.error === 'pin') throw new Error('again');   // 密碼確認過是對的，又被誤回 → 不要說密碼不對
+  }
   if (!j.ok && j.error === 'pin') { setTimeout(() => load(true), 0); throw new Error('pin'); }   // 12/10：背景呼叫不清密碼，交給 load() 再確認（連兩次錯才清、跳輸入）
   if (!j.ok) throw new Error(j.error);
   return j;

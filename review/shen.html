@@ -466,10 +466,18 @@ async function post(body, pin) {
   pinSet(pin); body.pin = pin;
   var dev = ''; try { dev = localStorage.getItem('chiu189_dev') || ''; } catch (e) {}
   if (dev) body.dev = dev;
-  var res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
-  var j = await res.json();
+  var raw = async function (b) { return (await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) })).json(); };
+  var t0 = Date.now(), good = false, j = await raw(body);
+  // 12/31：Google 偶爾做完事卻回「密碼不對」→ 有裝置碼的先再確認兩次；意見已經收到就不再送，免得變兩則
+  for (var i = 0; j.error === 'pin' && dev && i < 2 && !good; i++) {   // good＝密碼確認是對的：最多補送一次、也不清密碼
+    await new Promise(function (ok) { setTimeout(ok, 1500); });
+    var c = await raw({ a: 'my_requests', pin: pin, dev: dev });
+    if (!c.ok) { if (c.error !== 'pin') throw new Error(c.error); continue; }
+    good = true;
+    j = body.a === 'my_requests' || (body.a === 'ask' && (c.requests || []).some(function (q) { return q.text === String(body.text).trim().slice(0, 500) && Date.parse(q.at) > t0 - 300e3; })) ? c : await raw(body);
+  }
   if (j && j.dev) try { localStorage.setItem('chiu189_dev', j.dev); } catch (e) {}
-  if (!j.ok) { if (j.error === 'pin') pinSet(''); throw new Error(j.error || 'x'); }
+  if (!j.ok) { if (j.error === 'pin' && good) throw new Error('again'); if (j.error === 'pin') pinSet(''); throw new Error(j.error || 'x'); }
   return j;
 }
 
