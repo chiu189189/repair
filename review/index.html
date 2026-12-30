@@ -3148,7 +3148,7 @@ document.addEventListener('click', (e) => {
   function onLost() { const now = Date.now(); lost = lost.filter((t) => now - t < 60000); lost.push(now); if (lost.length > 3) return fail(new Error('3D 一直被收走')); drop(); setTimeout(start, 300); }
   function fetch3d() { if (ready || loading) return; loading = true;
     const js = document.createElement('script'), late = setTimeout(fail, 12000);   // 太慢先給平面版，載到了再換回來
-    js.src = 'shop3d.js?v=1231b'; js.onerror = (e) => { loading = false; clearTimeout(late); js.remove(); fail(e); };
+    js.src = 'shop3d.js?v=1231d'; js.onerror = (e) => { loading = false; clearTimeout(late); js.remove(); fail(e); };
     js.onload = () => { loading = false; ready = true; clearTimeout(late); start(); }; document.head.appendChild(js); }
   const again = () => { if (document.hidden) return; if (!ready) return fetch3d(); if (window.shop3d && window.shop3d.dead()) return onLost(); start(); };
   document.addEventListener('visibilitychange', again); window.addEventListener('pageshow', (e) => { if (e.persisted) again(); });
