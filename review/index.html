@@ -206,7 +206,7 @@ textarea:focus, .datebox input:focus { outline: 2px solid var(--accent); outline
 .alert b { display: block; }
 .alert small { display: block; font-size: 13px; color: var(--sub); margin-top: 2px; }
 .stale:empty, #today:empty { display: none; }
-.toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20; width: max-content; max-width: calc(100% - 32px); background: var(--ink); color: var(--bg); padding: 11px 16px; border-radius: var(--r-md); font-size: 14.5px; line-height: 1.45; box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }
+.toast { position: fixed; left: 50%; top: calc(66px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 20; width: max-content; max-width: calc(100% - 32px); background: var(--ink); color: var(--bg); padding: 11px 16px; border-radius: var(--r-md); font-size: 14.5px; line-height: 1.45; box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }
 .toast button { background: none; border: 0; color: var(--accent); font-weight: 600; margin-left: 12px; padding: 4px; cursor: pointer; }
 
 /* 首頁：招呼語 */
@@ -791,7 +791,6 @@ body { font-size: 15px; letter-spacing: -.003em; }
 .card.fx .imgs { margin: 0; padding: 10px; gap: 6px; }
 .card.fx .imgs img, .card.fx .imgs .imgph { width: 68%; max-width: 280px; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 10px; }
 .fxb { padding: 6px 16px 0; }
-.card.fx.cmt .fxb { padding: 14px 16px 16px; }
 .fxmeta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 12px; color: var(--sub); }
 .fxmeta .dt { color: var(--fix); font-weight: 500; } .fxmeta .due { color: var(--red); font-weight: 600; } .fxmeta .dim { color: var(--mute); }
 .fxmeta .li-av { margin: 0; align-self: center; } .fxmeta b { font-size: 14px; color: var(--ink); font-weight: 600; }
@@ -805,14 +804,13 @@ body { font-size: 15px; letter-spacing: -.003em; }
 .fxa button, .fxa a { min-height: 46px; padding: 0 8px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 15px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 4px; text-decoration: none; cursor: pointer; white-space: nowrap; }
 .fxa .okb { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .fxa button:active:not(:disabled) { transform: scale(.97); }
-.fxstage.cool button, .fxstage.cool a, .fxstage.cool textarea { pointer-events: none; }
+.cool button, .cool a, .cool textarea { pointer-events: none; }
 .fxstage.cool .fxa, .fxstage.cool .btns { opacity: .45; transition: opacity .3s; }
 .card.fx .linkb { min-height: 36px; padding: 0 0 6px; font-size: 13px; color: var(--mute); }
 .card.fx.open .fxsum { display: none; }
 .card.fx .full { margin: 0; padding: 14px 16px 6px; border-top: 0; }
 .card.fx.open .full h2 { display: block; }
 .card.fx > .msg { padding: 0 16px 12px; margin: 0; }
-.card.fx.cmt .meta { display: none; }   /* 上面頭像列已經寫「Threads 留言」 */
 .fxdots { display: flex; justify-content: center; gap: 2px; margin-top: 8px; }
 .fxdots button { width: 22px; height: 22px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
 .fxdots button::before { content: ""; width: 6px; height: 6px; border-radius: 99px; background: var(--line); transition: width .2s; }
@@ -830,11 +828,16 @@ body { font-size: 15px; letter-spacing: -.003em; }
 .dkfix:not(.open):not(.fits)::after { content: ""; position: absolute; left: 1px; right: 1px; bottom: 1px; height: 96px; border-radius: 0 0 18px 18px; background: linear-gradient(transparent, var(--card) 70%); pointer-events: none; }
 .dkmore { position: absolute; z-index: 1; left: 50%; bottom: 12px; transform: translateX(-50%); padding: 8px 18px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 13.5px; font-weight: 500; cursor: pointer; white-space: nowrap; }
 .dkfix.fits .dkmore { display: none; }
-/* 12/20 待辦留言卡跟文章卡一樣高：多的空間給回覆框 */
-.fxstage > .card.fx.cmt { min-height: calc(min(44vh, 340px) + 331px); display: flex; flex-direction: column; }
-.card.fx.cmt > .fxb { flex: 1; display: flex; flex-direction: column; }
-.card.fx.cmt > .fxb > div:last-child { flex: 1; display: flex; flex-direction: column; }
-.card.fx.cmt .cmtta { flex: 1; min-height: 96px; }
+/* 12/31 用戶選 A：留言回到以前的清單（自己一區、全部列出來，點「回覆」才展開），不混在一次看一件的大卡裡 */
+.cmtsec .card.li { scroll-margin: 90px 0 calc(92px + env(safe-area-inset-bottom)); }
+#list .cmtsec .card.li { background: rgba(255, 253, 248, .72) !important; border: 1px solid #fff !important; border-radius: 18px !important; margin: 0 !important; padding: 0 !important; box-shadow: 0 4px 14px rgba(0, 0, 0, .04) !important; }
+#list .cmtsec .lst { gap: 10px; }
+.cmtsec .li-row > button { align-self: center; height: 44px; padding: 0 16px; font-size: 15px; font-weight: 600; background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.cmtsec .card.open .li-row > button { display: none; }
+.cmtsec .card.open .li-tt { display: block; }
+.cmtsec .card.li .full { border-top: 0; margin-top: 0; padding-top: 0; }
+.cmtsec .full .meta, .cmtsec .full .cmtsay, .cmtsec .full .cmtwho { display: none; }   /* 上面那列已經寫誰、說什麼 */
+.cmtsec .cmtta { min-height: 84px; field-sizing: content; margin-top: 10px; }
 .fxstage[data-deck] > .card.fx { border-radius: 18px; }
 .card.fx.dkc .fxcap { white-space: normal; }
 .card.fx.dkc.open .fxcap { -webkit-line-clamp: unset; display: block; white-space: pre-wrap; }
@@ -1006,7 +1009,7 @@ button.btile { cursor: pointer; } button.btile:active { transform: scale(.98); }
 .card.fx.hot { border: 0; }
 .fxcov { padding: 0; } .fxcov img, .dkv, .card.fx .imgs img, .card.fx .imgs .imgph { border-radius: 0; border: 0; }
 .fxcov i { border-radius: 0; }
-.fxb, .card.fx.cmt .fxb { padding-left: 0; padding-right: 0; }
+.fxb { padding-left: 0; padding-right: 0; }
 .fxt { font-family: var(--serif); font-size: 23px; font-weight: 700; letter-spacing: .01em; line-height: 1.4; text-wrap: balance; }   /* 標題不要一個字掉到第二行 */
 .fxmeta { letter-spacing: .06em; }
 .fxa { padding-left: 0; padding-right: 0; }
@@ -1435,7 +1438,7 @@ async function load(quiet) {
     else { const cur = document.querySelector('.tabs button[aria-selected="true"]'), t = !$('#pane-ask').hidden ? 'ask' : (cur ? cur.dataset.tab : 'review'); setTab(t); if (t === 'ask') loadAsk(); }   // 12/9 修：在「問我」頁自動更新不再跳回待辦
     lastLoad = Date.now();
     // 12/20 E 版一次只放一張：推播連結 #稿件id 先把大卡換成那篇再捲過去
-    if (location.hash.length > 1 && !load._jumped) { load._jumped = true; setTab('review'); fxId = decodeURIComponent(location.hash.slice(1)); renderReview(); const el = document.getElementById('c-' + fxId); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2500); } }
+    if (location.hash.length > 1 && !load._jumped) { load._jumped = true; setTab('review'); const hid = decodeURIComponent(location.hash.slice(1)); fxId = hid; renderReview(); const el = document.getElementById('c-' + hid); if (el) { if (el.closest('.cmtsec')) openFull(el, true); el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2500); } }
     btn.dataset.s = 'ok';
     setTimeout(() => { if (btn.dataset.s === 'ok') btn.dataset.s = ''; }, 1500);
   } catch (e) {
@@ -1814,7 +1817,7 @@ function fullCard(r, i) {
       <div class="meta"><b>${src}・AI 擬好了</b>・${r.late ? '你自己貼上去回' : '改一改按送出才會回'}</div>
       ${dm ? ((r.talk || []).length ? `<details class="cmtq"><summary>看前面聊了什麼</summary>${r.talk.map((x) => `<div>${esc(x)}</div>`).join('')}</details>` : '') : `<div class="cmtq">我們的貼文：${esc(String(r.post || '').split('\n')[0].slice(0, 60))}</div>`}
       ${r.parent ? `<div class="cmtq">他在回：「${esc(r.parent)}」</div>` : ''}
-      <div class="cmtq"><b>@${esc(r.user || '')}</b> 說：</div>
+      <div class="cmtq cmtwho"><b>@${esc(r.user || '')}</b> 說：</div>
       <div class="cmtsay">${esc(r.text || r.title || '')}</div>
       ${st === 'wait' && r.late ? `<textarea class="cmtta">${esc((r.caps || {}).Threads || '')}</textarea><div class="note2">${src === 'IG 私訊' ? 'IG 私訊 Meta 不准程式代回' : '超過 24 小時，Meta 不准程式代回'}，按下面會複製這段字、打開對話，貼上就好。回完這張會自己不見。</div>
       <div class="btns"><a class="okb vwatch" data-act="cmtcopy" href="${esc(r.url)}" target="_blank" rel="noopener">複製，開 ${pf} 貼上</a><button type="button" data-act="cmtno">不回</button></div>`
@@ -1895,10 +1898,10 @@ function renderReview() {
     const hot = (r.id || '').startsWith('hot-'), vid = r.kind === 'vid', d = whenDay(r), past = d && d < today;
     let pill, sub, btn;
     if (r.kind === 'cmt') { pill = `<span class="pill cmt">${ic('chat')}留言</span>`;
-      sub = `<span>@${esc(r.user || '')}・${esc(String(r.at || '').slice(5).replace('-', '/'))}</span>`;
+      sub = `<span>@${esc(r.user || '')}・${esc(String(r.at || '').slice(5).replace('-', '/'))}・${cmtSrc(r)}</span>`;
       const rp = ((r.caps || {}).Threads || '').trim();
       return `<article class="card li cmt" data-i="${i}" id="c-${esc(r.id)}">
-      <div class="li-row" data-act="toggle"><div class="li-av" style="--h:${[...String(r.user || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % 360}">${esc(String(r.user || '?')[0].toUpperCase())}</div><div class="li-bd"><div class="li-kd">${sub}</div><div class="li-tt">${ttl(r)}</div>${rp ? `<div class="li-rp"><span>建議回 →</span>${esc(rp)}</div>` : ''}</div><button type="button" class="sm" data-act="toggle">回覆</button></div>
+      <div class="li-row" data-act="toggle"><div class="li-av" style="--h:${[...String(r.user || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % 360}">${esc(String(r.user || '?')[0].toUpperCase())}</div><div class="li-bd"><div class="li-kd">${sub}</div><div class="li-tt">${esc(r.text || r.title || '')}</div>${rp ? `<div class="li-rp"><span>建議回 →</span>${esc(rp)}</div>` : ''}</div><button type="button" class="sm" data-act="toggle">回覆</button></div>
       ${full(r, i)}</article>`;
       btn = '<button type="button" class="okb sm" data-act="toggle">回覆</button>'; }
     else if (isTeach(r)) { const tv = r.kind !== 'teach';
@@ -1928,7 +1931,7 @@ function renderReview() {
   // 12/20 用戶選 E「一次看一件」：等你按的稿＋留言排成一疊，一次只放一張大卡，按完自動換下一件；
   // 左右滑卡片（圖片那排除外，圖片自己左右滑）、點圓點、點「接下來」都能換件。
   const keep = fxSave();
-  const F = [...S.hot.map((x) => ({ x })), ...S.pairs.map((g) => ({ g })), ...S.single.map((x) => ({ x })), ...S.vid.map((x) => ({ x })), ...S.cmt.map((x) => ({ x }))];
+  const F = [...S.hot.map((x) => ({ x })), ...S.pairs.map((g) => ({ g })), ...S.single.map((x) => ({ x })), ...S.vid.map((x) => ({ x }))];   // 12/31 用戶選 A：留言不排進大卡，下面自己一區
   let pos = fxId ? F.findIndex((it) => fxIds(it).includes(fxId)) : -1;
   if (pos < 0) pos = Math.min(fxPos, F.length - 1);   // 剛按完的那件不在了 → 同一個位置就是下一件
   fxPos = Math.max(0, pos); fxN = F.length; fxId = F[fxPos] ? fxIds(F[fxPos])[0] : '';
@@ -1967,21 +1970,19 @@ function renderReview() {
       <button type="button" class="linkb" data-act="toggle">看全文 ${ic('chev')}</button></div>
       ${full(r, i)}</article>`;
   };
-  const cm1 = ([r, i]) => `<article class="card fx cmt" data-i="${i}" id="c-${esc(r.id)}"><div class="fxb">
-    <div class="fxmeta"><span class="li-av" style="--h:${[...String(r.user || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % 360}">${esc(String(r.user || '?')[0].toUpperCase())}</span><b>@${esc(r.user || '')}</b><span class="dim">${esc(String(r.at || '').slice(5).replace('-', '/'))}・${cmtSrc(r)}</span></div>
-    ${fullCard(r, i)}</div><div class="msg"></div></article>`;
-  const slide = (it) => it.g ? pair(it.g) : it.x[0].kind === 'cmt' ? cm1(it.x) : one(it.x);
+  const slide = (it) => it.g ? pair(it.g) : one(it.x);
   const kindOf = (r) => r.kind === 'teach' ? '教學片台詞' : (r.id || '').startsWith('tvid-') ? '教學片影片' : r.kind === 'cmt' ? `${cmtSrc(r)}・@${esc(r.user || '')}` : (r.id || '').startsWith('hot-') ? '熱議・只發 Threads' : r.kind === 'vid' ? `影片・${esc(String(r.when || '').split('・')[0])}` : `教學文・${esc(String(r.when || '').split('・')[0])}`;
   const nxRow = (it, k) => { const r = (it.g ? it.g[0] : it.x)[0];
-    const lead = r.kind === 'cmt' ? `<span class="li-av" style="--h:${[...String(r.user || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % 360}">${esc(String(r.user || '?')[0].toUpperCase())}</span>` : th(r, 'li-th');
-    const t = it.g ? `二選一：${ttl(it.g[0][0])}／${ttl(it.g[1][0])}` : r.kind === 'cmt' ? esc(r.text || r.title || '') : ttl(r);
+    const lead = th(r, 'li-th');
+    const t = it.g ? `二選一：${ttl(it.g[0][0])}／${ttl(it.g[1][0])}` : ttl(r);
     return `<button type="button" class="nx-r" data-fx="${k}">${lead}<span class="nx-bd"><small>${it.g ? '教學文・' + esc(String(r.when || '').split('・')[0]) : kindOf(r)}</small><b>${t}</b></span>${ic('chev')}</button>`; };
   const rest = F.map((it, k) => [it, k]).filter(([, k]) => k !== fxPos);
   rest.sort((a, b) => ((a[1] - fxPos + F.length) % F.length) - ((b[1] - fxPos + F.length) % F.length));   // 從下一件開始排
   const shown = fxMore ? rest : rest.slice(0, 4);
-  $('#list').innerHTML = F.length ? `<div class="fxhd fx1"><span>${fxPos + 1} / ${F.length}${F.length > 1 ? '<button type="button" class="fxskip" data-fxskip="1">先跳過 ›</button>' : ''}</span></div>
+  $('#list').innerHTML = (F.length ? `<div class="fxhd fx1"><span>${fxPos + 1} / ${F.length}${F.length > 1 ? '<button type="button" class="fxskip" data-fxskip="1">先跳過 ›</button>' : ''}</span></div>
     <div class="fxstage${fxAnim ? (fxAnim > 0 ? ' in-r' : ' in-l') : ''}">${slide(F[fxPos])}</div>
-    ${rest.length ? `<details class="more fxrest"${fxRest ? ' open' : ''}><summary>其他 ${rest.length} 件</summary><div class="nx">${shown.map(([it, k]) => nxRow(it, k)).join('')}${rest.length > shown.length ? `<button type="button" class="nx-more" data-fxmore="1">還有 ${rest.length - shown.length} 件</button>` : ''}</div></details>` : ''}` : '';
+    ${rest.length ? `<details class="more fxrest"${fxRest ? ' open' : ''}><summary>其他 ${rest.length} 件</summary><div class="nx">${shown.map(([it, k]) => nxRow(it, k)).join('')}${rest.length > shown.length ? `<button type="button" class="nx-more" data-fxmore="1">還有 ${rest.length - shown.length} 件</button>` : ''}</div></details>` : ''}` : '')
+    + (S.cmt.length ? `<div class="cmtsec"><div class="sec">留言・${S.cmt.length} 則等你回</div><div class="lst">${S.cmt.map((x) => row(x)).join('')}</div></div>` : '');
   const fr = $('#list .fxrest'); if (fr) fr.addEventListener('toggle', () => { fxRest = fr.open; });
   fxAnim = 0;
   const fc = $('#list .fxstage .card.fx'); if (fc) loadImgs(fc);   // 大卡一出來就去拿全部圖
@@ -2006,14 +2007,14 @@ $('#done').addEventListener('click', (e) => listClick(e));
 let fxRest = false, fxId = '', fxPos = 0, fxN = 0, fxAnim = 0, fxMore = false;
 // 12/20 code-review：每 5 分鐘自動更新會重畫大卡 → 同一張卡的展開、要改／改日期框、打到一半的字先記下來再放回去
 function fxSave() {
-  const st = $('#list .fxstage'); if (!st) return null; const o = {}, ae = document.activeElement;
-  st.querySelectorAll('.card').forEach((c) => { const tas = [...c.querySelectorAll('textarea')], di = c.querySelector('.datebox input');
+  const st = $('#list'), o = {}, ae = document.activeElement;
+  st.querySelectorAll('.fxstage .card, .cmtsec .card').forEach((c) => { const tas = [...c.querySelectorAll('textarea')], di = c.querySelector('.datebox input');
     o[c.id] = { open: c.classList.contains('open'), fix: !!c.querySelector('.fixbox:not([hidden])'), date: !!c.querySelector('.datebox:not([hidden])'), ta: tas.map((t) => t.value), dv: di ? di.value : '', foc: tas.indexOf(ae) }; });
   return o;
 }
 function fxRestore(o) {
   if (!o) return;
-  Object.keys(o).forEach((id) => { const c = id && document.getElementById(id); if (!c || !c.closest('.fxstage')) return; const v = o[id];
+  Object.keys(o).forEach((id) => { const c = id && document.getElementById(id); if (!c || !c.closest('.fxstage, .cmtsec')) return; const v = o[id];
     if (v.open) openFull(c, true);
     const fb = c.querySelector('.fixbox'), db = c.querySelector('.datebox');
     if (fb && v.fix) fb.hidden = false; if (db && v.date) db.hidden = false; if (db && v.dv) db.querySelector('input').value = v.dv;
@@ -2027,7 +2028,7 @@ function fxGo(k, anim, scroll) {
 }
 const fxStep = (d) => { if (fxN > 1) fxGo((fxPos + d + fxN) % fxN, d); };
 // 3D 卡片點到哪篇 → 大卡換成那篇
-function fxShow(id) { fxId = id; fxAnim = 0; renderReview(); const c = document.getElementById('c-' + id); heroJump(c, false); }
+function fxShow(id) { fxId = id; fxAnim = 0; renderReview(); const c = document.getElementById('c-' + id); if (c && c.closest('.cmtsec')) openFull(c, true); heroJump(c, false); }
 (() => {
   document.addEventListener('keydown', (e) => { if ($('#pane-review').hidden || e.target.closest('input, textarea, select, [contenteditable], video, audio, .imgs, details') || e.defaultPrevented || e.metaKey || e.ctrlKey) return; if (e.key === 'ArrowRight') fxStep(1); else if (e.key === 'ArrowLeft') fxStep(-1); });
 })();
@@ -2498,7 +2499,7 @@ async function decide(card, decision, note) {
     if (decision !== 'clear' && card.closest('.fxstage')) fxAnim = 1;
     renderToday(); renderReview(); renderTodo(); renderShop();
     // 12/20 E 版：下一件的按鈕剛好出現在同一個位置，0.8 秒內不收點擊，免得連點把沒看過的稿（熱議會馬上發）也按掉
-    const fs = $('#list .fxstage'); if (fs && decision !== 'clear') { fs.classList.add('cool'); setTimeout(() => fs.classList.remove('cool'), 800); }
+    const fs = $('#list .fxstage'); if (decision !== 'clear') [fs, $('#list .cmtsec')].forEach((x) => { if (x) { x.classList.add('cool'); setTimeout(() => x.classList.remove('cool'), 800); } });
     const idx = card.dataset.i;
     if (r.kind === 'cmt' && (decision === 'ok' || decision === 'fix')) toast(decision === 'ok' ? '💬 好，15 分鐘內回到 ' + cmtSrc(r).replace(' 留言', '') : '好，這則不回', () => { const c = document.querySelector(`.card[data-i="${idx}"]`); if (c) decide(c, 'clear'); });
     else if (decision === 'ok' || decision === 'fix') toast(decision === 'ok' ? ((r.id || '').startsWith('hot-') ? '✅ 已通過，5 分鐘內發 Threads' : r.kind === 'teach' ? '✅ 台詞通過，15 分鐘內請布丁做片' : '✅ 已通過，會自動排程') : (note === '熱議不發' || (note === '不發' && isTeach(r)) ? '好，這篇不發' : note === '解說片不要' ? '好，不換影片，圖文照發' : '意見收到，Claude 改好會傳 LINE'), () => { const c = document.querySelector(`.card[data-i="${idx}"]`); if (c) decide(c, 'clear'); });
@@ -2524,7 +2525,7 @@ function listClick(e) {
   if (e.target.closest('[data-fxmore]')) { fxMore = true; renderReview(); return; }
   const b = e.target.closest('[data-act]'); if (!b) return;
   const card = b.closest('.card'), act = b.dataset.act, box = card.querySelector('.fixbox');
-  if (act === 'toggle') { openFull(card, null); return; }
+  if (act === 'toggle') { openFull(card, null); if (card.closest('.cmtsec') && card.classList.contains('open')) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }   // 留言展開後按鈕要露出來，不被「回桌面」蓋住
   if (act === 'pickdate') { openFull(card, true); const bx = card.querySelector('.fixbox'), dbx = card.querySelector('.datebox'); if (bx) bx.hidden = true; if (dbx) { dbx.hidden = false; dbx.querySelector('input').focus(); } return; }
   if (act === 'fixopen') { openFull(card, true); if (box) { box.hidden = false; const dd = card.querySelector('.datebox'); if (dd) dd.hidden = true; box.querySelector('textarea').focus(); } return; }
   const dbox = card.querySelector('.datebox');
