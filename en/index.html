@@ -169,8 +169,9 @@
     transition:width .55s cubic-bezier(.34,1.3,.64,1),scale .3s cubic-bezier(.34,1.56,.64,1)}
   .wr{display:inline-flex;align-items:center;white-space:nowrap;vertical-align:top}  /* 12/22 iPhone Safari 膠囊往下掉：三段改一起置中 */
   @media (max-width:389px){.hero h1{font-size:29px;line-height:42.5px}.blk .sec{font-size:21px;line-height:33.6px}.blk .sec small{line-height:1.4}}  /* 英文比較長，小螢幕縮字才不會超出；行高跟中文首頁一樣，兩版位置才會對齊 */
+  @media (min-width:390px) and (max-width:439px){.blk .sec{font-size:22px;line-height:33.6px}.blk .sec small{line-height:1.4}}  /* 2027-01-01 iPhone 的字比電腦模擬寬，24px 會折成兩行，下面就跟中文對不齊 */
   @media (min-width:640px) and (max-width:899px){.open{max-width:460px}}
-  @media (max-width:374px){.hero p{font-size:14px;line-height:25.5px}.open b{font-size:14px}}
+  @media (max-width:374px){.hero p{font-size:14px;line-height:25.5px}.open b{font-size:14px}.blk .sec{font-size:20px}}
   @media (max-width:359px){.hero h1{font-size:27px;line-height:36.25px}.blk .sec{font-size:18px}}
   .wr .pl:active{scale:.96}
   .wr .ly{font-weight:inherit;font-size:inherit;position:absolute;left:0;top:0;display:grid;place-items:center;height:100%;padding:0 .3em .04em;white-space:nowrap;animation:wr-in .6s cubic-bezier(.22,1,.36,1) both}
