@@ -253,6 +253,7 @@
 <!--開場 3D 開始（官網首頁小樣/演出3D/上線.py 產生，改 src/intro.html、src/show.js）-->
 <style>
 html.intro{overflow:hidden}html.intro::before{content:"";position:fixed;inset:0;z-index:9998;background:#eef1f3}
+html.itbg,html.itbg body{background:#f1f4f5!important}
 @font-face{font-family:Archivo189;font-weight:800;src:url(data:font/woff2;base64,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) format('woff2')}
 #it,#it *{box-sizing:border-box}#it [hidden]{display:none!important}
 #it{position:fixed;inset:0;z-index:9999;margin:0;overflow:hidden;color:#14191b;background:radial-gradient(90% 60% at 50% 32%,#fff,#e9edf0 45%,#c3ccd3);font:500 17px/1.5 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;text-align:left;-webkit-tap-highlight-color:transparent;transition:opacity .36s}
@@ -273,6 +274,7 @@ html.intro{overflow:hidden}html.intro::before{content:"";position:fixed;inset:0;
 #it .pin i{width:22px;height:22px;border-radius:50%;background:radial-gradient(#fff 0 32%,rgba(255,255,255,.35) 36%);flex:none}
 #it .pin span{padding:3px 11px;border-radius:14px;background:#fff;color:#14191b;font-weight:700;font-size:15px;box-shadow:0 0 0 1.5px rgba(16,48,95,.38),0 4px 14px rgba(8,28,70,.35)}#it .pin[aria-pressed=true] span{background:#f2560f;color:#fff}
 #it :focus-visible{outline:3px solid #1f6fd6;outline-offset:3px;border-radius:14px}
+@media (max-aspect-ratio:1/1){#it .row .btn{flex:1 1 0;max-width:400px;padding:0 12px}}
 @media (min-aspect-ratio:1/1){#it .hd{left:48px;right:40px;top:32px}#it .say{left:48px;right:auto;width:36vw;bottom:auto;top:50%;translate:0 -50%}#it .hh{font-size:clamp(34px,5vw,76px)}#it .pp{font-size:19px;margin-top:14px}#it .row{margin-top:26px}}
 @media (min-aspect-ratio:1/1) and (max-height:480px){#it .say{top:58%}#it .hh{font-size:30px}#it .row{margin-top:12px}#it .pp{margin-top:4px;font-size:16px}#it .hd{top:14px}}
 </style>
@@ -283,7 +285,9 @@ try{
  var nav=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0],back=nav&&nav.type==="back_forward",ad=q&&!/^\?v=\d+$/.test(q);
  // 上一頁、廣告（網址帶參數）、帶錨點、減少動態、省流量、搜尋引擎 → 直接看首頁
  if(!force&&(back||ad||location.hash||matchMedia("(prefers-reduced-motion:reduce)").matches||(navigator.connection&&navigator.connection.saveData)||/bot|crawl|spider|slurp|lighthouse|google-|facebookexternalhit/i.test(navigator.userAgent)))return;
- R.classList.add("intro");
+ R.classList.add("intro","itbg");
+ // iPhone 最上面狀態列跟著開場變淺色，進首頁再換回來
+ var tc=document.querySelector("meta[name=theme-color]"),tc0=tc&&tc.content,bar=function(){R.classList.remove("itbg");if(tc)tc.content=tc0};if(tc)tc.content="#f1f4f5";
  var it=document.createElement("div");it.id="it";it.setAttribute("role","dialog");it.setAttribute("aria-label","CHIU189 手機維修中心");
  it.innerHTML='<div class="stage" data-st="0"><canvas aria-hidden="true"></canvas><div class="tags"></div><div class="hd"><div class="br">CHIU189<span>手機維修中心</span></div><button class="skip" type="button" data-in>跳過</button></div>'
  +'<div class="say on"><div class="hh">壞在哪，<br>看得見。</div><p class="pp">點一下手機，把它拆開</p><div class="row"><button class="btn o" type="button" data-go="1">拆開它</button><button class="btn" type="button" data-in>進店看看</button></div></div>'
@@ -293,15 +297,15 @@ try{
  var each=function(f){[].forEach.call(document.body.children,f)};
  var IT=window.__intro={en:0,base:"",hold:/[?&]hold=1/.test(q),
   ready:function(){if(done)return;clearTimeout(tm);it.classList.add("ready");R.classList.remove("intro");R.style.overflow="hidden"},
-  fade:function(){it.classList.add("go")},
-  end:function(){if(done)return;done=1;clearTimeout(tm);it.remove();R.classList.remove("intro");R.style.overflow="";each(function(e){if(e._it)e.inert=false})}};
+  fade:function(){bar();it.classList.add("go")},
+  end:function(){if(done)return;done=1;clearTimeout(tm);bar();it.remove();R.classList.remove("intro");R.style.overflow="";each(function(e){if(e._it)e.inert=false})}};
  // 3D 還沒載好就按跳過，也要馬上進首頁（載好後由 show.js 接手）
  [].forEach.call(it.querySelectorAll("[data-in]"),function(b){b.onclick=IT.end});
  document.addEventListener("DOMContentLoaded",function(){if(!done)each(function(e){if(e!==it&&!e.inert&&!/^(SCRIPT|STYLE)$/.test(e.tagName)){e.inert=true;e._it=1}})});
  // 4 秒還沒準備好就直接看首頁，不擋人
  tm=setTimeout(IT.end,4000);
- var s=document.createElement("script");s.src="intro-phone.js?v=1";s.async=true;s.onerror=IT.end;document.head.appendChild(s);
-}catch(e){R.classList.remove("intro");R.style.overflow="";var x=document.getElementById("it");if(x)x.remove()}
+ var s=document.createElement("script");s.src="intro-phone.js?v=2";s.async=true;s.onerror=IT.end;document.head.appendChild(s);
+}catch(e){R.classList.remove("intro","itbg");R.style.overflow="";var x=document.getElementById("it");if(x)x.remove()}
 })();
 </script>
 <!--開場 3D 結束-->
