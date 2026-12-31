@@ -8,7 +8,8 @@
 <style>
   :root { --bg: #0a0a0a; --card: #141414; --fg: #ededed; --muted: #a1a1a1; --accent: #fff; --ok: #4cd964; --bad: #ff6b6b; }
   html, body { margin: 0; background: var(--bg); color: var(--fg); font: 16px -apple-system, "PingFang TC", sans-serif; }
-  .wrap { max-width: 520px; margin: 0 auto; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
+  .wrap { max-width: 520px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); }
+  body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--bg); z-index: 6; }   /* 12/31：標題被 iPhone 時間列蓋住，內容從它下面開始 */
   h1 { font-size: 18px; margin: 4px 0 12px; }
   video { width: 100%; max-height: 52vh; background: #000; border-radius: 12px; box-shadow: 0 0 0 1px #2e2e2e; }
   .btn { display: block; width: 100%; box-sizing: border-box; margin: 10px 0 0; padding: 14px; border: 0; border-radius: 99px;
