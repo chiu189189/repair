@@ -13,7 +13,34 @@ const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); retur
 let cur = load("ck_now", null), recs = load("ck_recs", []);
 if (!Array.isArray(recs)) recs = [];
 if (cur && (!cur.res || !cur.model || !USE[cur.use])) cur = null;
-const keep = () => save("ck_now", cur);
+const keep = () => { later(); return save("ck_now", cur); };
+/* 回傳店裡：掃 Mac 的 QR 進來才有通行證（tk，前半是 Mac 那筆紀錄的編號）。測的途中就會送；照片、錄音、位置都不送。
+   先放進待傳區（ck_out，一筆紀錄一格）再送，送到才拿掉：斷線、關掉、換下一支手機都不會掉 */
+const API = "https://chiu189-check.chiu189-price.workers.dev/put", LINED = ["battery", "port", "keys"];
+const recId = (r) => String((r && r.tk) || "").split(".")[0], sig = (r) => JSON.stringify([recId(r), r.res, r.tag, r.quick]);
+const tested = (r) => !!(r && r.tk && Object.keys(r.res).some((i) => !LINED.includes(i) || (r.auto || {})[i] !== JSON.stringify(r.res[i]))); // 只有插線帶進來的，不算開始測
+let wait = 0, busyUp = null, up = "", mem = null;
+// 待傳區每次都重讀：相機掃 QR 可能另開分頁，舊分頁不能拿自己記得的蓋掉新的。存不進去才放記憶體
+const box = () => { const o = mem || load("ck_out", {}); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; };
+const put = (id, x) => { const o = box(); if (x) o[id] = x; else delete o[id]; if (!save("ck_out", o)) mem = o; };
+const keepCur = () => { const d = load("ck_now", null); if (d && cur && d.sid === cur.sid) save("ck_now", cur); };
+// n 只會變大：手機時間不準、被往回調，補測的結果也不會被當成舊的
+const tick = () => { const n = Math.max(Date.now(), (+load("ck_n", 0) || 0) + 1); save("ck_n", n); return n; };
+const pack = (r) => { const n = tick(); return { g: sig(r), n, t: r.tk, m: r.model, body: JSON.stringify({ t: r.tk, n, r: encode({ ...r, at: r.at || n, before: 0, dev: r.dev && { ...r.dev, im: publicDev(r.dev).im, im2: "" } }) }) }; };
+const queued = (r) => { const x = box()[recId(r)]; return x ? x.g === sig(r) && x.t === r.tk : r.sent === sig(r); };
+const queue = (r = cur) => { if (r === cur) clearTimeout(wait); if (tested(r) && !queued(r)) put(recId(r), pack(r)); };
+const later = () => { clearTimeout(wait); if (tested(cur) && !queued(cur)) wait = setTimeout(push, 2500); };
+const push = () => { queue(); return (busyUp = busyUp || drain().finally(() => { busyUp = null; })); };
+async function drain() { const skip = new Set(); for (;;) { const o = box(), id = Object.keys(o).find((i) => !skip.has(i)); if (!id) return; const x = o[id], me = () => cur && recId(cur) === id; if (me()) show("傳回店裡…"); let c = 0;
+  try { c = (await within(fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: x.body }), 15000)).status; } catch (e) {}
+  const done = c === 200 || c === 400 || c === 403; if (!done) skip.add(id); else if ((box()[id] || {}).n === x.n) put(id);
+  if (c === 200) { if (me()) { cur.sent = x.g; keepCur(); if (!box()[id]) show("結果傳回店裡了。"); } }
+  else if (!done) { if (me()) show("結果還沒傳回店裡，手機連上網路後再試。", 1); }
+  else if (me()) { if (cur.tk === x.t) { cur.tk = ""; keepCur(); show("這張 QR 過期了，結果沒傳回店裡。在 Mac 再讀一次、重新掃，前面測的都還在。"); } }
+  else { try { store(decode(JSON.parse(x.body).r)); } catch (e) {} save("ck_lost", nice(x.m || "手機")); } // 前一支手機的過期了：報告改存在這支手機，下次開頁會講
+} }
+const show = (t, redo) => { up = t ? [t, redo] : ""; const e = $("#up"); if (!e) return; e.textContent = t || ""; if (redo) { const b = document.createElement("button"); b.className = "back"; b.textContent = "再傳一次"; b.onclick = push; e.append(b); } };
+addEventListener("online", push);
 function store(r) { recs = recs.filter((x) => !((r.sid && x.sid === r.sid && x.model === r.model) || (x.at === r.at && x.model === r.model && (x.tag || "") === (r.tag || "")))); recs.unshift(r); recs.length = Math.min(recs.length, 200); return save("ck_recs", recs); }
 
 /* 換頁：測試和報告各佔一格上一頁，手機的返回鍵才會回到拆解圖 */
@@ -27,21 +54,23 @@ const open = (f) => { const d = depth() + 1; views[d] = f; history.pushState({ i
 const back = () => (depth() ? history.back() : home());
 const swap = (f) => { views[depth()] = f; f(); };
 addEventListener("popstate", () => (views[depth()] || home)());
-addEventListener("pagehide", clean);
+addEventListener("pagehide", () => { clean(); queue(); const x = cur && box()[recId(cur)]; if (x) try { fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: x.body, keepalive: true }).catch(() => {}); } catch (e) {} });
 const home = () => (cur ? main() : start());
 
 /* 把插線資料放進一份檢測；電池直接用讀到的，不用再填 */
-const addDev = (r, dev) => { r.dev = dev; const v = health(dev); if (v) r.res.battery = v >= 80 ? { s: 1, v } : { s: 0, v, note: "低於 80%，建議換電池" }; if (dev.chg === 1 && !r.res.port) r.res.port = { s: 1, note: "插線時有在充電" };
-  if (dev.keys) r.res.keys = dev.keys === "ok" ? { s: 1, note: "插線實測，每顆都有反應" } : { s: 0, note: dev.keys.split(",").map((k) => KEYN[k]).filter(Boolean).join("、") + "沒反應" }; };
+const addDev = (r, dev) => { const was = { ...r.res }; r.dev = dev; const v = health(dev); if (v) r.res.battery = v >= 80 ? { s: 1, v } : { s: 0, v, note: "低於 80%，建議換電池" }; if (dev.chg === 1 && !r.res.port) r.res.port = { s: 1, note: "插線時有在充電" };
+  if (dev.keys) r.res.keys = dev.keys === "ok" ? { s: 1, note: "插線實測，每顆都有反應" } : { s: 0, note: dev.keys.split(",").map((k) => KEYN[k]).filter(Boolean).join("、") + "沒反應" };
+  r.auto = r.auto || {}; for (const i of LINED) if (r.res[i] !== was[i]) r.auto[i] = JSON.stringify(r.res[i]); };
 const devList = (d, shop) => `<ul class="list">${devRows(d, shop).map((x) => `<li><span>${x[0]}</span><b class="${x[2] || ""}">${esc(x[1])}</b></li>`).join("")}</ul>`;
 const lockWarn = (r) => (SHOP && r.dev && r.dev.fmi !== 0 ? `<p class="alert">${r.dev.fmi === 1 ? "「尋找」還開著" : "讀不到「尋找」有沒有關"}。要回收或轉賣，先請客人關掉。</p>` : "");
 
 /* ── 開始（pre＝剛掃進來的插線資料） ── */
 function start(pre) {
   const g = guess(screen.width, screen.height, devicePixelRatio), ios = /iPhone/.test(navigator.userAgent), and = /Android/.test(navigator.userAgent);
+  const lost = load("ck_lost", ""); if (lost) save("ck_lost", "");
   const opt = (m) => `<option value="${m}">${nice(m)}</option>`, all = Object.keys(PH).reverse();
   draw(`<div class="w"><div class="head"><div><h1>手機檢測</h1><p class="m">照著一項一項測，最後會有一張報告。</p></div>${LOGO}</div>
-  ${pre ? `<h2>插線讀到的資料</h2>${devList(pre.dev, SHOP)}${cur && Object.keys(cur.res).length ? `<p class="hint">${esc(nice(cur.model))} 還沒測完，按「開始檢測」會換掉它。</p>` : ""}${cur && !cur.dev && cur.model === pre.model ? '<button class="btn g" id="addcur">加到正在測的這支</button>' : ""}` : ""}
+  ${lost ? `<p class="hint">${esc(lost)}的結果沒傳回店裡（QR 過期），報告在下面「存過的報告」。</p>` : ""}${pre && pre.tk ? '<p class="m" style="margin-top:12px">測試結果會傳回店裡存檔。照片、錄音和位置不會傳。</p>' : ""}${pre ? `<h2>插線讀到的資料</h2>${devList(pre.dev, SHOP)}${cur && Object.keys(cur.res).length ? `<p class="hint">${esc(nice(cur.model))} 還沒測完，按「開始檢測」會換掉它。</p>` : ""}${cur && cur.model === pre.model && (!cur.dev || (pre.tk && cur.dev.sn === pre.dev.sn)) ? '<button class="btn g" id="addcur">加到正在測的這支</button>' : ""}` : ""}
   <label class="field"><span>要測的手機</span><select id="mo"><option value="">選機型</option>${ios && g.length ? `<optgroup label="可能是這幾款">${g.map(opt).join("")}</optgroup>` : ""}<optgroup label="iPhone">${all.map(opt).join("")}</optgroup>${pre && !PH[pre.model] ? `<option value="${esc(pre.model)}">${esc(pre.model)}</option>` : ""}<optgroup label="其他"><option value="*">Android 手機</option></optgroup></select></label>
   <label class="field" id="an" hidden><span>廠牌和型號</span><input id="am" maxlength="40" placeholder="例如 Samsung S24" autocomplete="off"></label>
   ${SHOP ? `<label class="field"><span>單號或記號（可以不填）</span><input id="tag" maxlength="20" autocomplete="off"></label><p class="m" style="margin-top:6px">同一支手機下次填一樣的，報告會自動列出前後差別。插線讀過序號就不用填。</p>` : ""}
@@ -49,10 +78,10 @@ function start(pre) {
   <div class="row"><button class="btn" id="go" disabled>開始檢測</button></div></div>`, "start");
   const mo = $("#mo"), am = $("#am"), chk = () => { $("#an").hidden = mo.value !== "*"; $("#go").disabled = !(mo.value === "*" ? am.value.trim() : mo.value); };
   mo.onchange = chk; am.oninput = chk;
-  if (pre) { mo.value = pre.model; mo.disabled = true; chk(); const c = $("#addcur"); if (c) c.onclick = () => { addDev(cur, pre.dev); keep(); back(); }; }
+  if (pre) { mo.value = pre.model; mo.disabled = true; chk(); const c = $("#addcur"); if (c) c.onclick = () => { addDev(cur, pre.dev); cur.tk = pre.tk || cur.tk; keep(); back(); }; }
   if (and && !pre) { mo.value = "*"; chk(); if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(["model"]).then((x) => { if (x.model && am.isConnected && !am.value) { am.value = x.model; chk(); } }).catch(() => {}); }
-  $("#go").onclick = () => { cur = { model: mo.value === "*" ? am.value.trim() : mo.value, use: "self", sid: Date.now(), tag: SHOP ? $("#tag").value.trim() : "", at: Date.now(), res: {} }; if (pre) addDev(cur, pre.dev); keep(); pre ? back() : main(); };
-  app.querySelectorAll("[data-rec]").forEach((b) => (b.onclick = () => { const r = recs[+b.dataset.rec]; if (pre) { const had = r.res.battery; addDev(r, pre.dev); if (had) r.res.battery = had; if (!save("ck_recs", recs)) return; return report(r, 1); } open(() => report(r, 1)); }));
+  $("#go").onclick = () => { cur = { model: mo.value === "*" ? am.value.trim() : mo.value, use: "self", sid: Date.now(), tag: SHOP ? $("#tag").value.trim() : "", at: Date.now(), res: {} }; if (pre) { addDev(cur, pre.dev); cur.tk = pre.tk; } show(""); keep(); pre ? back() : main(); };
+  app.querySelectorAll("[data-rec]").forEach((b) => (b.onclick = () => { const r = recs[+b.dataset.rec]; if (pre) { const had = r.res.battery; addDev(r, pre.dev); if (had) r.res.battery = had; if (pre.tk) r.tk = pre.tk; if (!save("ck_recs", recs)) return; queue(r); push(); return report(r, 1); } open(() => report(r, 1)); }));
 }
 
 const nextId = (r) => { const m = scopeOf(r).map((i) => i.id); return ORDER.find((i) => m.includes(i) && !r.res[i] && !(r.skip && r.skip[i])); };
@@ -73,7 +102,7 @@ function main() {
   if ($("#qk")) $("#qk").onclick = () => { mode(1); open(autoTest); };
   if ($("#sw")) $("#sw").onclick = () => { mode(!cur.quick); main(); };
   $("#rp").onclick = () => { cur.at = Date.now(); keep(); open(live); };
-  const re = $("#re"); re.onclick = () => { if (any && !re.dataset.sure) { re.dataset.sure = 1; re.textContent = "再按一次，這次的結果會清掉"; return; } cur = null; localStorage.removeItem("ck_now"); start(); };
+  const re = $("#re"); re.onclick = () => { if (any && !re.dataset.sure) { re.dataset.sure = 1; re.textContent = "再按一次，這次的結果會清掉"; return; } push(); cur = null; localStorage.removeItem("ck_now"); start(); };
 }
 let lastP = 0, lastY = 0; // 換頁時從上一頁的位置接著動
 const ROW = 48, inFlow = () => { const m = scopeOf(cur).map((i) => i.id); return ORDER.filter((i) => m.includes(i)); };
@@ -318,9 +347,10 @@ function report(r, saved, live) {
   ${b ? cmp : `${none.length ? `<details class="un" ${none.length <= 4 ? "open" : ""}><summary><span>沒測到，不代表壞掉</span><span>${none.length} 項</span></summary>${none.map((i) => `<div><span>${name(i)}${r.skip && r.skip[i] ? `<small>${esc(r.skip[i])}</small>` : ""}</span>${live ? `<button data-t="${i}">補測</button>` : ""}</div>`).join("")}</details>` : ""}${CAT.map(([n, a]) => { const g = a.filter((i) => r.res[i] && r.res[i].s); return g.length ? `<details><summary><span>${n}</span><span class="ok">${g.length} 項正常</span></summary>${g.map((i) => `<div><span>${name(i)}${r.res[i].note ? `<small>${esc(r.res[i].note)}</small>` : ""}</span><b class="ok">${word(r.res[i], i)}</b></div>`).join("")}</details>` : ""; }).join("")}`}
   ${r.dev ? `<h2>機身資料</h2>${devList(r.dev, SHOP)}${SHOP ? '<p class="m">傳給客人的報告只有 IMEI 末四碼，沒有序號、型號、啟用、尋找、零件狀態和重開機紀錄。</p>' : ""}` : ""}
   <p class="m" style="margin-top:14px">結果由操作的人判斷，記錄的是檢測當下的狀況。<br>CHIU189手機維修中心　<a href="tel:0905584846" style="color:inherit">0905-584-846</a></p>
-  <div id="qr"></div>
+  ${live && (r.tk || up) ? '<p class="m" id="up" role="status" style="margin-top:14px"></p>' : ""}<div id="qr"></div>
   ${SHOP ? `<div class="row"><button class="btn g" id="qb">給另一支手機掃</button><button class="btn" id="sv" ${saved ? "hidden" : ""}>存起來</button></div>` : ""}<div class="row"><button class="btn ${SHOP ? "g" : ""}" id="sh">傳送報告</button></div></div>`, "report");
   $("#bk").onclick = back; app.querySelectorAll("[data-t]").forEach((x) => (x.onclick = () => open(() => test(x.dataset.t))));
+  if ($("#up")) { if (tested(cur) && cur.sent === sig(cur) && !box()[recId(cur)]) show("結果傳回店裡了。"); else { if (up) show(...up); push(); } }
   if (SHOP) { $("#sv").onclick = (e) => { const { before, ...x } = r, k = store(before ? r : x); e.target.textContent = k ? "存好了" : "存不進去，請改用傳送"; e.target.disabled = k; };
     $("#qb").onclick = () => { try { const q = qrcode(0, "L"); q.addData(link); q.make(); $("#qr").innerHTML = `<div class="qr">${q.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}</div><p class="m" style="text-align:center">用店裡的手機掃，就能存成店裡的紀錄。</p>`; $("#qr").scrollIntoView({ block: "center" }); } catch (e) { $("#qr").innerHTML = '<p class="hint">備註太長，做不成 QR，請改用「傳送報告」。</p>'; } }; }
   $("#sh").onclick = async (e) => { const t = `${nice(r.model)} 檢測報告${r.quick ? "（快速）" : ""}：${summary(r.res, r.model, r.quick)}`; try { if (navigator.share) return await navigator.share({ title: "手機檢測報告", text: t, url: pub }); await navigator.clipboard.writeText(t + "\n" + pub); e.target.textContent = "已複製，可以貼給對方"; } catch (x) { if (x.name !== "AbortError") e.target.textContent = "傳不出去，請改用截圖"; } };
@@ -329,7 +359,8 @@ function report(r, saved, live) {
 /* 打開報告連結 */
 function boot() { views = []; const dm = location.hash.match(/^#d=([\w-]+)$/);
   if (dm) { let x = null; try { x = decodeDev(dm[1]); } catch (e) {} history.replaceState(null, "", location.pathname + location.search); if (!x) return broken("插線資料讀不完整，請在 Mac 再讀一次、重新掃。");
-    if (cur && cur.dev && cur.dev.sn && cur.dev.sn === x.dev.sn && Date.now() - cur.at < 432e5) { addDev(cur, x.dev); keep(); return home(); }
+    // Mac 開了新的一筆（例如修好再驗）就不要自動接上午的結果，讓人選「加到正在測的這支」或重新開始
+    if (cur && cur.dev && cur.dev.sn && cur.dev.sn === x.dev.sn && Date.now() - cur.at < 432e5 && !(x.tk && cur.tk && recId(x) !== recId(cur))) { addDev(cur, x.dev); cur.tk = x.tk || cur.tk; keep(); return home(); }
     history.pushState({ in: 1 }, ""); return start(x); }
   const m = location.hash.match(/^#r=([\w-]+)$/); if (!m) return home();
   try { const r = decode(m[1]); if (SHOP && !r.before) r.before = findBefore(recs, r); history.replaceState(null, "", location.pathname + location.search); history.pushState({ in: 1 }, ""); report(r); }
@@ -337,4 +368,5 @@ function boot() { views = []; const dm = location.hash.match(/^#d=([\w-]+)$/);
 function broken(t) { draw(`<div class="w"><h1>這個報告打不開</h1><p class="m" style="margin-top:8px">${t}</p><div class="row"><button class="btn" id="hm">回到檢測</button></div></div>`, "err"); $("#hm").onclick = home; }
 addEventListener("hashchange", () => /^#[rd]=/.test(location.hash) && boot());
 boot();
+push();
 })();

@@ -64,7 +64,9 @@ const summary = (res, model, quick) => { const c = count(res, model, quick); if 
 const DEV = ["cap", "ios", "cyc", "dc", "nc", "mn", "sn", "im", "im2", "act", "fmi", "at", "chg", "keys", "pearl", "bb", "sim", "rst", "rstd"];
 const unpackDev = (a) => { if (!Array.isArray(a)) throw Error("機身資料不對"); const s = (v, re) => (re.test(v || "") ? String(v) : ""), n = (v, max) => (Number.isInteger(v) && v >= 0 && v < max ? v : null);
   return { cap: s(a[0], /^\d{1,4}[GT]B$/), ios: s(a[1], /^[\d.]{1,12}$/), cyc: n(a[2], 1e5), dc: n(a[3], 1e5), nc: n(a[4], 1e5), mn: s(a[5], /^[\w/]{1,12}$/), sn: s(a[6], /^\w{6,20}$/), im: s(a[7], /^(末四碼 )?\d{4,16}$/), im2: s(a[8], /^\d{14,16}$/), act: n(a[9], 2), fmi: n(a[10], 2), at: n(a[11], 8e15) || 0, chg: n(a[12], 2), keys: s(a[13], /^(ok|[a-z]+(,[a-z]+)*)$/), pearl: n(a[14], 3), bb: n(a[15], 3), sim: n(a[16], 2), rst: n(a[17], 1e4), rstd: n(a[18], 21e7) }; };
-const encodeDev = (model, a) => b64(JSON.stringify([1, model, a]));
+// tk＝回傳通行證（讀手機/回傳.py 發的），只能寫自己那一筆
+const TK = /^[0-9a-f]{6,16}\.[0-9a-z]{5,9}\.[\w-]{16}$/;
+const encodeDev = (model, a, tk) => b64(JSON.stringify([1, model, a, ...(tk ? [tk] : [])]));
 // 每款有哪些鍵（插線測按鍵用）。mute＝撥動式靜音鍵，還沒拿舊機對過訊號，要人看
 const KEYN = { up: "音量大", down: "音量小", power: "電源鍵", action: "動作按鈕", camera: "相機控制", home: "Home 鍵", mute: "靜音鍵" };
 const keysOf = (m) => { const n = +(m.match(/^iPhone (\d+)/) || [])[1] || 0; return ["up", "down", "power", n >= 16 || /^iPhone 15 Pro/.test(m) ? "action" : "mute", ...(n >= 16 && !/^iPhone 1[67]e$/.test(m) ? ["camera"] : []), ...(HOME.includes(m) ? ["home"] : [])]; };
@@ -89,7 +91,7 @@ const lenses = (all) => { const b = all.filter((d) => d.kind === "videoinput" &&
 const health = (d) => (d && d.dc && d.nc ? Math.min(100, Math.round((d.nc / d.dc) * 100)) || null : null);
 const devRows = (d, shop) => { const h = health(d), p = publicDev(d); return [["容量", d.cap], ["系統", d.ios && "iOS " + d.ios], ["電池健康度", h && "約 " + h + "%", h && h < 80 ? "bad" : ""], ["電池循環", d.cyc !== null && d.cyc + " 次"], ["電池容量", d.nc && d.dc && `${d.nc} / ${d.dc} mAh`], ["IMEI", shop ? d.im : p.im],
   ...(shop ? [["IMEI 2", d.im2], ["序號", d.sn], ["型號", d.mn], ["啟用狀態", d.act === 1 ? "已啟用" : d.act === 0 ? "還沒啟用" : "讀不到"], ["尋找", d.fmi === 1 ? "開著" : d.fmi === 0 ? "已關閉" : "讀不到，請看手機設定", d.fmi === 0 ? "ok" : "bad"], ...["face", "signal"].map((k) => [PART[k][1], partSay(d, k), d[PART[k][0]] === 1 ? "" : "bad"]), ["異常重開機", resets(d)]] : [])].filter((x) => x[1]); };
-const decodeDev = (t) => { const a = JSON.parse(unb64(t)); if (a[0] !== 1 || !/^iPhone/.test(a[1])) throw Error("機身資料不對"); return { model: String(a[1]).slice(0, 40), dev: unpackDev(a[2]) }; };
+const decodeDev = (t) => { const a = JSON.parse(unb64(t)); if (a[0] !== 1 || !/^iPhone/.test(a[1])) throw Error("機身資料不對"); return { model: String(a[1]).slice(0, 40), dev: unpackDev(a[2]), tk: TK.test(a[3] || "") ? a[3] : "" }; };
 const b64 = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64 = (t) => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));
 
