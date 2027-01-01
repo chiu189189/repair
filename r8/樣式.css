@@ -134,3 +134,5 @@ main.地圖版{position:relative;z-index:1;pointer-events:none;-webkit-mask-imag
 main.地圖版.閃{animation:none;background:none}
 @media (prefers-reduced-motion:no-preference){main.地圖版.閃 .條{animation:條閃 .5s steps(2) infinite}.有景:has(main.閃) #景::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;box-shadow:inset 0 0 0 10px #ff3b30;animation:框閃 .5s steps(2) infinite}@keyframes 條閃{50%{background-color:#8a1710}}@keyframes 框閃{50%{opacity:0}}}
 @media (orientation:landscape) and (max-height:520px){.警.圖警{display:flex}.圖警 .主區{grid-row:auto}.圖警 .條{width:min(440px,60%)}.圖警 .操{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:0}.圖警 .空{min-height:4px}.圖警 .速 .數{font-size:38px}.圖警 .主區 .頻,.圖警 .主區 .赫{font-size:30px}.圖警 .次{display:none}}
+
+.leaflet-tooltip.訊字{background:#1b1b1fe0;color:#fff;border:0;border-radius:8px;padding:3px 7px;font-size:12px;line-height:1.35;text-align:center;box-shadow:0 1px 4px #0006}.leaflet-tooltip.訊字::before{display:none}
