@@ -17,7 +17,7 @@
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#17171A">
-<link rel="stylesheet" href="info.css?v=33">
+<link rel="stylesheet" href="info.css?v=34">
 <style>
   body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
   /* 開頭：一句話說清楚＋現在有沒有開 */
@@ -185,17 +185,17 @@
   /* ③ Google 評分數字跳上來（Metrics that count up） */
   .trust .n{font-variant-numeric:tabular-nums}
   .trust .bar{grid-column:2;display:block;height:3px;margin-top:6px;border-radius:3px;background:var(--line);overflow:hidden}
-  .trust .bar b{display:block;height:100%;background:linear-gradient(90deg,#AA2924,#d6605a);transform-origin:0 50%;transform:scaleX(1);transition:transform 1.7s cubic-bezier(.16,1,.3,1)}
+  .trust .bar b{display:block;height:100%;background:linear-gradient(90deg,#C8A96A,#e9c97a);transform-origin:0 50%;transform:scaleX(1);transition:transform 1.7s cubic-bezier(.16,1,.3,1)}
   .trust .bar.wait b{transform:scaleX(0)}
   @media (prefers-reduced-motion:reduce){.wr .ly{animation:none}.kw.wait span{opacity:1;filter:none;transform:none}.trust .bar.wait b{transform:scaleX(1)}}
 
   /* ===== 2026-12-23 卡片浮起＋光跟著滑鼠（Motion Primitives 風格）：電腦滑過浮起、手機按下縮一下 ===== */
   .tile,.trust>*,.pro{position:relative;isolation:isolate;transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s ease,border-color .35s ease}
   .tile::after,.trust>*::after,.pro::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;z-index:-1;opacity:0;transition:opacity .3s;
-    background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),rgba(170,41,36,.16),transparent 65%)}
+    background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),rgba(200,169,106,.28),transparent 65%)}
   .tile .ic{transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
   @media (hover:hover){
-    .tile:hover,.tile.rv.in:hover,.trust>a:hover,.pro:hover{transform:translateY(-4px);box-shadow:0 14px 30px -12px rgba(0,0,0,.28);border-color:var(--accent)}
+    .tile:hover,.tile.rv.in:hover,.trust>a:hover,.pro:hover{transform:translateY(-4px);box-shadow:0 14px 30px -12px rgba(0,0,0,.28);border-color:#C8A96A}
     .tile:hover::after,.trust>a:hover::after,.pro:hover::after{opacity:1}
     .tile:hover .ic{transform:scale(1.12) rotate(-6deg)}
   }
@@ -203,24 +203,6 @@
   .tile:active::after,.trust>a:active::after,.pro:active::after{opacity:1}
   .tile.rv.in{transition:opacity .55s ease,transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s ease,border-color .35s ease}  /* 滑到才浮上來的卡片：浮完照樣能滑過浮起 */
   @media (prefers-reduced-motion:reduce){.tile,.trust>*,.pro,.tile .ic{transition:none}.tile.rv.in:hover,.tile.rv.in:active,.tile:hover,.trust>a:hover,.pro:hover,.tile:active,.trust>a:active,.pro:active,.tile:hover .ic{transform:none}}
-  /* ===== 2027-01-01 店章紅（用戶選 G）：底色淺灰白接 3D 開場、金色改店章紅；「不開機」整段紅底，印章只露右半邊（照 LINE 背景圖） ===== */
-  @media (prefers-color-scheme:light){
-    .blk.b0,.blk.b4{background:linear-gradient(180deg,#f4f6f7,#e6eaed)}
-    .blk.b2{background:#f4f6f7}
-    .blk.b3,.blk.b5{background:#e9edf0}
-    .blk.b0 .tile,.blk.b2 .flow li,.blk.b4 .visit,.askck{background:#fff}
-    .blk.b0 .tile .ic{background:#e9edf0}
-  }
-  .blk.b1{position:relative;overflow:hidden;background:#AA2924;color:#FFF6E9}
-  .blk.b1::before{content:"";position:absolute;left:60%;top:-12%;width:57%;aspect-ratio:1;background:url(stamp-bg.webp) center/contain no-repeat;opacity:.085;pointer-events:none}
-  .blk.b1 .bi{position:relative}
-  .blk.b1 .sec small{color:#f8dcd4}
-  .blk.b1 .pro{background:rgba(90,12,10,.38);color:#FFF6E9;border-color:rgba(255,255,255,.2);border-left-color:#FFF6E9}
-  .blk.b1 .pro::after{background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.14),transparent 65%)}
-  .blk.b1 .pro li{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.16)}
-  .blk.b1 .pro em{color:#FFF6E9}
-  @media (max-width:899px){.blk.b1::before{left:48%;top:-5%;width:108%}}
-  @media (prefers-color-scheme:dark){.blk.b1{background:#8E211D}}
 </style>
 <script type="application/ld+json">
 {
@@ -293,8 +275,8 @@ html.itbg,html.itbg body{background:#f1f4f5!important}
 #it .pin span{padding:3px 11px;border-radius:14px;background:#fff;color:#14191b;font-weight:700;font-size:15px;box-shadow:0 0 0 1.5px rgba(16,48,95,.38),0 4px 14px rgba(8,28,70,.35)}#it .pin[aria-pressed=true] span{background:#f2560f;color:#fff}
 #it :focus-visible{outline:3px solid #1f6fd6;outline-offset:3px;border-radius:14px}
 @media (max-aspect-ratio:1/1){#it .row .btn{flex:1 1 0;max-width:400px;padding:0 12px}}
-@media (min-aspect-ratio:1/1){#it .hd{left:48px;right:40px;top:32px}#it .say{left:48px;right:auto;width:36vw;bottom:calc(44px + env(safe-area-inset-bottom))}#it .hh{font-size:clamp(34px,5vw,76px)}#it .pp{font-size:19px;margin-top:14px}#it .row{margin-top:26px}}
-@media (min-aspect-ratio:1/1) and (max-height:480px){#it .say{bottom:calc(20px + env(safe-area-inset-bottom))}#it .hh{font-size:30px}#it .row{margin-top:12px}#it .pp{margin-top:4px;font-size:16px}#it .hd{top:14px}}
+@media (min-aspect-ratio:1/1){#it .hd{left:48px;right:40px;top:32px}#it .say{left:48px;right:auto;width:36vw;bottom:auto;top:50%;translate:0 -50%}#it .hh{font-size:clamp(34px,5vw,76px)}#it .pp{font-size:19px;margin-top:14px}#it .row{margin-top:26px}}
+@media (min-aspect-ratio:1/1) and (max-height:480px){#it .say{top:58%}#it .hh{font-size:30px}#it .row{margin-top:12px}#it .pp{margin-top:4px;font-size:16px}#it .hd{top:14px}}
 </style>
 <script>
 (function(){var R=document.documentElement,q=location.search,force=/[?&]intro=1/.test(q),done=0,tm;
