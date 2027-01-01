@@ -32,24 +32,27 @@ export class 景 {
     this.圖.on('load', () => { this.好 = true; if (this.點料) this.放點(this.點料); this.壞(false); });
     this.圖.on('dragstart', () => { this.跟 = false; this.拖時 = Date.now(); this.拖(); });
     this.圖.on('dragend', () => { this.拖時 = Date.now(); });
-    const d = document.createElement('div'); d.className = '我車'; d.innerHTML = '<svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="25" fill="#fff" opacity=".22"/><path d="M27 8 42 43 27 35 12 43z" fill="#3d9bff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>';
-    this.車 = new M.Marker({ element: d, rotationAlignment: 'map', pitchAlignment: 'map' });
+    const d = document.createElement('div'); d.className = '我車'; const 圖 = this.車圖 = document.createElement('i'), 試 = new Image(); d.append(圖); // 72 個方向的 3D 車，由 車標模型/產生車標.cjs 算出來
+    試.onerror = () => { d.innerHTML = '<svg viewBox="0 0 54 54"><path d="M27 8 42 43 27 35 12 43z" fill="#3d9bff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>'; }; 試.src = '車標.webp'; // 車圖載不到就用箭頭
+    this.圖.on('rotate', () => this.轉車());
+    this.車 = new M.Marker({ element: d, rotationAlignment: 'viewport', pitchAlignment: 'viewport' });
     this.留白();
   }
   留白(條) { // 車擺在資訊條上方，不能被蓋住；橫放時資訊條在左下，車就靠右邊
-    const a = this.el.getBoundingClientRect(), h = a.height, 橫 = a.width > h, y = 橫 || !條?.height ? h * .6 : Math.max(h * .3, 條.top - a.top - 50), 左 = 橫 && 條 ? Math.round(條.right) : 0;
+    const a = this.el.getBoundingClientRect(), h = a.height, 橫 = a.width > h, y = 橫 || !條?.height ? h * .6 : Math.max(h * .3, 條.top - a.top - 58), 左 = 橫 && 條 ? Math.round(條.right) : 0;
     const v = { top: Math.max(0, Math.round(2 * y - h)), bottom: Math.max(0, Math.round(h - 2 * y)), left: 左, right: 左 ? 110 : 0 }, k = JSON.stringify(v);
     if (k === this.白 || !this.圖) return; this.白 = k; this.圖.setPadding(v);
   }
   放點(L) { this.點料 = L; if (this.好) this.圖.getSource('點').setData({ type: 'FeatureCollection', features: L.map(p => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { 色: p.色, 字: p.字 ?? '' } })) }); }
   走(p, 向, 速) { // 每次定位叫一次；停著不動就不重畫，省電
     if (!this.圖) return; const 到 = [p.lng, p.lat], 舊 = this.位; if (向 != null) this.向 = 向;
-    if (!舊) this.車.setLngLat(到).addTo(this.圖); this.位 = 到; this.車.setLngLat(到).setRotation(this.向);
+    if (!舊) this.車.setLngLat(到).addTo(this.圖); this.位 = 到; this.車.setLngLat(到); this.轉車();
     if (!this.跟 && 速 > 10 && Date.now() - this.拖時 > 15000) this.回(); // 開車時手指碰到，過一會自己跟回來
     if (!this.跟 || (舊 && Math.abs(舊[0] - 到[0]) + Math.abs(舊[1] - 到[1]) < 2e-5 && Math.abs((this.向 - this.圖.getBearing() + 540) % 360 - 180) < 3)) return;
     const 看 = { center: 到, bearing: this.向, pitch: 58, zoom: 速 > 80 ? 15.3 : 速 > 45 ? 16 : 16.6 };
     if (舊) this.圖.easeTo({ ...看, duration: 1000, easing: t => t }); else this.圖.jumpTo(看);
   }
+  轉車() { const n = ((Math.round((this.向 - this.圖.getBearing()) / 5) % 72) + 72) % 72; if (n !== this.格) { this.格 = n; this.車圖.style.backgroundPosition = `${n % 12 / 11 * 100}% ${Math.floor(n / 12) / 5 * 100}%`; } } // 車頭方向減掉地圖轉的角度，挑對應那一格
   回() { this.跟 = true; this.拖(); if (this.位) this.圖?.easeTo({ center: this.位, bearing: this.向, duration: 500 }); }
   關() { this.圖?.remove(); this.圖 = null; }
 }
