@@ -3,7 +3,7 @@ import { 引擎, 預設, 解警報, 解狀態, 讀設定, 設定指令, 還原�
 import { 設定表 } from './設定表.js';
 import { 藍牙, 示範 } from './連線.js';
 import { 測速點, 測速點日期 } from './測速點.js';
-const 網頁版 = '1/1-9'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/1-10'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -229,8 +229,8 @@ const 頁面 = {
   },
   地點() {
     const 鎖 = E.鎖點.filter(k => k.鎖).length;
-    return `<div class="圖框"><h1>地點</h1><div id="圖"></div><div class="圖例"><span><i style="background:#ff9500"></i>固定測速</span><span><i style="background:#ff3b30"></i>我加的</span><span><i style="background:#30b94a"></i>誤報</span><span><i style="background:#8e8e93"></i>學習中</span></div></div>
-    <div class="卡">${勾('自動學習', '自動學習誤報地點', '只學 X，不同時間經過 3 次才鎖；Ka 和雷射不會自動鎖')}${勾('學習K', 'K 頻也學', '建議關著；固定測速點附近不會學')}${勾('同步R8', '按「這是誤報」時也存進 R8', 'R8 自己要先定位好')}</div>
+    return `<div class="圖框"><h1>地點</h1><div id="圖"></div><div class="圖例"><span><i style="background:#ff9500"></i>固定測速</span><span><i style="background:#ff3b30"></i>我加的</span><span><i style="background:#30b94a"></i>誤報</span>${E.偏好.學習K || E.鎖點.some(k => !k.鎖) ? '<span><i style="background:#8e8e93"></i>學習中</span>' : ''}</div></div>
+    <div class="卡">${勾('學習K', '自動學習 K 頻誤報地點', '同一個地方、不同時間響過 3 次就靜音；固定測速點和疑似測速不會學。建議關著，自己按「這是誤報」比較準')}${勾('同步R8', '按「這是誤報」時也存進 R8', 'R8 自己要先定位好')}</div>
     <h2>固定測速點</h2><div class="卡">${勾('固定', '接近時提醒', `警政署公布的全國 ${測速點.length} 個點，${測速點日期} 的資料；流動測速不在裡面`)}${數('固定距', '幾公尺前提醒', '', '', 100, 1500, 50)}</div>
     <h2>我的測速點（${E.地點.length}）</h2><div class="卡">${E.地點.map((g, i) => `<div class="行"><span>${安(g.名)}<small>${g.距離} 公尺前提醒${g.車速 ? `，車速 ${g.車速} 以上才提醒` : ''}</small></span><button class="鈕 險" data-刪地="${i}">刪除</button></div>`).join('') || '<div class="行 小">還沒有，點地圖新增</div>'}</div>
     <h2>誤報地點（鎖定 ${鎖}，學習中 ${E.鎖點.length - 鎖}）</h2><div class="排"><button class="鈕" data-做="備份">備份到檔案</button><button class="鈕" data-做="匯入">從備份還原</button><button class="鈕 險" data-做="清鎖" ${E.鎖點.length ? '' : 'disabled'}>全部清除</button></div>`;

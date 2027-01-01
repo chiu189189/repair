@@ -65,7 +65,7 @@ export const 角差 = (a, b) => Math.abs((a - b + 540) % 360 - 180);
 export const 預設 = {
   Ka秒: 12, Ka秒開: false, 固定: true, 固定距: 500, K秒: 8, K秒開: false, X秒: 5, X秒開: true, 變強: 6, 變強開: true,
   低速: 30, 低速開: true, 低速含K: false, 低速含Ka: false, 弱訊號: false, 跟車: false, 後K: false, 後X: true,
-  自動學習: true, 學習K: false, 同步R8: false, 過去提醒: true,
+  學習K: false, 同步R8: false, 過去提醒: true,
   強度條: true, 細強度: true, 走勢: true, 閃爍: true, 公制: true,
   語音: true, 語音量: 100, 語速: 110, 語音Ka: true, 語音K: true, 語音X: true, 說頻率: false, 說方向: true, 說分類: true, 說強度: true, 說多個: true, 說連線: true, 說解除: false, 說地點: true,
   延遲: 0, 提示音: false, 超速: 110, 超速開: false,
@@ -242,7 +242,7 @@ export class 引擎 {
     this.紀錄.unshift({ 時: s.起, 秒: Math.max(1, Math.round((s.在 - s.起) / 1000)), band: s.band, mhz: s.mhz, 槍: s.槍, 峰: s.峰, dir: s.起方向, 速: this.speed == null ? null : Math.round(this.speed), 因: s.曾因 || 靜音名稱[s.mute] || '', lat: p?.lat ?? null, lng: p?.lng ?? null });
     if (this.紀錄.length > 1000) this.紀錄.length = 1000;
     this.改過 = true;
-    if (!this.偏好.自動學習 || !可學(s.band) || (s.band === 'K' && !this.偏好.學習K) || this.近固定(p) || this.分類(s)?.類 === '測速' || !p || !s.mhz || s.走 > 800 || !(this.speed > 10)) return; // 走太遠＝跟著車跑，不是固定誤報
+    if (!this.偏好.學習K || s.band !== 'K' || this.近固定(p) || this.分類(s)?.類 === '測速' || !p || !s.mhz || s.走 > 800 || !(this.speed > 10)) return; // 走太遠＝跟著車跑，不是固定誤報
     const k = this.鎖點.find(k => k.band === s.band && Math.abs(k.mhz - s.mhz) <= 5 && 距離(k, p) < 200);
     if (!k) this.鎖點.push({ id: now + '-' + s.mhz, band: s.band, mhz: s.mhz, lat: p.lat, lng: p.lng, 次: 1, 鎖: false, 時: now });
     else if (now - k.時 > 3600e3) { k.次++; k.時 = now; k.空 = 0; if (k.次 >= 3) k.鎖 = true; } // 一小時內重複經過只算一次
