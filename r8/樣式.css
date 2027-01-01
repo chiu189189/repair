@@ -45,8 +45,7 @@ button.橫{display:block;width:100%;border:0;font:inherit;font-weight:600;text-a
 .操{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
 .操 .鈕{min-height:66px;font-size:22px;font-weight:600}
 .尾{font-size:13px;color:var(--灰);text-align:center;margin-top:4px}
-.Ka,.雷射{color:var(--紅)}.K{color:#ff9f0a}.X{color:var(--藍)}.他{color:#d68cff}.靜了{color:#8e8e93!important}
-@media (prefers-reduced-motion:no-preference){.閃{animation:閃 .5s steps(2) infinite}@keyframes 閃{50%{background-color:#5c0f0a}}}
+.K,.雷射,.超{color:#ff5147}.Ka{color:var(--黃)}.提{color:#ff9f0a}.X{color:var(--藍)}.他{color:#d68cff}.靜了{color:#8e8e93!important}
 /* 多了提醒橫條就縮小一點，按鈕才不會被擠掉 */
 @media (orientation:portrait){.警:has(.橫) .主區 svg.箭{width:60px;height:60px}.警:has(.橫) .主區 .頻{font-size:64px}.警:has(.橫) .主區 .赫{font-size:34px}.警:has(.橫) .主區 .因{font-size:19px;min-height:0}.警:has(.橫) .強{height:40px}}
 @media (orientation:portrait) and (max-height:760px){.警:has(.橫) .主區 svg.箭{width:40px;height:40px}.警:has(.橫) .主區 .頻{font-size:44px}.警:has(.橫) .主區 .赫{font-size:26px}.警:has(.橫) .強{height:26px}}
@@ -103,9 +102,6 @@ main{--頂:env(safe-area-inset-top,0px);-webkit-mask-image:linear-gradient(trans
 /* 地圖一直貼著頭頂，所以固定淡進底色；圖例和放大鈕在它上面，照樣看得清楚 */
 #圖::before{content:"";position:absolute;z-index:900;inset:0 0 auto;height:calc(env(safe-area-inset-top,0px) + 64px);background:linear-gradient(#000,transparent);pointer-events:none}
 .內縮 #圖::before{background:linear-gradient(#1a1a1a,#1a1a1a00)}
-/* 警報閃紅：紅色最上緣也淡進底色，跟時間那條接起來 */
-main.閃{background-image:linear-gradient(#000,transparent calc(env(safe-area-inset-top,0px) + 90px))}
-.內縮 main.閃{background-image:linear-gradient(#1a1a1a,#1a1a1a00 90px)}
 /* 回到我的位置 */
 .找我{position:absolute;z-index:1;top:calc(env(safe-area-inset-top) + 50px);right:max(10px,env(safe-area-inset-right));width:46px;height:46px;border:0;border-radius:50%;background:#1c1c1eeb;color:#fff;display:grid;place-items:center;padding:0}
 .找我 svg,.準 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
@@ -136,12 +132,21 @@ main.地圖版{position:relative;z-index:1;pointer-events:none;-webkit-mask-imag
 .圖警 .次{min-height:0;margin:0}.圖警 .次:not(:empty){margin-top:10px}.圖警 .次>div,.內縮 .圖警 .次>div{background:#0a1228}.圖警 .次>div{padding:8px 12px}
 .有景 #訊息{top:calc(env(safe-area-inset-top,0px) + 42vh);bottom:auto;z-index:4}
 .圖警 .尾{color:#dfe6f2;text-shadow:0 1px 3px #000}
-/* 閃紅：只閃資訊條和畫面外框，地圖還看得到 */
-main.地圖版.閃{animation:none;background:none}
-@media (prefers-reduced-motion:no-preference){main.地圖版.閃 .條{animation:條閃 .5s steps(2) infinite}.有景:has(main.閃) #景::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;box-shadow:inset 0 0 0 10px #ff3b30;animation:框閃 .5s steps(2) infinite}@keyframes 條閃{50%{background-color:#4d0d09f5}}@keyframes 框閃{50%{opacity:0}}}
 @media (orientation:landscape) and (max-height:520px){.警.圖警{display:flex}.圖警 .主區{grid-row:auto}.圖警 .條{width:min(440px,60%);margin-left:0;margin-right:0;margin-top:6px;padding:8px 14px}.圖警 .速{padding:6px 12px}.圖警 .底{position:absolute;bottom:0;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right))}.圖警 .尾{position:absolute;bottom:0;left:150px;right:150px}.圖警 .橫們:not(:empty){position:absolute;top:52px;margin:0;left:calc(min(440px,60%) + max(14px,env(safe-area-inset-left)));right:max(14px,env(safe-area-inset-right))}.圖警 .空{min-height:4px}.圖警 .頂{padding-top:8px;padding-bottom:8px}.圖警 .速 .數{font-size:38px}.圖警 .主區 .頻,.圖警 .主區 .赫{font-size:30px}.圖警 .次:not(:empty){margin-top:6px}.圖警 .次>div{padding:2px 10px}}
 
 .leaflet-tooltip.訊字{background:#1b1b1fe0;color:#fff;border:0;border-radius:8px;padding:3px 7px;font-size:12px;line-height:1.35;text-align:center;box-shadow:0 1px 4px #0006}.leaflet-tooltip.訊字::before{display:none}
 /* 紀錄頁的程式判斷：像測速用橘色，其他灰色 */
 .行 small.分{color:#aeaeb2;font-weight:600}.行 small.分.測速{color:#ffb00a}
 [data-做="只疑"].選{background:#0a84ff;color:#fff}
+/* 警報整個螢幕閃：K 紅、Ka 黃（2027-01-02 用戶定，跟 R8 Companion 相反），其他紅。一秒 2.5 次；整片閃超過一秒 3 次有光敏感癲癇風險，別再調快。系統開「減少動態」就整片有色不閃
+   地圖版：半透明罩在地圖上，路和車還看得到，資訊條不變大。大字版：實心整片 */
+body:has(main.閃){--亮:#e6210f;--暗:#1a0403}body:has(main.閃.黃){--亮:#ffd60a;--暗:#a87c00}
+#景{isolation:isolate}/* 顏色只蓋地圖，不能蓋到字 */
+.有景:has(main.閃) #景::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:var(--亮);opacity:.6}
+main.閃:not(.地圖版){background:none}body:has(main.閃:not(.地圖版)){background:var(--亮)}body:has(main.閃:not(.地圖版)) nav{background:none!important}
+@media (prefers-reduced-motion:no-preference){.有景:has(main.閃) #景::before{animation:罩閃 .2s ease-in-out infinite alternate}body:has(main.閃:not(.地圖版)){animation:全閃 .2s ease-in-out infinite alternate}@keyframes 罩閃{from{opacity:.06}to{opacity:.72}}@keyframes 全閃{from{background-color:var(--暗)}to{background-color:var(--亮)}}}
+main.地圖版.閃{background:none}.閃 .圖警 .條{background:#0a1228b8}
+main.閃{--字:#fff}main.閃.黃:not(.地圖版){--字:#000}
+main.閃 .主區,main.閃 .主區 div,main.閃 .主區 span,main.閃 .主區 b,main.閃 .主區 small,main.閃:not(.地圖版) .頭 .數,main.閃:not(.地圖版) .小,main.閃:not(.地圖版) .資{color:var(--字)}
+main.閃:not(.地圖版) .強 i,.內縮 main.閃:not(.地圖版) .強 i,main.閃 .細,.內縮 main.閃 .細{background:#0005}main.閃:not(.地圖版) .強 i[style*=background],main.閃 .細 b{background:var(--字)!important}
+main.閃.黃:not(.地圖版) .次>div{background:#000c}
