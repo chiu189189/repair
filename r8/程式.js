@@ -5,7 +5,7 @@ import { 藍牙, 示範 } from './連線.js';
 import { 測速點, 測速點日期 } from './測速點.js';
 import { 區間表 } from './區間表.js';
 import { 語音隊 } from './語音隊.js';
-const 網頁版 = '1/1-25'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/1-26'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -130,7 +130,7 @@ const 隊 = new 語音隊((t, 完) => {
   u.onend = u.onerror = 結; 正唸 = u; speechSynthesis.speak(u);
 }, () => speechSynthesis.cancel());
 let 正唸; // 留著，不然瀏覽器可能提早回收、收不到唸完
-function 唸(t, 級 = 0) { if (t && E.偏好.語音 && window.speechSynthesis) 隊.加(t, 級); }
+function 唸(t, 級 = 0, 源 = null) { if (t && E.偏好.語音 && window.speechSynthesis) 隊.加(t, 級, Date.now(), 源); }
 let 上嗶 = 0;
 function 嗶() {
   const s = E.主訊號()[0]; if (!E.偏好.提示音 || !音 || !s || s.因 || s.mute !== 1) return;
@@ -147,7 +147,8 @@ function 事件(ev) {
     else if (e.t === '地點') E.台詞(e) && 唸(() => { // 被切斷補唸時，距離重算；已經開過去就不唸
       const d = E.pos ? 距離(E.pos, e.g) : e.d; return d > 60 && E.pos && E.course != null && 角差(E.course, 方位角(E.pos, e.g)) > 90 ? '' : E.台詞({ ...e, d });
     }, 2);
-    else 唸(E.台詞(e), e.z ? 2 : e.s?.雷射 ? 3 : e.t === '新' || e.t === '變強' ? 1 : 0);
+    else if (e.s) { const t = E.台詞(e), 級 = E.語音級(e.s); 唸(t && (級 > 1 ? t : () => e.s.沒了 ? '' : t), 級, e.s); } // 普通訊號輪到時已經沒了就不唸
+    else 唸(E.台詞(e), e.z ? 2 : 0);
     if (e.t === '地點') 提示 = { 名: e.g.名 + (e.對向 ? '（可能是對向）' : ''), g: e.g, 到: Date.now() + 60000 };
   }
   const o = E.偏好; if (o.超速開 && E.speed != null) { if (E.speed > o.超速 && !超過) { 超過 = true; 唸('超速了'); } else if (E.speed < o.超速 - 3) 超過 = false; } else 超過 = false;
@@ -218,6 +219,7 @@ function 畫警報() {
   else 放('.操', 已連() ? `<button class="鈕" data-做="靜音" ${s && !中斷 ? '' : 'disabled'}>${靜 ? '恢復聲音' : '靜音'}</button><button class="鈕" data-做="鎖" ${s && !中斷 && !s.雷射 ? '' : 'disabled'}>${鎖 ? '解除誤報' : '這是誤報'}</button>` : '');
   // 平常不佔位子，有事才寫
   放('.尾', (圖版 && 景況 === '壞' ? '地圖載不到，警報照常' + (已連() ? '<br>' : '') : '') + (已連() ? [!GPS && '手機還沒定位', 狀 && !狀.定位 && 'R8 GPS 定位中', /可能/.test(亮) && 亮].filter(Boolean).join('<br>') : ''));
+  if (圖版) 景?.留白(頁.querySelector('.條').getBoundingClientRect()); // 卡片變高，車馬上往上讓
 }
 
 // ---- 表單頁 ----
