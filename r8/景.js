@@ -41,8 +41,8 @@ export class 景 {
     this.車 = new M.Marker({ element: d, rotationAlignment: 'viewport', pitchAlignment: 'viewport' });
     this.留白();
   }
-  留白(條) { // 車擺在資訊條上方，不能被蓋住；橫放時資訊條在左下，車就靠右邊
-    const a = this.el.getBoundingClientRect(), h = a.height, 橫 = a.width > h, y = 橫 || !條?.height ? h * .6 : Math.max(h * .3, 條.top - a.top - 64), 左 = 橫 && 條 ? Math.round(條.right) : 0;
+  留白(條) { // 車固定在下半部：警報卡在上面、車速在左下。橫放時卡片佔左邊，車就靠右
+    const a = this.el.getBoundingClientRect(), h = a.height, 橫 = a.width > h, y = h * (橫 ? .62 : .66), 左 = 橫 && 條 ? Math.round(條.right) : 0;
     const v = { top: Math.max(0, Math.round(2 * y - h)), bottom: Math.max(0, Math.round(h - 2 * y)), left: 左, right: 左 ? 110 : 0 }, k = JSON.stringify(v);
     if (k === this.白 || !this.圖) return; this.白 = k; if (this.跟 && this.位) this.圖.jumpTo({ center: this.位, padding: v }); else this.圖.setPadding(v);
   }

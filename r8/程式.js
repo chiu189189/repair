@@ -9,7 +9,7 @@ import { 車友桿, 車友黑箱, 車友干擾, 車友干段, 車友日期 } fro
 import { 區間表 } from './區間表.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
-const 網頁版 = '1/2-8'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-9'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -203,7 +203,7 @@ function 畫警報() {
   const 圖版 = o.地圖, 靜 = !中斷 && L.some(x => x.mute === 2), 高 = GPS?.高 != null ? GPS.高 : 狀?.alt != null ? (blob?.[68] === 1 ? 狀.alt : 狀.alt * .3048) : null;
   const 向 = 狀?.heading ? 方位中[狀.heading] : GPS?.向 != null ? 八方(GPS.向) : '--';
   const 舊 = 頁.querySelector('.警'); if (舊 && 舊.classList.contains('圖警') !== 圖版) 舊.remove();
-  if (圖版 && !頁.querySelector('.警')) 頁.innerHTML = '<div class="警 圖警"><div class="頭"></div><div class="頂"></div><div class="橫們"></div><div class="空"></div><div class="操"></div><div class="條"><div class="速"></div><div class="主區"></div><div class="次"></div></div><div class="尾"></div></div>';
+  if (圖版 && !頁.querySelector('.警')) 頁.innerHTML = '<div class="警 圖警"><div class="頭"></div><div class="頂"></div><div class="條"><div class="主區"></div><div class="次"></div></div><div class="橫們"></div><div class="空"></div><div class="底"><div class="速"></div><div class="操"></div></div><div class="尾"></div></div>';
   if (!頁.querySelector('.警')) 頁.innerHTML = `<div class="警"><div class="頭"></div><div class="橫們"></div><div class="主區"></div><div class="下"><div class="次"></div><div class="操"></div><div class="尾"></div></div></div>`;
   const 放 = (q, h) => { const e = 頁.querySelector(q); if (e._h !== h) { e._h = h; e.innerHTML = h; } }; // 沒變就不動，按鈕才不會按不到
   const 機速 = E.speed ?? (!連 && GPS && Date.now() - GPS.時 < 6000 ? GPS.速 : null);
@@ -251,7 +251,7 @@ function 畫警報() {
   else 放('.操', 已連() ? `<button class="鈕" data-做="靜音" ${s && !中斷 ? '' : 'disabled'}>${靜 ? '恢復聲音' : '靜音'}</button><button class="鈕" data-做="鎖" ${s && !中斷 && !s.雷射 ? '' : 'disabled'}>${鎖 ? '解除誤報' : '這是誤報'}</button>` : '');
   // 平常不佔位子，有事才寫
   放('.尾', (圖版 && 景況 === '壞' ? '地圖載不到，警報照常' + (已連() ? '<br>' : '') : '') + (已連() ? [!GPS && '手機還沒定位', 狀 && !狀.定位 && 'R8 GPS 定位中', /可能/.test(亮) && 亮].filter(Boolean).join('<br>') : ''));
-  if (圖版) 景?.留白(頁.querySelector('.主區:empty') ? undefined : 頁.querySelector('.條').getBoundingClientRect()); // 卡片變高，車馬上往上讓
+  if (圖版) 景?.留白(已連() ? 頁.querySelector('.條').getBoundingClientRect() : undefined); // 警報卡在上面（2027-01-02 用戶選 B），車固定在下半部
 }
 
 // ---- 表單頁 ----
