@@ -3,7 +3,7 @@ import { 引擎, 預設, 解警報, 解狀態, 讀設定, 設定指令, 還原�
 import { 設定表 } from './設定表.js';
 import { 藍牙, 示範 } from './連線.js';
 import { 測速點, 測速點日期 } from './測速點.js';
-const 網頁版 = '1/1-4'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/1-5'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -154,7 +154,7 @@ function 畫警報() {
   const L = E.主訊號(), s = L[0], n = L.length, 過 = E.過去威脅(), o = E.偏好;
   const 靜 = !中斷 && L.some(x => x.mute === 2), 高 = GPS?.高 != null ? GPS.高 : 狀?.alt != null ? (blob?.[68] === 1 ? 狀.alt : 狀.alt * .3048) : null;
   const 向 = 狀?.heading ? 方位中[狀.heading] : GPS?.向 != null ? 八方(GPS.向) : '--';
-  if (!頁.querySelector('.警')) 頁.innerHTML = `<div class="警"><div class="頭"></div><div class="橫們"></div><div class="主區"></div><div class="下"><div class="次"></div><div class="操"></div><div class="滑們"></div><div class="尾"></div></div></div>`;
+  if (!頁.querySelector('.警')) 頁.innerHTML = `<div class="警"><div class="頭"></div><div class="橫們"></div><div class="主區"></div><div class="下"><div class="次"></div><div class="操"></div><div class="尾"></div></div></div>`;
   const 放 = (q, h) => { const e = 頁.querySelector(q); if (e._h !== h) { e._h = h; e.innerHTML = h; } }; // 沒變就不動，按鈕才不會按不到
   放('.頭', `<div><div class="數 ${n && !中斷 ? 'K' : 'grey'}">${中斷 ? '--' : n}</div><div class="小">訊號</div></div>
    <div class="中"><button class="態 ${已連() ? 中斷 ? '斷' : 靜 ? '靜' : '好' : ''}" data-做="連線選單">${中斷 ? '資料中斷' : 靜 ? '靜音中' : 況}</button><div class="資"><span>${向}</span><span>${狀?.volt ? 狀.volt.toFixed(1) + ' V' : '-- V'}</span><span>${高 != null ? Math.round(公() ? 高 : 高 / .3048) + (公() ? ' 公尺' : ' 呎') : '--'}</span></div></div>
@@ -173,19 +173,17 @@ function 畫警報() {
   else if (中斷) 放('.主區', `<div class="待 斷了">R8 資料中斷</div><div style="margin-top:8px">現在看不出有沒有測速，請自己注意</div><div class="小" style="margin-top:8px">正在自動重新連線；一直沒好就把 R8 關掉再開</div>`);
   else if (!s) 放('.主區', `<div class="待">目前沒有訊號</div><div class="小" style="margin-top:8px">附近 1 公里有 ${E.附近誤報()} 個誤報地點</div>`);
   else {
-    const 色 = ['#35e04a', '#35e04a', '#9be035', '#ffd60a', '#ffb00a', '#ff7a0a', '#ff3b30', '#ff3b30'], w = s.走勢, m = Math.max(60, ...w.map(x => x[1]));
+    const 色 = ['#35e04a', '#35e04a', '#9be035', '#ffd60a', '#ffb00a', '#ff7a0a', '#ff3b30', '#ff3b30'];
     放('.主區', `<div class="${類(s)}" style="width:100%">${箭(s.dir, '箭')}<div class="頻">${頻名(s)}</div><div class="赫">${赫(s)}</div>
      ${(c => c ? `<div class="分 ${c.類}">疑似${c.類}<small>${c.由}</small></div>` : '')(E.分類(s))}<div class="因">${s.因 || 靜音名稱[s.mute] || 方向名稱[s.dir] || ''}</div>
      ${o.細強度 && !s.雷射 ? `<div class="細"><b style="width:${Math.min(100, s.raw / 2)}%"></b></div>` : ''}</div>
-     ${o.強度條 && !s.雷射 ? `<div class="強" role="img" aria-label="強度 ${s.bars} 格">${色.map((c, i) => `<i style="height:${30 + i * 10}%;${i < s.bars ? `background:${類(s) === '靜了' ? '#8e8e93' : c}` : ''}"></i>`).join('')}</div>` : ''}
-     ${o.走勢 && !s.雷射 && w.length > 2 ? `<svg class="走 ${類(s)}" viewBox="0 0 59 40" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" points="${w.map((x, i) => `${i},${39 - x[1] / m * 36}`).join(' ')}"/></svg>` : ''}`);
+     ${o.強度條 && !s.雷射 ? `<div class="強" role="img" aria-label="強度 ${s.bars} 格">${色.map((c, i) => `<i style="height:${30 + i * 10}%;${i < s.bars ? `background:${類(s) === '靜了' ? '#8e8e93' : c}` : ''}"></i>`).join('')}</div>` : ''}`);
   }
   放('.次', (中斷 ? [] : L).slice(1, 4).map(x => `<div class="${類(x)}">${箭(x.dir)} <b>${頻名(x)}</b> ${x.bars}格<br>${赫(x).replace(' GHz', '')}</div>`).join(''));
   const 鎖 = s && E.找鎖點(s);
   放('.操', 已連() ? `<button class="鈕" data-做="靜音" ${s && !中斷 ? '' : 'disabled'}>${靜 ? '恢復聲音' : '靜音'}</button><button class="鈕" data-做="鎖" ${s && !中斷 && !s.雷射 ? '' : 'disabled'}>${鎖 ? '解除誤報' : '這是誤報'}</button>` : '');
-  const 滑 = (w, 名) => { const d = 設定表.find(d => d.w === w), v = blob && 讀設定(blob, d); return v == null ? '' : `<label class="滑"><span>${名}</span><input type="range" min="0" max="${d.o.length - 1}" value="${v}" data-設="${w}"><span>${v}</span></label>`; };
-  if (!頁.querySelector('.滑們 input:active')) 放('.滑們', 已連() ? 滑(101, 'R8 主音量') + 滑(78, '自動靜音音量') : '');
-  放('.尾', 已連() ? `R8 GPS ${狀?.定位 ? '已定位' : '定位中'}　手機 GPS ${GPS ? `誤差 ${Math.round(GPS.準)} 公尺` : '沒有'}${版本 ? `<br>${安(版本.split('/').slice(0, 2).join(' 韌體 '))}` : ''}${E.行程 ? `　本趟 ${程(E.行程.距離)}` : ''}${亮 ? `<br>${亮}` : ''}` : '');
+  // 平常不佔位子，有事才寫
+  放('.尾', 已連() ? [!GPS && '手機還沒定位', 狀 && !狀.定位 && 'R8 GPS 定位中', /可能/.test(亮) && 亮].filter(Boolean).join('<br>') : '');
 }
 
 // ---- 表單頁 ----
@@ -221,7 +219,7 @@ const 頁面 = {
     return `<h1>靜音規則</h1><p class="小">雷射、疑似測速的訊號，永遠不會被自動靜音。你自己按的靜音，程式不會改掉。</p>
     <h2>響一段時間後靜音（秒）</h2><div class="卡">${數('Ka秒', 'Ka 頻', 'Ka秒開', '建議關著', 1, 120)}${數('K秒', 'K 頻', 'K秒開', '建議關著：台灣的測速多在 K 頻', 1, 120)}${數('X秒', 'X 頻', 'X秒開', '', 1, 120)}${數('變強', '變強就恢復聲音', '變強開', '強度到幾格（1～8）', 1, 8)}</div>
     <h2>自動過濾</h2><div class="卡">${數('低速', '低速時 X 靜音', '低速開', '低於幾' + u + '；抓不到車速就照常叫', 1, 200)}${勾('低速含K', '低速時 K 也靜音')}${勾('低速含Ka', '低速時 Ka 也靜音')}${勾('弱訊號', '微弱的 X、K 靜音', '只有 1 格時不叫')}${勾('跟車', '跟車誤報過濾', '同一個 K 訊號跟著你超過 800 公尺，多半是旁邊的車；有可能蓋掉真的測速，建議關著')}${勾('後K', '後方 K 靜音')}${勾('後X', '後方 X 靜音')}</div>
-    <h2>畫面</h2><div class="卡">${勾('強度條', '強度格')}${勾('細強度', '細部強度條')}${勾('走勢', '訊號走勢圖')}${勾('過去提醒', '過去遇過 Ka／雷射的地方提醒', '只看你自己的紀錄')}${勾('閃爍', 'Ka／雷射時背景閃紅')}${勾('公制', '用公里')}</div>`;
+    <h2>畫面</h2><div class="卡">${勾('強度條', '強度格')}${勾('細強度', '細部強度條')}${勾('過去提醒', '過去遇過 Ka／雷射的地方提醒', '只看你自己的紀錄')}${勾('閃爍', 'Ka／雷射時背景閃紅')}${勾('公制', '用公里')}</div>`;
   },
   語音() {
     return `<h1>語音</h1><div class="卡">${勾('語音', '語音播報')}${勾('提示音', '手機也發出嗶聲', '訊號越強越快')}${數('語音量', '音量（%）', '', '', 0, 100)}${數('語速', '語速（100＝正常）', '', '', 50, 200)}${數('延遲', '警報後幾秒才唸', '', '', 0, 10, .5)}${數('超速', '超速提醒（公里/時）', '超速開', '', 20, 200)}</div>
@@ -231,8 +229,8 @@ const 頁面 = {
   },
   地點() {
     const 鎖 = E.鎖點.filter(k => k.鎖).length;
-    return `<h1>地點</h1><p class="小">點地圖可以新增測速點。橘色是政府公布的固定測速，紅色是你加的，綠色是已鎖定的誤報，灰色還在學習（不同時間經過 3 次才鎖）。</p><div id="圖"></div>
-    <div class="卡">${勾('自動學習', '自動學習誤報地點', '只學 X；Ka 和雷射不會自動鎖')}${勾('學習K', 'K 頻也學', '建議關著；固定測速點附近不會學')}${勾('同步R8', '按「這是誤報」時也存進 R8', 'R8 自己要先定位好')}</div>
+    return `<div class="圖框"><h1>地點</h1><div id="圖"></div><div class="圖例"><span><i style="background:#ff9500"></i>固定測速</span><span><i style="background:#ff3b30"></i>我加的</span><span><i style="background:#30b94a"></i>誤報</span><span><i style="background:#8e8e93"></i>學習中</span></div></div>
+    <div class="卡">${勾('自動學習', '自動學習誤報地點', '只學 X，不同時間經過 3 次才鎖；Ka 和雷射不會自動鎖')}${勾('學習K', 'K 頻也學', '建議關著；固定測速點附近不會學')}${勾('同步R8', '按「這是誤報」時也存進 R8', 'R8 自己要先定位好')}</div>
     <h2>固定測速點</h2><div class="卡">${勾('固定', '接近時提醒', `警政署公布的全國 ${測速點.length} 個點，${測速點日期} 的資料；流動測速不在裡面`)}${數('固定距', '幾公尺前提醒', '', '', 100, 1500, 50)}</div>
     <h2>我的測速點（${E.地點.length}）</h2><div class="卡">${E.地點.map((g, i) => `<div class="行"><span>${安(g.名)}<small>${g.距離} 公尺前提醒${g.車速 ? `，車速 ${g.車速} 以上才提醒` : ''}</small></span><button class="鈕 險" data-刪地="${i}">刪除</button></div>`).join('') || '<div class="行 小">還沒有，點地圖新增</div>'}</div>
     <h2>誤報地點（鎖定 ${鎖}，學習中 ${E.鎖點.length - 鎖}）</h2><div class="排"><button class="鈕" data-做="備份">備份到檔案</button><button class="鈕" data-做="匯入">從備份還原</button><button class="鈕 險" data-做="清鎖" ${E.鎖點.length ? '' : 'disabled'}>全部清除</button></div>`;
@@ -248,7 +246,7 @@ const 頁面 = {
 const 圖示 = { 警報: '<path d="M12 20v-6M5 13a7 7 0 0 1 14 0M2 13a10 10 0 0 1 20 0M9 20h6"/>', 設定: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>', 靜音: '<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>', 語音: '<path d="M4 9v6h4l5 4V5L8 9zM17 8a6 6 0 0 1 0 8M19.500 5a10 10 0 0 1 0 14"/>', 地點: '<path d="M12 21s7-6.500 7-12a7 7 0 0 0-14 0c0 5.500 7 12 7 12z"/><circle cx="12" cy="9" r="2.500"/>', 紀錄: '<path d="M5 6h14M5 12h14M5 18h9"/>' };
 function 畫() {
   $('#列').innerHTML = Object.keys(圖示).map(k => `<button data-頁="${k}" ${k === 在 ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${圖示[k]}</svg>${k === '設定' ? 'R8 設定' : k}</button>`).join('');
-  頁.classList.remove('閃'); if (圖) { 圖.remove(); 圖 = null; }
+  頁.classList.remove('閃'); 頁.classList.toggle('滿', 在 === '地點'); if (圖) { 圖.remove(); 圖 = null; }
   if (在 === '警報') { if (!頁.querySelector('.警')) 頁.innerHTML = ''; 畫警報(); return; }
   頁.innerHTML = 頁面[在](); if (在 === '設定' && $('#設區')) 更新設定頁(); if (在 === '地點') 畫圖();
 }
@@ -330,7 +328,7 @@ document.addEventListener('change', async e => {
     const d = 設定表.find(d => d.w === +設), v = t.type === 'checkbox' ? +t.checked : t.value === '' ? NaN : +t.value;
     t.blur();
     try { const 好 = await 寫設定(d, v); 說(好 ? `${d.n}：已寫進 R8` : `${d.n}：R8 沒有改成功，已顯示回原本的值`); } catch (x) { 說(x instanceof RangeError ? '數字超出可以設定的範圍' : '沒有寫進去，請再試一次'); }
-    if (在 === '設定') 更新設定頁(); else { const q = 頁.querySelector('.滑們'); if (q) q._h = null; if (在 === '警報') 畫警報(); }
+    if (在 === '設定') 更新設定頁(); else if (在 === '警報') 畫警報();
   }
 });
 document.addEventListener('toggle', e => { const k = e.target.dataset?.組; if (k) e.target.open ? 開著.add(k) : 開著.delete(k); }, true);
