@@ -289,10 +289,10 @@ export class 引擎 {
     const k = this.鎖點.find(k => k.band === s.band && Math.abs(k.mhz - s.mhz) <= 5 && 距離(k, p) < 200);
     const 日 = new Date(now).toDateString(), 遠 = Math.min(600, Math.max(200, Math.max(...[s.起點, s.末點].map(q => q ? 距離(q, p) : 0)) + 80)); // 從開始響到結束都要蓋到
     if (!k) { // 只響過一次、兩個月沒再響的順便清掉
-      this.鎖點 = this.鎖點.filter(x => x.鎖 || x.手動 || x.別學 || now - x.時 < 60 * 864e5); this.鎖點.push({ id: now + '-' + s.mhz, band: s.band, mhz: s.mhz, lat: p.lat, lng: p.lng, 次: 1, 鎖: false, 時: now, 日: [日], 峰: s.峰, 遠 }); return null;
+      this.鎖點 = this.鎖點.filter(x => x.鎖 || x.手動 || x.別學 || now - x.時 < 60 * 864e5); this.鎖點.push({ id: now + '-' + s.mhz, band: s.band, mhz: s.mhz, lat: p.lat, lng: p.lng, 次: 1, 鎖: false, 時: now, 日: [日], 峰: s.峰, 遠, _近: { 有: true } }); return null; // 這一趟就是響過的，開走時別當成沒響扣掉
     }
     if (k.手動 || k.別學) return null;
-    k.日 ??= [new Date(k.時).toDateString()]; k.空 = 0; k.峰 = Math.max(k.峰 ?? 0, s.峰); k.遠 = Math.max(k.遠 ?? 0, 遠);
+    k._近 = { 有: true }; k.日 ??= [new Date(k.時).toDateString()]; k.空 = 0; k.峰 = Math.max(k.峰 ?? 0, s.峰); k.遠 = Math.max(k.遠 ?? 0, 遠);
     if (now - k.時 > 3600e3) { // 一小時內重複經過只算一次
       k.次++; k.時 = now; if (!k.日.includes(日) && k.日.length < 3) k.日.push(日);
       const n = Math.min(k.次, 5); k.lat += (p.lat - k.lat) / n; k.lng += (p.lng - k.lng) / n; k.mhz = Math.round(k.mhz + (s.mhz - k.mhz) / n); // 位置和頻率取平均，越學越準
