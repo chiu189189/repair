@@ -3,7 +3,7 @@ export const 後台 = 'https://chiu189-r8.chiu189-price.workers.dev';
 export const 找鑰 = 文 => String(文).match(/(?:^|[#&]b=)([0-9a-f]{32})(?:&|$)/)?.[1] ?? '';
 const 隔 = 10 * 60e3, 急隔 = 20e3;
 export class 雲備份 {
-  constructor({ 讀, 寫, 包, 變 = () => {}, 抓 = (...a) => fetch(...a), 鐘 = () => Date.now() }) { Object.assign(this, { 讀, 寫, 包, 變, 抓, 鐘 }); this.鑰 = 讀('雲鑰', ''); this.號 = 0; this.試 = -1e12; this.錯 = ''; }
+  constructor({ 讀, 寫, 包, 變 = () => {}, 抓 = (...a) => fetch(...a), 鐘 = () => Date.now() }) { Object.assign(this, { 讀, 寫, 包, 變, 抓, 鐘 }); this.鑰 = 讀('雲鑰', ''); this.機 = 讀('雲機', ''); if (!this.機) 寫('雲機', this.機 = [...crypto.getRandomValues(new Uint8Array(4))].map(x => x.toString(16).padStart(2, '0')).join('')); this.號 = 0; this.試 = -1e12; this.錯 = ''; }
   髒() { this.號++; if (!this.有髒) { this.有髒 = true; this.寫('雲髒', true); } }
   get 要傳() { return this.有髒 ??= this.讀('雲髒', true); } // 沒記錄過＝還沒備份過
   get 上次() { return this.讀('雲時', 0); }
@@ -17,10 +17,10 @@ export class 雲備份 {
   async 傳(急 = false, 手動 = false) {
     const now = this.鐘(); if (!this.鑰 || this.等選 || this.傳中 || (!手動 && (!this.要傳 || now - this.試 < (急 ? 急隔 : 隔)))) return false;
     this.傳中 = true; this.試 = now; const 號 = this.號;
-    try { const { at } = await this.叫('/put', { d: this.包() }); this.錯 = ''; this.寫('雲時', at); if (號 === this.號) { this.有髒 = false; this.寫('雲髒', false); } return true; }
+    try { const { at, blank } = await this.叫('/put', { m: this.機, d: this.包() }); this.錯 = ''; this.空 = !!blank; if (!blank) this.寫('雲時', at); if (號 === this.號) { this.有髒 = false; this.寫('雲髒', false); } return !blank; }
     catch (e) { this.錯 = e.message; return false; } finally { this.傳中 = false; this.變(); }
   }
   async 清單() { return (await this.叫('/list')).list.map(x => ({ ...x, 數: JSON.parse(x.info) })); }
-  async 拿(day) { return (await this.叫('/get', { day })).d; }
+  async 拿(at) { return (await this.叫('/get', { at })).d; }
   幾天沒備() { return this.鑰 && this.要傳 && this.上次 ? Math.floor((this.鐘() - this.上次) / 864e5) : 0; }
 }

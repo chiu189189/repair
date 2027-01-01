@@ -89,7 +89,7 @@ export function 解頻率表(文) {
 const 同訊號 = (a, b) => a.band === b.band && (a.雷射 || Math.abs(a.mhz - b.mhz) <= 5);
 
 // 紀錄存起來時只留值、不重複寫欄名，省一半空間。展紀錄 也看得懂以前的存法。欄只能往後加，不能換順序
-export const 紀錄上限 = 10000;
+export const 紀錄上限 = 10000, 學會次 = 5, 學會天 = 3; // 響過 5 次、分散在 3 天才當誤報：固定地點抓超速的警察比較不會被學進去
 const 欄 = ['時', '秒', 'band', 'mhz', '槍', '峰', 'dir', '速', '因', 'lat', 'lng', '報'], 六 = v => typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : null;
 export const 縮紀錄 = L => L.map(r => { const a = 欄.map(k => k === 'lat' || k === 'lng' ? 六(r[k]) : r[k] ?? null); if (a.at(-1) == null) a.pop(); return a; });
 export const 展紀錄 = L => (Array.isArray(L) ? L : []).filter(r => r && typeof r === 'object').map(r => { if (!Array.isArray(r)) return r; const o = {}; 欄.forEach((k, i) => { if (k !== '報' || r[i]) o[k] = r[i] ?? (k === '槍' || k === 'dir' || k === '因' ? '' : null); }); return o; });
@@ -262,7 +262,7 @@ export class 引擎 {
           if (this.行程) this.行程[['Ka', 'K', 'X', '雷射'].includes(a.band) ? a.band : '其他']++;
         }
         配過.add(s); Object.assign(s, a, { 在: now, 沒了: false, 末點: this.pos });
-        if (a.bars > s.峰) { s.峰 = a.bars; s.峰點 = this.pos; }
+        if (a.bars > s.峰) { s.峰 = a.bars; s.峰點 = this.pos; s.峰速 = this.speed; }
         s.走勢.push([now, a.raw]); if (s.走勢.length > 60) s.走勢.shift();
         const k = this.找鎖點(s, true); if (k) { if (k._近) k._近.有 = true; else k._近 = { 有: true }; }
       }
@@ -298,7 +298,7 @@ export class 引擎 {
   主訊號() { const 序 = { 雷射: 4, Ka: 3, MRCD: 2, MRCT: 2, Gatso: 2 }; return this.訊號.filter(s => !s.沒了).sort((a, b) => !!a.因 - !!b.因 || (序[b.band] || 0) - (序[a.band] || 0) || b.bars - a.bars || b.raw - a.raw); }
   結束(s, now) {
     const p = s.峰點;
-    this.紀錄.unshift({ 時: s.起, 秒: Math.max(1, Math.round((s.在 - s.起) / 1000)), band: s.band, mhz: s.mhz, 槍: s.槍, 峰: s.峰, dir: s.起方向, 速: this.speed == null ? null : Math.round(this.speed), 因: s.曾因 || 靜音名稱[s.mute] || '', lat: p?.lat ?? null, lng: p?.lng ?? null });
+    this.紀錄.unshift({ 時: s.起, 秒: Math.max(1, Math.round((s.在 - s.起) / 1000)), band: s.band, mhz: s.mhz, 槍: s.槍, 峰: s.峰, dir: s.起方向, 速: s.峰速 == null ? null : Math.round(s.峰速), 因: s.曾因 || 靜音名稱[s.mute] || '', lat: p?.lat ?? null, lng: p?.lng ?? null });
     if (this.紀錄.length > 紀錄上限) this.紀錄.length = 紀錄上限;
     this.改過 = true;
     if (!this.偏好.學習K || s.band !== 'K' || this.近固定(p) || this.分類(s)?.類 === '測速' || !p || !s.mhz || s.走 > 800 || s.太強 || !(this.speed > 10 || s.走 > 30)) return null; // 走太遠＝跟著車跑，不是固定誤報
@@ -310,9 +310,9 @@ export class 引擎 {
     if (k.手動 || k.別學) return null;
     k._近 = { 有: true }; k.日 ??= [new Date(k.時).toDateString()]; k.空 = 0; k.峰 = Math.max(k.峰 ?? 0, s.峰); k.遠 = Math.max(k.遠 ?? 0, 遠);
     if (now - k.時 > 3600e3) { // 一小時內重複經過只算一次
-      k.次++; k.時 = now; if (!k.日.includes(日) && k.日.length < 3) k.日.push(日);
+      k.次++; k.時 = now; if (!k.日.includes(日) && k.日.length < 學會天) k.日.push(日);
       const n = Math.min(k.次, 5); k.lat += (p.lat - k.lat) / n; k.lng += (p.lng - k.lng) / n; k.mhz = Math.round(k.mhz + (s.mhz - k.mhz) / n); // 位置和頻率取平均，越學越準
-      if (!k.鎖 && k.次 >= 3 && k.日.length >= 2) { k.鎖 = true; return k; } // 同一天內響幾次都不算數，可能是當天擺攤的警察
+      if (!k.鎖 && k.次 >= 學會次 && k.日.length >= 學會天) { k.鎖 = true; return k; } // 同一天內響幾次都不算數，可能是當天擺攤的警察
     }
     return null;
   }

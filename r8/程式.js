@@ -1,12 +1,12 @@
 import { 頻率表, 頻率表日期 } from './頻率表.js';
-import { 引擎, 預設, 解警報, 解狀態, 讀設定, 設定指令, 還原順序, 方向名稱, 靜音名稱, 距離, 方位角, 角差, 解頻率表, 紀錄上限, 縮紀錄, 展紀錄 } from './核心.js';
+import { 引擎, 預設, 解警報, 解狀態, 讀設定, 設定指令, 還原順序, 方向名稱, 靜音名稱, 距離, 方位角, 角差, 解頻率表, 紀錄上限, 學會次, 學會天, 縮紀錄, 展紀錄 } from './核心.js';
 import { 設定表 } from './設定表.js';
 import { 藍牙, 示範 } from './連線.js';
 import { 測速點, 測速點日期 } from './測速點.js';
 import { 區間表 } from './區間表.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
-const 網頁版 = '1/1-31'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/1-32'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -36,6 +36,8 @@ const 解文 = b => new TextDecoder().decode(b);
 let 心跳 = 0, 中斷 = false, 上拍 = Date.now();
 const 中斷秒 = 8;
 // 切到別的 App 或鎖屏時網頁會整個停住，這段不會提醒：回來要講停了多久
+// 網頁被 iPhone 整個關掉就沒機會講，所以連著時一直記時間；下次打開看到沒收好，就是中途被關掉
+let 斷於 = 存.讀('連著', 0), 上記 = 0; if (Date.now() - 斷於 > 2 * 3600e3) 斷於 = 0;
 let 上活 = Date.now(), 上連 = false, 離積 = 0, 離 = null;
 const 多久 = ms => ms < 60e3 ? `${Math.round(ms / 1000)} 秒` : ms < 3600e3 ? `${Math.round(ms / 60e3)} 分鐘` : `${(ms / 3600e3).toFixed(1)} 小時`;
 function 還活著() { const now = Date.now(), 隔 = now - 上活; 上活 = now; if (隔 > 5000 && 上連) { 離積 += 隔; E.漏聽(); } 報離(); }
@@ -49,7 +51,7 @@ document.addEventListener('visibilitychange', () => {
   if (已連() && !連?.示範 && E.speed > 5) 唸('離開畫面，語音提醒會暫停', 3); // 開車中切走才講
 });
 function 看心跳() {
-  還活著(); 上連 = 已連() && !連?.示範;
+  還活著(); 上連 = 已連() && !連?.示範; if (上連 && Date.now() - 上記 > 5000) { 上記 = Date.now(); 存.寫('連著', 上記); }
   const now = Date.now(); if (now - 上拍 > 3000) 心跳 = 回時 = now; 上拍 = now; // 剛從背景回來，先給它時間
   if (!已連()) { 中斷 = false; return; }
   const 停 = now - 心跳;
@@ -75,8 +77,8 @@ function 收(種, b) {
 const 等設定 = new Set();
 function 狀況(s, v) {
   const 前 = 已連(); 況 = s; if (v !== undefined) 版本 = v;
-  if (已連() && !前) { 心跳 = Date.now(); E.開始行程(Date.now()); if (E.偏好.說連線) 唸('R8 已連線'); }
-  if (!已連() && 前) { 中斷 = false; 事件(E.更新([], Date.now())); if (E.偏好.說連線) 唸('R8 已斷線'); 狀 = null; if (!連?.示範) { 存資料(); 雲.傳(true); } }
+  if (已連() && !前) { 心跳 = Date.now(); E.開始行程(Date.now()); if (斷於 && !連?.示範) { E.行程.停 = (E.行程.停 || 0) + Date.now() - 斷於; 斷於 = 0; E.改過 = true; } if (E.偏好.說連線) 唸('R8 已連線'); }
+  if (!已連() && 前) { 中斷 = false; 事件(E.更新([], Date.now())); if (E.偏好.說連線) 唸('R8 已斷線'); 狀 = null; if (!連?.示範) { 存.寫('連著', 0); 存資料(); 雲.傳(true); } }
   if (s === '未連線') 可睡();
   畫();
 }
@@ -222,8 +224,8 @@ function 畫警報() {
   if (過) 橫 += `<div class="橫">這附近你遇過 ${過} 次 Ka${o.雷射 ? '／雷射' : ''}</div>`;
   放('.橫們', 橫);
   const 警 = !中斷 && s && !s.因 && s.mute === 1; 頁.classList.toggle('閃', !!(警 && o.閃爍 && E.要閃(s)));
-  if (!已連()) 放('.主區', `<div class="待" style="color:#fff">${況 === '未連線' ? '連接你的 R8' : 況}</div>${況 === '配對中' ? '<p class="小">iPhone 有跳出配對視窗的話請按「配對」，最多等 45 秒</p>' : ''}
-   ${況 === '未連線' ? `<p class="小" style="max-width:300px">第一次要先配對：R8 按 MENU，找到 BT Pairing，再按 MENU 啟動。<br>原本的 R8 Companion 要先完全關掉，R8 一次只能連一個 APP。</p><div class="排" style="width:min(300px,100%)"><button class="鈕 主" data-做="連">連接 R8</button><button class="鈕" data-做="示範">看示範</button></div>${E.行程?.靜地?.length ? `<button class="鈕" data-頁="紀錄" style="margin-top:10px">上一趟有 ${E.行程.靜地.length} 個地方沒叫，看有沒有學錯</button>` : ''}<p class="小">${雲.鑰 ? 雲.幾天沒備() >= 3 ? `<span class="K">自動備份已經 ${雲.幾天沒備()} 天沒成功</span><br>` : '' : '自動備份還沒開通（在「地點」頁）<br>'}網頁版本 ${網頁版}</p>` : '<button class="鈕" data-做="斷" style="margin-top:16px">取消</button>'}`);
+  if (!已連()) 放('.主區', `${斷於 && 況 === '未連線' ? `<div class="待 斷了">剛剛斷了，請重新連接</div><div style="margin-top:8px">網頁 ${多久(Math.max(0, Date.now() - 斷於))}前被關掉，之後都沒有提醒</div>` : `<div class="待" style="color:#fff">${況 === '未連線' ? '連接你的 R8' : 況}</div>`}${況 === '配對中' ? '<p class="小">iPhone 有跳出配對視窗的話請按「配對」，最多等 45 秒</p>' : ''}
+   ${況 === '未連線' ? `<p class="小" style="max-width:300px" ${斷於 ? 'hidden' : ''}>第一次要先配對：R8 按 MENU，找到 BT Pairing，再按 MENU 啟動。<br>原本的 R8 Companion 要先完全關掉，R8 一次只能連一個 APP。</p><div class="排" style="width:min(300px,100%)"><button class="鈕 主" data-做="連">連接 R8</button><button class="鈕" data-做="示範">看示範</button></div>${E.行程?.靜地?.length ? `<button class="鈕" data-頁="紀錄" style="margin-top:10px">上一趟有 ${E.行程.靜地.length} 個地方沒叫，看有沒有學錯</button>` : ''}<p class="小">${雲.鑰 ? 雲.幾天沒備() >= 3 ? `<span class="K">自動備份已經 ${雲.幾天沒備()} 天沒成功</span><br>` : '' : '自動備份還沒開通（在「地點」頁）<br>'}網頁版本 ${網頁版}</p>` : '<button class="鈕" data-做="斷" style="margin-top:16px">取消</button>'}`);
   else if (中斷) 放('.主區', `<div class="待 斷了">R8 資料中斷</div><div style="margin-top:8px">現在看不出有沒有測速，請自己注意</div><div class="小" style="margin-top:8px">正在自動重新連線；一直沒好就把 R8 關掉再開</div>`);
   else if (圖版 && !s) 放('.主區', '<div class="待">目前沒有訊號</div>');
   else if (圖版) 放('.主區', `<div class="${類(s)}"><div class="一"><span class="頻">${頻名(s)}</span><span class="赫">${赫(s).replace(' GHz', '')}</span>${箭(s.dir, '箭')}</div>${o.強度條 && !s.雷射 ? `<div class="強" role="img" aria-label="強度 ${s.bars} 格">${[...Array(8)].map((_, i) => `<i${i < s.bars ? ' class="亮"' : ''} style="height:${40 + i * 8.5}%"></i>`).join('')}</div>` : ''}</div>
@@ -267,14 +269,14 @@ function 更新設定頁() {
     : Object.entries(組).map(([c, l]) => `<details data-組="${c}" ${開著.has(c) ? 'open' : ''}><summary>${c}（${l.length}）</summary><div class="卡">${l.map(列).join('')}</div></details>`).join('');
   $('#隱藏').textContent = `你的 R8 沒有回報的 ${設定表.length - 有.length} 項已隱藏。`;
 }
-const 鎖況 = k => k.手動 ? '你按的誤報' : k.鎖 ? '自動學會' : k.別學 ? '你解除過，不再學' : k.次 >= 3 ? '學習中，等另一天再響一次' : `學習中（${k.次}/3）`;
+const 鎖況 = k => k.手動 ? '你按的誤報' : k.鎖 ? '自動學會' : k.別學 ? '你解除過，不再學' : k.次 >= 學會次 ? `學習中，還要 ${Math.max(1, 學會天 - (k.日?.length ?? 1))} 個不同天` : `學習中（${k.次}/${學會次}）`;
 const 誤報列 = () => { // 近的排前面
   const 遠近 = k => E.pos || 我 ? 距離(E.pos ?? 我, k) : 0, 列 = E.鎖點.map(k => [k, 遠近(k)]).sort((a, b) => a[1] - b[1]).slice(0, 50);
   return 列.length ? `<div class="卡" style="margin-top:10px">${列.map(([k, d]) => `<div class="行"><span>${安(k.band)} ${(k.mhz / 1000).toFixed(3)}<small>${鎖況(k)}${E.pos || 我 ? `　離你 ${d < 1000 ? Math.round(d / 10) * 10 + ' 公尺' : 程(d)}` : ''}</small></span><button class="鈕 險" data-刪鎖="${安(k.id)}">刪除</button></div>`).join('')}</div>` : '';
 };
 const 靜地列 = () => (E.行程?.靜地 ?? []).map((x, i) => { const k = E.鎖點.find(k => k.id === x.id && k.鎖); return `<div class="行 靜地"><span>${安(x.band)} ${(x.mhz / 1000).toFixed(3)}<small>${new Date(x.時).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })}　${x.手動 ? '你按的誤報' : '自動學會'}　最強 ${+x.峰} 格${x.次 > 1 ? `　${+x.次} 次` : ''}</small></span><div class="報"><button class="鈕" data-看="${i}">看地圖</button>${k ? `<button class="鈕 險" data-錯="${安(x.id)}">學錯了，恢復</button>` : '<span class="小">下次會叫</span>'}</div></div>`; }).join('');
 const 日時 = t => new Date(t).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-const 雲卡 = () => 雲.鑰 ? `<div class="行"><span>自動備份到雲端<small>${雲.上次 ? '上次備份：' + 日時(雲.上次) : '還沒備份過'}${雲.錯 ? `<br><span class="K">剛剛沒成功：${安(雲.錯)}，會自己再試</span>` : ''}</small></span></div><div class="行"><button class="鈕" data-做="雲傳">立刻備份</button><button class="鈕" data-做="雲還原">從雲端還原</button></div>` : '<div class="行"><span>自動備份到雲端<small>還沒開通。用專用連結打開一次就好</small></span><button class="鈕 主" data-做="雲開通">貼上連結</button></div>';
+const 雲卡 = () => 雲.鑰 ? `<div class="行"><span>自動備份到雲端<small>${雲.上次 ? '上次備份：' + 日時(雲.上次) : '還沒備份過'}${雲.空 ? '<br>這支手機還沒有資料，先不備份，免得蓋掉雲端的' : ''}${雲.錯 ? `<br><span class="K">剛剛沒成功：${安(雲.錯)}，會自己再試</span>` : ''}</small></span></div><div class="行"><button class="鈕" data-做="雲傳">立刻備份</button><button class="鈕" data-做="雲還原">從雲端還原</button></div>` : '<div class="行"><span>自動備份到雲端<small>還沒開通。用專用連結打開一次就好</small></span><button class="鈕 主" data-做="雲開通">貼上連結</button></div>';
 const 更新雲卡 = () => { const e = $('#雲卡'); if (e) e.innerHTML = 雲卡(); };
 const 頁面 = {
   設定() {
@@ -298,11 +300,11 @@ const 頁面 = {
   地點() {
     const 鎖 = E.鎖點.filter(k => k.鎖).length;
     return `<div class="圖框"><h1>地點</h1><div id="圖"></div><div class="圖例"><span><i style="background:#ff9500"></i>固定測速</span><span><i style="background:#ff3b30"></i>我加的</span><span><i style="background:#30b94a"></i>誤報</span>${E.偏好.學習K || E.鎖點.some(k => !k.鎖 && !k.別學) ? '<span><i style="background:#8e8e93"></i>學習中</span>' : ''}</div><button class="找我" data-做="找我" aria-label="回到我的位置"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.500"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.800" fill="currentColor"/></svg></button></div>
-    <div class="卡">${勾('學習K', '自動學習 K 頻誤報地點', '同一個地方響過 3 次、而且不是同一天，以後就不叫；有一次經過沒響就扣回去。疑似測速、固定測速點附近不會學；學會後突然變很強也照樣叫')}${勾('同步R8', '按「這是誤報」時也存進 R8', 'R8 自己要先定位好')}</div>
+    <div class="卡">${勾('學習K', '自動學習 K 頻誤報地點', '同一個地方響過 5 次、而且分散在 3 天，以後就不叫；有一次經過沒響就扣回去。疑似測速、固定測速點附近不會學；學會後突然變很強也照樣叫')}${勾('同步R8', '按「這是誤報」時也存進 R8', 'R8 自己要先定位好')}</div>
     <h2>固定測速點</h2><div class="卡">${勾('固定', '接近時提醒', `警政署公布的全國 ${測速點.length} 個點，${測速點日期} 的資料；流動測速不在裡面`)}${數('固定距', '幾公尺前提醒', '', '', 100, 1500, 50)}</div>
     <h2>我的測速點（${E.地點.length}）</h2><div class="卡">${E.地點.map((g, i) => `<div class="行"><span>${安(g.名)}<small>${g.距離} 公尺前提醒${g.車速 ? `，車速 ${g.車速} 以上才提醒` : ''}</small></span><button class="鈕 險" data-刪地="${i}">刪除</button></div>`).join('') || '<div class="行 小">還沒有，點地圖新增</div>'}</div>
     <h2>誤報地點（鎖定 ${鎖}，學習中 ${E.鎖點.filter(k => !k.鎖 && !k.別學).length}）</h2><button class="鈕 險" data-做="清鎖" ${E.鎖點.length ? '' : 'disabled'}>全部清除</button>${誤報列()}
-    <h2>備份</h2><p class="小">設定、誤報地點、自己加的點、警報紀錄都會備份。每一份都是完整資料，不會過期；雲端另外留最近 30 份舊的，刪錯可以退回。只有你開通過的手機能讀。</p><div class="卡" id="雲卡">${雲卡()}</div><div class="排" style="margin-top:10px"><button class="鈕" data-做="備份">備份到檔案</button><button class="鈕" data-做="匯入">從檔案還原</button></div>`;
+    <h2>備份</h2><p class="小">設定、誤報地點、自己加的點、警報紀錄都會備份。每一份都是完整資料，不會過期；雲端另外留最近 30 個備份日的舊資料，刪錯可以退回。只有你開通過的手機能讀。</p><div class="卡" id="雲卡">${雲卡()}</div><div class="排" style="margin-top:10px"><button class="鈕" data-做="備份">備份到檔案</button><button class="鈕" data-做="匯入">從檔案還原</button></div>`;
   },
   紀錄() {
     const t = E.行程, 分 = t ? Math.round(((已連() ? Date.now() : t.末 ?? t.起) - t.起) / 60000) : 0, 靜 = 靜地列();
@@ -381,14 +383,14 @@ function 套用(d) {
 }
 async function 雲選() { // 選哪一天的備份。回傳有沒有還原
   const L = await 雲.清單(); if (!L.length) { 說('雲端還沒有備份'); return false; }
-  const 日 = await 問('從雲端還原', '<p>會換掉這支手機現在的設定、誤報地點、自己加的點和紀錄。</p><div style="max-height:50vh;overflow:auto;display:grid;gap:8px">' + L.map(x => `<button class="鈕" value="${安(x.day)}">${日時(x.at)}<br><small>誤報 ${+x.數[0]}、我的點 ${+x.數[1]}、紀錄 ${+x.數[2]}</small></button>`).join('') + '</div>', [['取消', '', '']]);
-  if (!日) return false; 套用(await 雲.拿(日)); 說('已還原'); return true;
+  const 日 = await 問('從雲端還原', '<p>會換掉這支手機現在的設定、誤報地點、自己加的點和紀錄。</p><div style="max-height:50vh;overflow:auto;display:grid;gap:8px">' + L.map(x => `<button class="鈕" value="${+x.at}">${日時(x.at)}${x.m && x.m !== 雲.機 ? '（另一支手機）' : ''}<br><small>誤報 ${+x.數[0]}、我的點 ${+x.數[1]}、紀錄 ${+x.數[2]}</small></button>`).join('') + '</div>', [['取消', '', '']]);
+  if (!日) return false; 套用(await 雲.拿(+日)); 說('已還原'); return true;
 }
 async function 雲通(鑰) {
   雲.開通(鑰); 雲.等選 = true; // 先看雲端有沒有舊資料，不要讓空手機蓋過去
   try { const L = await 雲.清單(), 空 = !E.鎖點.length && !E.地點.length && !E.紀錄.length; if (空 && L.some(x => x.數.some(n => n))) await 雲選(); }
   catch (e) { 雲.錯 = e.message; if (/專用連結/.test(e.message)) { 雲.開通(''); 雲.等選 = false; 更新雲卡(); return 說(e.message); } }
-  雲.等選 = false; const 好 = await 雲.傳(true, true); if (在 === '警報') 畫警報(); 說(好 ? '自動備份已開通，第一份備份好了' : '已開通，等有網路會自己備份');
+  雲.等選 = false; const 好 = await 雲.傳(true, true); if (在 === '警報') 畫警報(); 說(好 ? '自動備份已開通，第一份備份好了' : 雲.空 ? '自動備份已開通，有資料就會開始備份' : '已開通，等有網路會自己備份');
 }
 
 // ---- 操作 ----
@@ -429,7 +431,7 @@ const 做 = {
     i.onchange = async () => { try { 套用(JSON.parse(await i.files[0].text())); 說('已還原'); } catch (e) { console.log(e); 說('這不是 R8 中文版的備份檔'); } };
     i.click();
   },
-  async 雲傳() { 說('備份中'); 說(await 雲.傳(true, true) ? '已備份到雲端' : 雲.錯 || '正在備份，等一下'); },
+  async 雲傳() { 說('備份中'); 說(await 雲.傳(true, true) ? '已備份到雲端' : 雲.錯 || 雲.空 && '這支手機還沒有資料，先不備份' || '正在備份，等一下'); },
   async 雲還原() { try { await 雲選(); } catch (e) { 說(e.message); } },
   async 雲開通() { if (await 問('貼上專用連結', '<textarea id="鑰文" rows="3" aria-label="專用連結"></textarea>', [['取消', '', ''], ['開通', '主', '是']]) !== '是') return; const 鑰 = 找鑰($('#鑰文').value.trim()); if (!鑰) return 說('這不是備份的專用連結'); await 雲通(鑰); },
   async 還原() {
@@ -497,4 +499,5 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 畫();
 if (new URLSearchParams(location.search).has('demo')) 開始(示範);
 { const 鑰 = 找鑰(location.hash); if (鑰) { history.replaceState(null, '', location.pathname + location.search); if (鑰 !== 雲.鑰) 雲通(鑰); } }
+if (斷於) setTimeout(() => 斷於 && 唸('R8 剛剛斷了，請重新連接', 3), 800);
 window.__r8 = { E, 雲, 打包, 套用, 收, 藍牙, get 圖() { return 圖; }, get 我點() { return 我點; }, get 景() { return 景; }, 景走, get blob() { return blob; } }; // 測試用
