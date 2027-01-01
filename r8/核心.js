@@ -256,6 +256,9 @@ export class 引擎 {
     this.鎖點.push({ id: now + '-' + s.mhz, band: s.band, mhz: s.mhz, lat: this.pos.lat, lng: this.pos.lng, 次: 1, 鎖: true, 手動: true, 時: now });
     return { 鎖: true, 指令: `BTreqMMEM:1,${mhz}` };
   }
+  要閃(s) { // K 頻常是旁邊的車或自動門：疑似測速或很強才閃紅
+    return !!s && !s.因 && s.mute === 1 && !!(s.雷射 || s.band === 'Ka' || (s.band === 'K' && (s.bars >= 6 || this.分類(s)?.類 === '測速')));
+  }
   台詞(e) {
     const o = this.偏好;
     if (e.t === '解除') return o.說解除 ? '警報解除' : '';
