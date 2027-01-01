@@ -6,7 +6,7 @@ import { 測速點, 測速點日期 } from './測速點.js';
 import { 區間表 } from './區間表.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
-const 網頁版 = '1/1-32'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/1-33'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -309,7 +309,7 @@ const 頁面 = {
   紀錄() {
     const t = E.行程, 分 = t ? Math.round(((已連() ? Date.now() : t.末 ?? t.起) - t.起) / 60000) : 0, 靜 = 靜地列();
     return `<h1>紀錄</h1>${t ? `<div class="卡"><div class="行"><span>${已連() ? '本趟' : '上一趟'}<small>${分} 分鐘，${程(t.距離)}</small></span><span>Ka ${t.Ka}　K ${t.K}　X ${t.X}${E.偏好.雷射 ? `　雷射 ${t.雷射}` : ''}　其他 ${t.其他}</span></div><div class="行"><span>自動靜音</span><span>${t.靜音} 次</span></div>${t.停 ? `<div class="行"><span>網頁停住，沒有提醒</span><span class="K">${多久(t.停)}</span></div>` : ''}</div>` : ''}${靜 ? `<h2>這趟沒叫的誤報地點</h2><p class="小">停好車再看。不是自動門、覺得像測速的，按「學錯了」下次就會叫。</p><div class="卡">${靜}</div>` : ''}
-    <h2>警報（${E.紀錄.length}）</h2><p class="小">停好車再標。標過的頻率，下次會顯示並唸出「疑似測速」或「疑似干擾」；干擾只是提醒你，不會自動靜音。</p><div class="卡">${E.紀錄.slice(0, 看幾筆).map(r => `<div class="行"><span><b class="${['Ka', 'K', 'X', '雷射'].includes(r.band) ? r.band : '他'}">${r.band}</b> ${r.mhz ? (r.mhz / 1000).toFixed(3) : 安(r.槍)}<small>${new Date(r.時).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}　${方向名稱[r.dir] || ''}　最強 ${r.峰} 格　${r.秒} 秒${r.速 != null ? `　${速字(r.速)}${公() ? ' 公里/時' : ' mph'}` : ''}</small></span><span class="小">${r.因 || '有響'}</span>${r.mhz ? `<div class="報"><button class="鈕 ${r.報 === '測速' ? '選' : ''}" aria-pressed="${r.報 === '測速'}" data-報="測速" data-時="${r.時}" data-頻="${r.mhz}">是測速</button><button class="鈕 ${r.報 === '干擾' ? '選' : ''}" aria-pressed="${r.報 === '干擾'}" data-報="干擾" data-時="${r.時}" data-頻="${r.mhz}">是干擾</button></div>` : ''}</div>`).join('') || '<div class="行 小">還沒有警報</div>'}</div>
+    <h2>警報（${E.紀錄.length}）</h2><p class="小">停好車再標。標過的頻率，下次會顯示並唸出「疑似測速」或「疑似干擾」；干擾只是提醒你，不會自動靜音。</p><div class="卡">${E.紀錄.slice(0, 看幾筆).map(r => `<div class="行"><span><b class="${['Ka', 'K', 'X', '雷射'].includes(r.band) ? r.band : '他'}">${r.band}</b> ${r.mhz ? (r.mhz / 1000).toFixed(3) : 安(r.槍)}<small>${new Date(r.時).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}　${方向名稱[r.dir] || ''}　最強 ${r.峰} 格　${r.秒} 秒${r.速 != null ? `　${速字(r.速)}${公() ? ' 公里/時' : ' mph'}` : ''}</small></span><span class="小">${r.因 || '有響'}</span>${r.mhz || r.lat != null ? `<div class="報">${r.mhz ? `<button class="鈕 ${r.報 === '測速' ? '選' : ''}" aria-pressed="${r.報 === '測速'}" data-報="測速" data-時="${r.時}" data-頻="${r.mhz}">是測速</button><button class="鈕 ${r.報 === '干擾' ? '選' : ''}" aria-pressed="${r.報 === '干擾'}" data-報="干擾" data-時="${r.時}" data-頻="${r.mhz}">是干擾</button>` : ''}${r.lat != null ? `<button class="鈕" data-看錄="${r.時}" data-頻="${r.mhz}">看地圖</button>` : ''}</div>` : ''}</div>`).join('') || '<div class="行 小">還沒有警報</div>'}</div>
     ${E.紀錄.length > 看幾筆 ? `<button class="鈕" style="margin:14px 10px 0 0" data-做="多看">再看 200 筆（還有 ${E.紀錄.length - 看幾筆}）</button>` : ''}${E.紀錄.length ? '<button class="鈕 險" style="margin-top:14px" data-做="清紀錄">清除紀錄</button>' : ''}
     <h2>頻率清單（${E.頻率.length}）</h2><p class="小">已內建台灣車友回報的 ${頻率表.length} 個頻率（${頻率表日期}）。同一個頻率測速和干擾都有人回報時，一律當「疑似測速」。</p><div class="卡">${E.頻率.map((f, i) => `<div class="行"><span>${f.band} ${(f.mhz / 1000).toFixed(4).replace(/0$/, '')}<small>${f.源 === '我' ? `你回報 ${f.次} 次` : '匯入'}　±${f.誤差} MHz</small></span><span class="分 ${f.類}">${f.類}</span><button class="鈕 險" data-刪頻="${i}">刪除</button></div>`).join('') || '<div class="行 小">還沒有。在上面的警報標「是測速／是干擾」，或貼上車友的清單</div>'}</div><div class="排" style="margin-top:14px"><button class="鈕" data-做="貼頻率">貼上頻率清單</button></div>`;
   },
@@ -351,13 +351,14 @@ function 標我() { // 藍點跟著走；手指拖過地圖就不再拉回來，
 async function 畫圖() {
   L ??= await import('./leaflet/leaflet-src.esm.js'); if (在 !== '地點' || 圖) return;
   跟 = !看點; const 中 = 看點 ?? 我 ?? E.pos ?? E.地點[0] ?? E.鎖點[0] ?? { lat: 24.2, lng: 120.55 };
-  圖 = L.map('圖', { preferCanvas: true }).setView([中.lat, 中.lng], 看點 ? 17 : 15); 看點 = null;
+  圖 = L.map('圖', { preferCanvas: true }).setView([中.lat, 中.lng], 看點 ? 17 : 15); const 看 = 看點; 看點 = null;
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(圖);
   const 點 = (p, c, t, r = 7) => L.circleMarker([p.lat, p.lng], { radius: r, color: '#fff', weight: 1.5, fillColor: c, fillOpacity: 1 }).addTo(圖).bindPopup(t);
   if (E.偏好.固定) for (const g of E.固定點) 點(g, '#ff9500', `${g.名}${g.速限 ? ` 速限 ${g.速限}` : ''}<br>${安(g.說明)}`, 6);
   for (const k of E.鎖點) 點(k, k.鎖 ? '#30b94a' : '#8e8e93', `${k.band} ${(k.mhz / 1000).toFixed(3)}<br>${k.鎖 ? '已鎖定' : 鎖況(k)}<br><button data-刪鎖="${安(k.id)}">刪除</button>`);
   for (const g of E.地點) 點(g, '#ff3b30', 安(g.名), 9);
   圖.on('dragstart', () => { 跟 = false; }); 標我();
+  if (看) L.circleMarker([看.lat, 看.lng], { radius: 12, color: '#fff', weight: 3, fillColor: '#bf5af2', fillOpacity: 1 }).addTo(圖).bindPopup(`${安(看.band)}${看.mhz ? ' ' + (看.mhz / 1000).toFixed(3) : ''}<br>${日時(看.時)}<br>最強 ${+看.峰} 格${看.速 != null ? `　${速字(看.速)}${公() ? ' 公里/時' : ' mph'}` : ''}`, { autoPanPadding: [70, 60] }).openPopup();
   圖.on('click', e => 新地點(e.latlng));
 }
 async function 新地點(p) {
@@ -447,7 +448,7 @@ document.addEventListener('click', async e => {
   const d = b.dataset;
   if (d.頁) { 看幾筆 = 200; 在 = d.頁; 頁.innerHTML = ''; 畫(); 頁.scrollTop = 0; }
   else if (d.做) 做[d.做]();
-  else if (d.看) { 看點 = E.行程?.靜地?.[+d.看] ?? null; 在 = '地點'; 頁.innerHTML = ''; 畫(); 頁.scrollTop = 0; }
+  else if (d.看 || d.看錄) { 看點 = d.看 ? E.行程?.靜地?.[+d.看] ?? null : E.紀錄.find(r => r.時 === +d.看錄 && r.mhz === +d.頻) ?? null; 在 = '地點'; 頁.innerHTML = ''; 畫(); 頁.scrollTop = 0; }
   else if (d.錯) { const y = 頁.scrollTop; E.學錯(d.錯); if (連?.示範) E.改過 = false; else 存資料(); 畫(); 頁.scrollTop = y; 說('已恢復，下次會叫，也不會再自動學'); }
   else if (d.刪地) { E.地點.splice(+d.刪地, 1); 存資料(); 畫(); }
   else if (d.報) { const r = E.紀錄.find(r => r.時 === +d.時 && r.mhz === +d.頻); if (r) { const y = 頁.scrollTop; E.回報(r, d.報); 存資料(); 畫(); 頁.scrollTop = y; } }
