@@ -109,7 +109,17 @@ export class 引擎 {
     this.我靜音 = false; this.手動靜音 = false; this.上次指令 = -1e9;
     this.行程 = null; this.改過 = false; this.在聽 = true; // R8 有在送資料；沒有的話開過去沒響不算數
   }
-  開始行程(now) { this.行程 = { 起: now, 距離: 0, Ka: 0, K: 0, X: 0, 雷射: 0, 其他: 0, 靜音: 0 }; }
+  開始行程(now) { // 藍牙斷一下、中途停車 30 分鐘內都算同一趟
+    if (this.行程 && now - (this.行程.末 ?? this.行程.起) < 30 * 60e3) { this.行程.末 = now; return; }
+    this.行程 = { 起: now, 距離: 0, Ka: 0, K: 0, X: 0, 雷射: 0, 其他: 0, 靜音: 0, 停: 0, 靜地: [], 末: now }; }
+  // 這趟因為「誤報地點」沒叫的地方，留給人事後檢查有沒有學錯
+  記靜(s, now) {
+    const k = this.找鎖點(s); if (!k || !this.行程) return; const L = this.行程.靜地 ??= []; let x = L.find(x => x.id === k.id);
+    if (!x) { if (L.length >= 100) return; L.push(x = { id: k.id, band: k.band, mhz: k.mhz, lat: k.lat, lng: k.lng, 手動: !!k.手動, 次: 0, 峰: 0 }); }
+    if (s.記過 !== x) { s.記過 = x; x.次++; x.時 = now; this.改過 = true; } x.峰 = Math.max(x.峰, s.bars);
+  }
+  學錯(id) { const k = this.鎖點.find(k => k.id === id); if (!k) return; if (k.手動) this.鎖點 = this.鎖點.filter(x => x !== k); else { k.鎖 = false; k.別學 = true; } this.改過 = true; }
+  漏聽() { for (const k of this.鎖點) if (k._近) k._近.聾 = true; } // 網頁停過：這次經過沒聽到不算數
 
   // 位置 p={lat,lng,acc}；speed 公里/時（不知道給 null）；course 度
   移動(p, speed, course, now) {
@@ -234,7 +244,7 @@ export class 引擎 {
   }
   // 每收到一包警報、或每半秒叫一次（list 給 null＝沒有新資料，只重新判斷）
   更新(list, now) {
-    const ev = [];
+    const ev = []; if (this.行程 && this.在聽) this.行程.末 = now;
     if (list) {
       if (!this.偏好.雷射) list = list.filter(a => !a.雷射);
       const 配過 = new Set();
@@ -258,7 +268,7 @@ export class 引擎 {
     if (活.length) this.有過 = true;
     for (const s of 活) {
       const 前 = s.因; s.因 = this.原因(s, now);
-      if (s.因) s.曾因 = s.因;
+      if (s.因) s.曾因 = s.因; if (s.因 === '誤報地點') this.記靜(s, now);
       if (!s.因 && s.mute === 1) s.叫過 = true;
       if (s.新 && !s.因 && s.mute !== 3 && s.mute !== 4 && now - s.起 >= this.偏好.延遲 * 1000) { s.新 = false; ev.push({ t: '新', s }); }
       else if (!s.新 && !s.因 && !s.喊過 && this.偏好.變強開 && s.bars >= this.偏好.變強 && s.峰 > 0 && now - s.起 > 3000 && !s.雷射) { s.喊過 = true; ev.push({ t: '變強', s }); }
