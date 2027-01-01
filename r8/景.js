@@ -25,10 +25,12 @@ async function 樣式() {
     }
   }
   const 字 = s.layers.findIndex(l => l.type === 'symbol' && /highway_name/.test(l.id)), 字型 = s.layers[字]?.layout?.['text-font'] ?? ['Noto Sans Regular'];
-  s.layers.splice(字 < 0 ? s.layers.length : 字, 0, { id: '房', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14.5, paint: { 'fill-extrusion-color': '#556b8f', 'fill-extrusion-height': ['max', ['coalesce', ['get', 'render_height'], 0], 13], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': 1 } });
+  s.layers.splice(字 < 0 ? s.layers.length : 字, 0, { id: '房', type: 'fill-extrusion', source: '房', minzoom: 14.5, paint: { 'fill-extrusion-color': '#556b8f', 'fill-extrusion-height': ['get', '高'], 'fill-extrusion-base': ['get', '底'], 'fill-extrusion-opacity': 1 } });
   s.layers.splice(1, 0, { id: '草', type: 'fill', source: 'openmaptiles', 'source-layer': 'landcover', filter: ['match', ['get', 'class'], ['grass', 'farmland'], true, false], paint: { 'fill-color': ['match', ['get', 'subclass'], ['park', 'garden'], '#285d57', '#315853'] } });
   s.layers.push({ id: '店家', type: 'symbol', source: 'openmaptiles', 'source-layer': 'poi', minzoom: 15.6, filter: ['all', ['has', 'name'], ['match', ['get', 'class'], [...食, ...店, ...園, ...灰], true, false]], layout: { 'icon-image': ['match', ['get', 'class'], 食, '食', 店, '店', 園, '園', '灰'], 'icon-size': .78, 'text-field': ['coalesce', ['get', 'name:zh-Hant'], ['get', 'name']], 'text-font': 字型, 'text-size': 11.5, 'text-variable-anchor': ['left', 'right'], 'text-radial-offset': 1.05, 'text-max-width': 20, 'symbol-sort-key': ['get', 'rank'] }, paint: { 'text-color': ['match', ['get', 'class'], 食, '#ffae78', 店, '#f3df85', 園, '#9be29a', '#d3d8e0'], 'text-halo-color': '#1d2638', 'text-halo-width': 1.5 } });
-  s.light = { anchor: 'viewport', color: '#fff', intensity: .22 }; // 房子側面不要太黑
+  s.light = { anchor: 'viewport', color: '#fff', intensity: .38 }; // 屋頂亮、側面暗，才有立體感
+  s.sources.房 = { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, maxzoom: 15, buffer: 8, tolerance: .2 };
+  s.layers.splice(1, 0, { id: '房料', type: 'fill', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14, paint: { 'fill-opacity': 0 } }); // 看不見，只是讓地圖把房子資料載進來
   s.sources.點 = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } };
   s.layers.push({ id: '點', type: 'circle', source: '點', minzoom: 11, filter: ['!', ['has', '圖']], paint: { 'circle-color': ['get', '色'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 5, 16, 15], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } },
     { id: '點字', type: 'symbol', source: '點', minzoom: 14.5, layout: { 'text-field': ['get', '字'], 'text-font': 字型, 'text-size': 14, 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': '#1a1000' } },
@@ -41,6 +43,7 @@ export class 景 {
     this.圖 = new M.Map({ container: this.el, style: await 樣式(), center: [中.lng, 中.lat], zoom: 級[0], pitch: 斜, maxPitch: 65, attributionControl: false, fadeDuration: 0, pixelRatio: Math.min(2, devicePixelRatio) });
     this.圖.on('error', e => { console.log('地圖', e.error?.message); if (!this.好) this.壞(); });
     this.圖.on('load', async () => { this.有圖 = await 載圖(); for (const k in this.有圖) this.加圖(k, this.有圖[k]); this.好 = true; if (this.點料) this.放點(this.點料); this.壞(false); });
+    this.圖.on('sourcedata', e => { if (e.sourceId === 'openmaptiles' && e.tile) this.等蓋(); }); this.圖.on('moveend', () => { const c = this.圖.getCenter(); if (!this.蓋在 || c.distanceTo(this.蓋在) > 300) this.等蓋(); });
     this.圖.on('dragstart', () => { this.跟 = false; this.拖時 = Date.now(); this.拖(); });
     this.圖.on('dragend', () => { this.拖時 = Date.now(); });
     const d = document.createElement('div'); d.className = '我車'; const 圖 = this.車圖 = document.createElement('i'), 試 = new Image(); d.append(圖); // 72 個方向的 3D 車，由 車標模型/產生車標.cjs 算出來
@@ -53,6 +56,20 @@ export class 景 {
     const a = this.el.getBoundingClientRect(), h = a.height, 橫 = a.width > h, y = h * (橫 ? .62 : .66), 左 = 橫 && 條 ? Math.round(條.right) : 0;
     const v = { top: 0, bottom: 0, left: 左, right: 左 ? 110 : 0 }, k = JSON.stringify([v, h]);
     if (k === this.白 || !this.圖) return; this.白 = k; this.低 = y - h / 2; this.圖.setVerticalFieldOfView(2 * Math.atan(h / 2 / 視距) * 180 / Math.PI); if (this.跟 && this.位) this.圖.jumpTo({ ...this.看(), padding: v }); else this.圖.setPadding(v);
+  }
+  等蓋() { this.蓋鐘 ??= setTimeout(() => { this.蓋鐘 = null; this.蓋房(); }, 500); }
+  蓋房() { // 開放地圖把整片房子併成一塊，又大多沒有樓高：拆成一棟一棟，沒樓高的用 9～16 公尺錯開（假的，只是好看）。同一棟每次都一樣高
+    if (!this.圖?.getSource('房') || this.圖.getZoom() < 14.3) return; const c = this.蓋在 = this.圖.getCenter(), 經 = .016, 緯 = .0145, 看過 = new Set(), 出 = [];
+    for (const f of this.圖.querySourceFeatures('openmaptiles', { sourceLayer: 'building' })) {
+      const 真 = f.properties.render_height, g = f.geometry;
+      for (const 塊 of g.type === 'Polygon' ? [g.coordinates] : g.coordinates) {
+        const [x, y] = 塊[0][0]; if (Math.abs(x - c.lng) > 經 || Math.abs(y - c.lat) > 緯) continue;
+        const k = x.toFixed(6) + y.toFixed(6) + 塊[0].length; if (看過.has(k)) continue; 看過.add(k);
+        const 亂 = Math.abs(Math.round(x * 1e5) * 7919 + Math.round(y * 1e5) * 104729) % 97 / 96;
+        出.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: 塊 }, properties: { 高: 真 > 6 ? 真 : Math.round((9 + 亂 * 7) * 10) / 10, 底: f.properties.render_min_height || 0 } });
+      }
+    }
+    const 碼 = 出.length + '|' + c.lng.toFixed(3) + c.lat.toFixed(3); if (碼 === this.蓋碼) return; this.蓋碼 = 碼; this.圖.getSource('房').setData({ type: 'FeatureCollection', features: 出 });
   }
   看() { // 車要在畫面中間往下「低」像素的地方：地圖中心就放在車前方，鏡頭才跟 R8 Companion 一樣
     const zoom = 級[this.檔 ?? 0], b = this.向 * Math.PI / 180, p = 斜 * Math.PI / 180, c = M.MercatorCoordinate.fromLngLat(this.位), 遠 = this.低 * 視距 / (視距 * Math.cos(p) + this.低 * Math.sin(p)) / (512 * 2 ** zoom);
