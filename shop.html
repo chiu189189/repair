@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<!-- 店裡查價（2027-01-01）：給店裡的手機「加入主畫面」用，不進選單、不收錄。頁面裡沒有通行碼，通行碼只在連結 # 後面。
+     第一次用 #new=通行碼 打開 → 網址換成 #shop=通行碼 並教怎麼加；主畫面存到的是 #shop=，點圖示就直接進價目表開通 -->
+<script>
+var H=location.hash.match(/^#(new|shop)=([0-9a-f]{32})$/), K=H&&H[2];
+if(K&&(H[1]==="shop"||navigator.standalone)) location.replace("quote.html#shop="+K);
+else if(K) history.replaceState(null,"",location.pathname+"#shop="+K);
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="店裡查價">
+<title>店裡查價</title>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+body{margin:0;background:#f5f4f0;color:#1e1b14;font:18px/1.7 -apple-system,"PingFang TC",sans-serif}
+main{max-width:420px;margin:0 auto;padding:48px 24px}
+h1{font-size:28px;margin:0 0 20px}
+ol{padding-left:1.4em;margin:0 0 28px}li{margin:0 0 12px}
+svg{width:20px;height:20px;vertical-align:-3px}
+a{display:block;text-align:center;background:#1e1b14;color:#fff;text-decoration:none;font-weight:700;padding:14px;border-radius:12px}
+</style>
+</head>
+<body>
+<main>
+<h1>把查價放到桌面</h1>
+<div id="how">
+<ol>
+<li>按 Safari 的「分享」<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>（看不到就先按「⋯」）</li>
+<li>往下找「加入主畫面」</li>
+<li>按「加入」</li>
+</ol>
+<p>之後點桌面的「店裡查價」，就不限台數。</p>
+<a id="go" href="quote.html">先直接查價</a>
+</div>
+</main>
+<script>
+if(K) document.getElementById("go").href="quote.html#shop="+K;
+else document.getElementById("how").innerHTML='<p>這個連結不完整，請用店裡的專用連結打開。</p><a href="quote.html">看維修價目</a>';
+</script>
+</body>
+</html>
