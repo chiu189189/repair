@@ -339,7 +339,8 @@ export class 引擎 {
     if (s.雷射) return null;
     const k = this.找鎖點(s), 像 = this.分類(s)?.類 === '測速';
     if (k && !k.手動 && s.bars > (k.峰 ?? 8) + 2) s.太強 = true; // 比學到的強很多，可能是真的測速：這次照叫到底
-    if (k && (k.手動 || (!像 && !s.太強))) return '誤報地點';
+    if (k && !k.手動 && (s.bars >= 6 || this.近移動(this.pos))) s.必叫 = true; // 自動學的只准靜弱訊號：6 格以上、或車開到流動測速點旁邊，這次就叫到底
+    if (k && (k.手動 || (!像 && !s.太強 && !s.必叫))) return '誤報地點';
     if (像) return null; // 像真的測速就一律照叫
     if (s.dir === 'R' && ((s.band === 'K' && o.後K) || (s.band === 'X' && o.後X))) return '後方靜音';
     if (o.低速開 && this.speed != null && this.speed < o.低速 && (s.band === 'X' || (s.band === 'K' && o.低速含K) || (s.band === 'Ka' && o.低速含Ka))) return '低速靜音';
@@ -375,7 +376,7 @@ export class 引擎 {
     if (活.length) this.有過 = true;
     for (const s of 活) {
       s.因 = this.原因(s, now);
-      if (s.因 === '誤報地點' || s.太強) for (let k; (k = this.找鎖點(s)) && !k.手動;) { const 錯 = this.鎖錯(k), 由 = 錯 || (s.太強 ? `這次 ${s.bars} 格，平常最多 ${k.峰 ?? '?'} 格` : ''); if (!由) break; ev.push(this.自解(k, 由, 錯 ? 2 : 1)); s.因 = this.原因(s, now); } // 同一處可能有兩個重疊的鎖，要全部解開
+      if (s.因 === '誤報地點' || s.太強 || s.必叫) for (let k; (k = this.找鎖點(s)) && !k.手動;) { const 錯 = this.鎖錯(k), 由 = 錯 || (s.太強 ? `這次 ${s.bars} 格，平常最多 ${k.峰 ?? '?'} 格` : ''); if (!由) break; ev.push(this.自解(k, 由, 錯 ? 2 : 1)); s.因 = this.原因(s, now); } // 同一處可能有兩個重疊的鎖，要全部解開
       if (s.因) s.曾因 = s.因; if (s.因 === '誤報地點') this.記靜(s, now);
       if (!s.因 && s.mute === 1) s.叫過 = true;
       if (s.新 && !s.因 && s.mute !== 3 && s.mute !== 4 && now - s.起 >= this.偏好.延遲 * 1000) { s.新 = false; ev.push({ t: '新', s }); }
