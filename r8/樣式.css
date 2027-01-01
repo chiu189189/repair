@@ -42,7 +42,7 @@ button.橫{display:block;width:100%;border:0;font:inherit;font-weight:600;text-a
 .次{display:grid;gap:5px;margin-top:10px}
 .次>div{display:grid;grid-template-columns:34px auto 1fr 24px;align-items:center;gap:0 10px;border-radius:12px;background:#111;padding:5px 12px;line-height:1.1;font-variant-numeric:tabular-nums}.次 span{font-size:30px;font-weight:800;color:#fff}.次 .靜了 span{color:inherit}.次 .格{display:flex;gap:3px}.次 .格 i{flex:1;height:20px;border-radius:3px;background:#3a4564}.次 .格 i.亮{background:currentColor}
 .次 svg{width:24px;height:24px;fill:currentColor}.次 b{font-size:26px;font-weight:800}
-.操{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.操{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.操:empty{margin:0}
 .操 .鈕{min-height:66px;font-size:22px;font-weight:600}
 .尾{font-size:13px;color:var(--灰);text-align:center;margin-top:4px}
 .K,.雷射,.超{color:#ff5147}.Ka{color:var(--黃)}.提{color:#ff9f0a}.X{color:var(--藍)}.他{color:#d68cff}.靜了{color:#8e8e93!important}
@@ -143,7 +143,7 @@ main.地圖版{position:relative;z-index:1;pointer-events:none;-webkit-mask-imag
 body:has(main.閃){--亮:#e6210f;--暗:#1a0403}body:has(main.閃.黃){--亮:#ffd60a;--暗:#a87c00}
 #景{isolation:isolate}/* 顏色只蓋地圖，不能蓋到字 */
 .有景:has(main.閃) #景::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:var(--亮);opacity:.6}
-main.閃:not(.地圖版){background:none}body:has(main.閃:not(.地圖版)){background:var(--亮)}body:has(main.閃:not(.地圖版)) nav{background:none!important}
+main.閃:not(.地圖版){background:none}body:has(main.閃:not(.地圖版)){background:var(--亮)}body:has(main.閃) nav{background:none!important}/* 最底下也要閃滿；最上面時間那塊是 Bluefy 畫的，網頁改不到 */
 @media (prefers-reduced-motion:no-preference){.有景:has(main.閃) #景::before{animation:罩閃 .2s ease-in-out infinite alternate}body:has(main.閃:not(.地圖版)){animation:全閃 .2s ease-in-out infinite alternate}@keyframes 罩閃{from{opacity:.06}to{opacity:.72}}@keyframes 全閃{from{background-color:var(--暗)}to{background-color:var(--亮)}}}
 main.地圖版.閃{background:none}.閃 .圖警 .條{background:#0a1228b8}
 main.閃{--字:#fff}main.閃.黃:not(.地圖版){--字:#000}
