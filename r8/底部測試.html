@@ -1,0 +1,20 @@
+<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>底部測試</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#1a1a1a;color:#fff;font:18px/1.5 -apple-system,"PingFang TC",sans-serif}
+main{padding:12px 16px}.鈕們{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin:12px 0}button{font:700 26px/1 inherit;min-height:64px;border:0;border-radius:12px;background:#38383b;color:#fff}button.選{background:#ffd60a;color:#222}
+pre{font:14px/1.5 ui-monospace,monospace;white-space:pre-wrap;color:#c7c7cc}
+#底{background:#0a8f35;text-align:center;font-weight:700;height:96px;display:flex;flex-direction:column;justify-content:space-between;padding:6px;z-index:9}
+/* 1 現在的做法 */ .法1{height:100%}.法1 body{height:100dvh;overflow:hidden}.法1 #底{position:fixed;left:0;right:0;bottom:0}
+/* 2 固定元件往下伸 */ .法2{height:100%}.法2 body{height:100dvh;overflow:hidden}.法2 #底{position:fixed;left:0;right:0;bottom:calc(-1*var(--深))}
+/* 3 網頁本身拉高，不准裁掉 */ .法3 body{position:relative;height:calc(100dvh + var(--深));overflow:visible}.法3 #底{position:absolute;left:0;right:0;bottom:0}
+/* 4 用最大高度 */ .法4 body{position:relative;height:100lvh;overflow:visible}.法4 #底{position:absolute;left:0;right:0;bottom:0}
+</style></head><body><main><b>底部測試</b><br>1、2、3、4 各按一次，看哪個號碼的<b style="color:#35e04a">綠色</b>會鋪到螢幕最底。
+<div class="鈕們"><button>1</button><button>2</button><button>3</button><button>4</button></div><pre id="數"></pre></main><div id="底"><span>綠色上緣</span><span>最底這行看得到嗎</span></div>
+<div id="量" style="position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)"></div>
+<script>
+const 根=document.documentElement,鈕=[...document.querySelectorAll('button')],高=u=>{const d=document.createElement('div');d.style.cssText='position:absolute;visibility:hidden;width:1px;height:100'+u;document.body.append(d);const h=d.offsetHeight;d.remove();return h};
+function 用(n){根.className='法'+n;鈕.forEach((b,i)=>b.classList.toggle('選',i===n-1));scrollTo(0,0);寫(n)}
+function 寫(n){const c=getComputedStyle(document.getElementById('量')),下=parseFloat(c.paddingBottom)||0;根.style.setProperty('--深',(下||34)+'px');
+document.getElementById('數').textContent=`做法 ${n}\n螢幕 ${screen.width}x${screen.height}　網頁 ${innerWidth}x${innerHeight}\nvh ${高('vh')}　svh ${高('svh')}　dvh ${高('dvh')}　lvh ${高('lvh')}\n安全區 上 ${c.paddingTop}　下 ${c.paddingBottom}\n可視 ${Math.round(visualViewport.height)}　偏移 ${Math.round(visualViewport.offsetTop)}`}
+鈕.forEach((b,i)=>b.onclick=()=>用(i+1));addEventListener('resize',()=>寫(根.className.slice(1)));用(1);
+</script></body></html>
