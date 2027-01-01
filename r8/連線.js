@@ -8,30 +8,50 @@ export class 藍牙 {
   static 可用() { return !!navigator.bluetooth?.requestDevice; }
   排(f) { const p = this.隊.then(f); this.隊 = p.catch(() => {}); return p; } // 藍牙一次只能做一件事
   async 選() {
-    this.dev = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'R8' }], optionalServices: [UUID.data, UUID.cmd, 'device_information'] });
+    this.dev = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'R8' }], optionalServices: [UUID.data, UUID.cmd, '0000180a-0000-1000-8000-00805f9b34fb'] });
     this.dev.addEventListener('gattserverdisconnected', () => this.斷了());
     this.要連 = true; await this.連();
   }
+  static 期限 = 45000; // 等使用者按配對、R8 完成綁定的時間
   async 連() {
-    if (this.連中) return; this.連中 = true;
+    if (this.連中) return; this.連中 = true; const 止 = Date.now() + 藍牙.期限; let 次 = 0;
     try {
-      this.狀況('連線中');
-      const g = await this.dev.gatt.connect();
-      const [d, c] = [await g.getPrimaryService(UUID.data), await g.getPrimaryService(UUID.cmd)];
-      const 訂 = async (svc, 名) => {
-        const ch = await svc.getCharacteristic(UUID[名]);
-        ch.addEventListener('characteristicvaluechanged', e => { const v = e.target.value; if (名 === '狀態') this.狀態時 = Date.now(); this.收(名, new Uint8Array(v.buffer, v.byteOffset, v.byteLength).slice()); });
-        await ch.startNotifications(); return ch;
-      };
-      await 訂(c, '回覆'); this.指令ch = await c.getCharacteristic(UUID.指令); // 先訂回覆，不然收不到答覆
-      await 訂(d, '警報'); this.狀態ch = await 訂(d, '狀態'); this.設定ch = await 訂(d, '設定');
-      let 版本 = '';
-      try { const i = await g.getPrimaryService('device_information'); 版本 = new TextDecoder().decode(await (await i.getCharacteristic('software_revision_string')).readValue()).replace(/\0/g, ''); } catch {}
-      this.狀況('已連線', 版本); await this.讀設定();
-      clearInterval(this.輪); this.狀態時 = Date.now();
-      this.輪 = setInterval(() => { if (Date.now() - this.狀態時 > 3000) this.排(() => this.狀態ch.readValue()).catch(() => {}); }, 1500); // 有些 R8 不主動送狀態
-    } catch (e) { try { this.dev.gatt.disconnect(); } catch {} throw e; }
-    finally { this.連中 = false; }
+      for (;;) { // 還沒配對好時讀寫會被 R8 拒絕、甚至斷線；不要馬上放棄，等一下再從頭來
+        try { await this.一輪(); return; }
+        catch (e) {
+          this.錯 = `${this.步名}：${e?.name || ''} ${e?.message || e}`; console.log('第', ++次, '次', this.錯);
+          if (!this.要連) throw e;
+          if (Date.now() > 止) { try { this.dev.gatt.disconnect(); } catch {} throw e; }
+          this.狀況('配對中'); await 等(1500);
+        }
+      }
+    } finally { this.連中 = false; }
+  }
+  步(名, f, ms = 15000) { this.步名 = 名; let t; return Promise.race([f(), new Promise((_, x) => t = setTimeout(() => x(new Error('等太久沒回應')), ms))]).finally(() => clearTimeout(t)); }
+  async 一輪() {
+    const g = this.dev.gatt;
+    if (!g.connected) { this.狀況('連線中'); await this.步('連接', () => g.connect()); await 等(500); }
+    const d = await this.步('找資料服務', () => g.getPrimaryService(UUID.data));
+    const 拿 = async (svc, 名) => {
+      const ch = await this.步('找' + 名, () => svc.getCharacteristic(UUID[名]));
+      if (!ch._聽) { ch._聽 = true; ch.addEventListener('characteristicvaluechanged', e => { const v = e.target.value; if (!v) return; if (名 === '狀態') this.狀態時 = Date.now(); this.收(名, new Uint8Array(v.buffer, v.byteOffset, v.byteLength).slice()); }); }
+      return ch;
+    };
+    const 警 = await 拿(d, '警報');
+    await this.步('讀警報', () => 警.readValue(), 30000); // 第一次讀會讓 iPhone 跳出配對視窗
+    const c = await this.步('找指令服務', () => g.getPrimaryService(UUID.cmd));
+    const 回 = await 拿(c, '回覆'); await this.步('訂閱回覆', () => 回.startNotifications()); // 先訂回覆，不然收不到答覆
+    this.指令ch = await this.步('找指令', () => c.getCharacteristic(UUID.指令));
+    await this.步('訂閱警報', () => 警.startNotifications());
+    this.狀態ch = await 拿(d, '狀態'); this.設定ch = await 拿(d, '設定');
+    for (const [名, ch] of [['狀態', this.狀態ch], ['設定', this.設定ch]]) try { await this.步('訂閱' + 名, () => ch.startNotifications()); } catch (e) { console.log('訂閱不了，改用讀的', 名, e); }
+    let 版本 = '';
+    try { const i = await this.步('版本', () => g.getPrimaryService('0000180a-0000-1000-8000-00805f9b34fb'), 5000), v = await this.步('版本', async () => (await i.getCharacteristic('00002a28-0000-1000-8000-00805f9b34fb')).readValue(), 5000); 版本 = new TextDecoder().decode(v).replace(/\0/g, ''); } catch {}
+    await this.步('讀設定', () => this.設定ch.readValue());
+    if (!this.要連) { g.disconnect(); throw new Error('已取消'); }
+    this.狀況('已連線', 版本);
+    clearInterval(this.輪); this.狀態時 = Date.now();
+    this.輪 = setInterval(() => { if (Date.now() - this.狀態時 > 3000) this.排(() => this.狀態ch.readValue()).catch(() => {}); }, 1500); // 有些 R8 不主動送狀態
   }
   async 斷了() {
     clearInterval(this.輪); if (this.連中) return;

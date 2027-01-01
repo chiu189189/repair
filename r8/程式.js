@@ -41,8 +41,9 @@ async function 開始(C) {
   if (連?.示範) { E.鎖點 = 存.讀('鎖點', []); E.紀錄 = 存.讀('紀錄', []); E.改過 = false; }
   連 = new C(收, 狀況);
   try { await 連.選(); } catch (e) {
-    console.log('連線失敗', e); if (e.name !== 'NotFoundError') 說('連不上。請確認 R8 在「BT Pairing」、其他 APP 都關掉');
-    連.斷();
+    console.log('連線失敗', e); const 錯 = 連.錯, 取消 = !錯 || !連.要連; 連.斷();
+    if (!取消) 問('藍牙有找到 R8，但讀不到資料', `<p>請截圖這個畫面給 Claude：</p><p style="color:var(--黃);overflow-wrap:anywhere">${安(錯)}</p><p class="小">可以先試：iPhone「設定 → 藍牙」把 R8 忘記，R8 再進一次 BT Pairing，重新連。</p>`, [['知道了', '主', '']]);
+    else if (e.name !== 'NotFoundError' && !連.示範 && 連.dev === undefined) 說('沒有選到 R8。請確認 R8 在「BT Pairing」、其他 APP 都關掉');
   }
 }
 const 送 = s => 連 && 已連() ? 連.送(s).catch(e => { console.log('送不出去', s, e); 說('指令沒送出去，請再按一次'); }) : 說('還沒連上 R8');
@@ -133,7 +134,7 @@ function 畫警報() {
   if (過) 橫 += `<div class="橫">這附近你遇過 ${過} 次 Ka／雷射</div>`;
   放('.橫們', 橫);
   const 警 = s && !s.因 && s.mute === 1; 頁.classList.toggle('閃', !!(警 && o.閃爍 && (s.雷射 || s.band === 'Ka')));
-  if (!已連()) 放('.主區', `<div class="待" style="color:#fff">${況 === '未連線' ? '連接你的 R8' : 況}</div>
+  if (!已連()) 放('.主區', `<div class="待" style="color:#fff">${況 === '未連線' ? '連接你的 R8' : 況}</div>${況 === '配對中' ? '<p class="小">iPhone 有跳出配對視窗的話請按「配對」，最多等 45 秒</p>' : ''}
    ${況 === '未連線' ? `<p class="小" style="max-width:300px">第一次要先配對：R8 按 MENU，找到 BT Pairing，再按 MENU 啟動。<br>原本的 R8 Companion 要先完全關掉，R8 一次只能連一個 APP。</p><div class="排" style="width:min(300px,100%)"><button class="鈕 主" data-做="連">連接 R8</button><button class="鈕" data-做="示範">看示範</button></div>` : '<button class="鈕" data-做="斷" style="margin-top:16px">取消</button>'}`);
   else if (!s) 放('.主區', `<div class="待">目前沒有訊號</div><div class="小" style="margin-top:8px">附近 1 公里有 ${E.附近誤報()} 個誤報地點</div>`);
   else {
@@ -291,4 +292,4 @@ window.addEventListener('pagehide', () => { if (E.改過) 存資料(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 畫();
 if (new URLSearchParams(location.search).has('demo')) 開始(示範);
-window.__r8 = { E, 收, get blob() { return blob; } }; // 測試用
+window.__r8 = { E, 收, 藍牙, get blob() { return blob; } }; // 測試用
