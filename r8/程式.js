@@ -7,7 +7,7 @@ import { 執法點, 執法點日期 } from './執法點.js';
 import { 區間表 } from './區間表.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
-const 網頁版 = '1/2-1'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-2'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -239,7 +239,7 @@ function 畫警報() {
      ${o.細強度 && !s.雷射 ? `<div class="細"><b style="width:${Math.min(100, s.raw / 2)}%"></b></div>` : ''}</div>
      ${o.強度條 && !s.雷射 ? `<div class="強" role="img" aria-label="強度 ${s.bars} 格">${色.map((c, i) => `<i style="height:${30 + i * 10}%;${i < s.bars ? `background:${類(s) === '靜了' ? '#8e8e93' : c}` : ''}"></i>`).join('')}</div>` : ''}`);
   }
-  放('.次', (中斷 ? [] : L).slice(1, 4).map(x => `<div class="${類(x)}">${箭(x.dir)} <b>${頻名(x)}</b> ${x.bars}格<br>${赫(x).replace(' GHz', '')}</div>`).join(''));
+  放('.次', (中斷 ? [] : L).slice(1, 4).map(x => `<div class="${類(x)}"><b>${頻名(x)}</b><span>${赫(x).replace(' GHz', '')}</span><i class="格" role="img" aria-label="強度 ${x.bars} 格">${[...Array(8)].map((_, i) => `<i${i < x.bars ? ' class="亮"' : ''}></i>`).join('')}</i>${箭(x.dir)}</div>`).join(''));
   const 鎖 = s && E.找鎖點(s);
   if (圖版) 放('.操', `${景況 === '拖開' ? '<button class="鈕" data-做="跟回">回到我</button>' : ''}${已連() && s && !中斷 ? `${s.雷射 ? '' : `<button class="鈕" data-做="鎖">${鎖 ? '解除誤報' : '這是誤報'}</button>`}<button class="鈕" data-做="靜音">${靜 ? '恢復聲音' : '靜音'}</button>` : ''}`);
   else 放('.操', 已連() ? `<button class="鈕" data-做="靜音" ${s && !中斷 ? '' : 'disabled'}>${靜 ? '恢復聲音' : '靜音'}</button><button class="鈕" data-做="鎖" ${s && !中斷 && !s.雷射 ? '' : 'disabled'}>${鎖 ? '解除誤報' : '這是誤報'}</button>` : '');
