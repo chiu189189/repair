@@ -11,6 +11,7 @@ async function 樣式() {
     if (填[l.id]) l.paint[l.type === 'background' ? 'background-color' : 'fill-color'] = 填[l.id];
     if (/highway_(minor|path)/.test(l.id)) l.paint['line-color'] = '#52667c';
     if (/highway_(major|motorway)_(inner|subtle)/.test(l.id)) l.paint['line-color'] = '#8296b0';
+    if (l['source-layer'] === 'aeroway') l.paint[l.type === 'fill' ? 'fill-color' : 'line-color'] = '#3d5563'; // 機場跑道原本全黑，看起來像車子的影子
     if (/casing/.test(l.id)) l.paint['line-color'] = '#1a2833';
     if (l.type === 'symbol' && l.layout?.['text-field']) {
       l.layout['text-field'] = ['coalesce', ['get', 'name:zh-Hant'], ['get', 'name']]; if (/highway_name/.test(l.id)) l.layout['text-size'] = 15;
@@ -34,7 +35,7 @@ export class 景 {
     this.圖.on('dragend', () => { this.拖時 = Date.now(); });
     const d = document.createElement('div'); d.className = '我車'; const 圖 = this.車圖 = document.createElement('i'), 試 = new Image(); d.append(圖); // 72 個方向的 3D 車，由 車標模型/產生車標.cjs 算出來
     試.onerror = () => { d.innerHTML = '<svg viewBox="0 0 54 54"><path d="M27 8 42 43 27 35 12 43z" fill="#3d9bff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>'; }; 試.src = '車標.webp'; // 車圖載不到就用箭頭
-    this.圖.on('rotate', () => this.轉車());
+    this.圖.on('rotate', () => this.轉車()); this.圖.on('zoom', () => this.縮車()); this.縮車();
     this.車 = new M.Marker({ element: d, rotationAlignment: 'viewport', pitchAlignment: 'viewport' });
     this.留白();
   }
@@ -53,6 +54,7 @@ export class 景 {
     if (舊) this.圖.easeTo({ ...看, duration: 1000, easing: t => t }); else this.圖.jumpTo(看);
   }
   轉車() { const n = ((Math.round((this.向 - this.圖.getBearing()) / 5) % 72) + 72) % 72; if (n !== this.格) { this.格 = n; this.車圖.style.backgroundPosition = `${n % 12 / 11 * 100}% ${Math.floor(n / 12) / 5 * 100}%`; } } // 車頭方向減掉地圖轉的角度，挑對應那一格
-  回() { this.跟 = true; this.拖(); if (this.位) this.圖?.easeTo({ center: this.位, bearing: this.向, duration: 500 }); }
+  縮車() { const k = Math.max(.3, Math.min(1, 2 ** (this.圖.getZoom() - 15.3))).toFixed(3); if (k !== this.倍) { this.倍 = k; this.車圖.style.transform = `scale(${k})`; } } // 開車視角（15.3 以上）原大小，地圖拉遠車跟著變小，最小三成才看得到
+  回() { this.跟 = true; this.拖(); if (this.位) this.圖?.easeTo({ center: this.位, bearing: this.向, zoom: Math.max(16, this.圖.getZoom()), duration: 500 }); }
   關() { this.圖?.remove(); this.圖 = null; }
 }
