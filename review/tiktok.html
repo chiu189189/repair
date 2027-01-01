@@ -64,7 +64,8 @@
   var mb = function (n) { return Math.round(n / 1e6); };
   var download = function () {
     busy = true; btn.textContent = '下載中…'; say('s1', '先停在這頁，不要切走');
-    fetch(d.v).then(function (r) {
+    // no-store 不能拿掉：上面 <video> 的暫存沒有跨網域許可，拿來用會被擋、變成下載失敗
+    fetch(d.v, { cache: 'no-store' }).then(function (r) {
       if (!r.ok) throw new Error(r.status);
       var total = +r.headers.get('content-length') || 0, type = r.headers.get('content-type') || '';
       if (!r.body || !r.body.getReader) return r.blob();
