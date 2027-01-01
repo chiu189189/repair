@@ -6,7 +6,7 @@ import { 測速點, 測速點日期 } from './測速點.js';
 import { 區間表 } from './區間表.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
-const 網頁版 = '1/1-33'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/1-34'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -42,7 +42,7 @@ let 上活 = Date.now(), 上連 = false, 離積 = 0, 離 = null;
 const 多久 = ms => ms < 60e3 ? `${Math.round(ms / 1000)} 秒` : ms < 3600e3 ? `${Math.round(ms / 60e3)} 分鐘` : `${(ms / 3600e3).toFixed(1)} 小時`;
 function 還活著() { const now = Date.now(), 隔 = now - 上活; 上活 = now; if (隔 > 5000 && 上連) { 離積 += 隔; E.漏聽(); } 報離(); }
 function 報離() {
-  if (!離積 || document.hidden) return; const 久 = 離積; 離積 = 0; 離 = { 久, 到: Date.now() + 60e3 };
+  if (!離積 || document.hidden) return; const 久 = 離積; 離積 = 0; 離 = { 久, 到: Date.now() + 10e3 };
   if (E.行程) { E.行程.停 = (E.行程.停 || 0) + 久; E.改過 = true; }
   try { 音?.resume(); } catch {} if (久 < 30 * 60e3) 唸(`剛剛停了${多久(久)}，那段沒有提醒`, 3);
 }
@@ -220,7 +220,7 @@ function 畫警報() {
   if (z) 橫 += 停 ? '<div class="橫 藍">區間測速中，收不到定位，出隧道再算平均</div>' : `<div class="橫 ${z.均 > z.速限 && z.速限 ? '' : '藍'}">區間平均 ${z.均 ?? '--'}${z.速限 ? `，速限 ${z.速限}` : ''}，剩 ${(Math.max(0, z.長 - z.走) / 1000).toFixed(1)} 公里</div>`;
   else if (停) 橫 += `<div class="橫">手機定位中斷${o.固定 ? '，固定測速暫停提醒' : ''}</div>`;
   else if (拒 && 已連() && o.固定) 橫 += '<div class="橫">Bluefy 沒有定位權限，固定測速不會提醒</div>';
-  if (離 && Date.now() < 離.到) 橫 += `<div class="橫">剛剛停了 ${多久(離.久)}，那段沒有提醒。開車時請讓這個畫面開著</div>`;
+  if (離 && Date.now() < 離.到) 橫 += `<button class="橫" data-做="收離">剛剛停了 ${多久(離.久)}，那段沒有提醒。開車時請讓這個畫面開著</button>`;
   if (過) 橫 += `<div class="橫">這附近你遇過 ${過} 次 Ka${o.雷射 ? '／雷射' : ''}</div>`;
   放('.橫們', 橫);
   const 警 = !中斷 && s && !s.因 && s.mute === 1; 頁.classList.toggle('閃', !!(警 && o.閃爍 && E.要閃(s)));
@@ -402,6 +402,7 @@ const 做 = {
   選單() { 選開 = !選開; 畫列(); },
   換版() { E.偏好.地圖 = !E.偏好.地圖; 存偏好(); 在 = '警報'; 頁.innerHTML = ''; 頁.scrollTop = 0; 畫(); },
   跟回() { 景?.回(); },
+  收離() { 離 = null; 畫警報(); },
   async 連線選單() { if (況 === '未連線') return 做.連(); if (await 問(況, `<p class="小">${安(版本) || 'R8'}</p>`, [['關閉', '', ''], ['中斷連線', '險', '斷']]) === '斷') 做.斷(); },
   靜音() { 送(E.按靜音(Date.now())); },
   鎖() {

@@ -28,6 +28,7 @@ h1{font-size:26px;margin:14px 0 8px}h2{font-size:15px;color:var(--黃);margin:22
 .態.好{background:var(--綠);color:#00220a}.態.斷{background:#ff3b30;color:#fff}.主區 .待.斷了{color:#ff6b61}.態.靜{background:var(--黃);color:#2a2200}
 .資{display:flex;justify-content:center;gap:16px;margin-top:8px;font-size:15px;color:#c7c7cc;font-variant-numeric:tabular-nums}
 .橫{border-radius:10px;padding:9px 12px;margin-top:8px;background:#3a1512;color:#ffb3ad;font-weight:600}
+button.橫{display:block;width:100%;border:0;font:inherit;font-weight:600;text-align:inherit}
 .橫.藍{background:#0d2a47;color:#a8d4ff}
 .主區{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .主區 svg.箭{width:96px;height:96px;fill:currentColor}
