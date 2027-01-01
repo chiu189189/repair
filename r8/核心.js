@@ -67,7 +67,7 @@ export const 預設 = {
   低速: 30, 低速開: true, 低速含K: false, 低速含Ka: false, 弱訊號: false, 跟車: false, 後K: false, 後X: true,
   學習K: false, 同步R8: false, 過去提醒: true,
   強度條: true, 細強度: true, 走勢: true, 閃爍: true, 公制: true,
-  語音: true, 語音量: 100, 語速: 110, 語音Ka: true, 語音K: true, 語音X: true, 說頻率: false, 說方向: true, 說分類: true, 說強度: true, 說多個: true, 說連線: true, 說解除: false, 說地點: true,
+  語音: true, 語音量: 100, 語速: 110, 語音Ka: false, 語音K: true, 語音X: true, 說頻率: false, 說K數: true, 說方向: true, 說分類: true, 說強度: true, 說多個: true, 說連線: true, 說解除: false, 說地點: true,
   延遲: 0, 提示音: false, 超速: 110, 超速開: false,
   詞338: 'K A 三三八', 詞347: 'K A 三四七', 詞355: 'K A 三五五', 詞Ka: 'K A 頻', 詞雷射: '雷射！雷射！', 詞K: 'K 頻', 詞X: 'X 頻',
 };
@@ -264,9 +264,10 @@ export class 引擎 {
     if ((s.band === 'Ka' && !o.語音Ka) || (s.band === 'K' && !o.語音K) || (s.band === 'X' && !o.語音X)) return '';
     const 詞 = s.雷射 ? o.詞雷射 : s.band === 'Ka' ? (Math.abs(s.mhz - 33800) < 150 ? o.詞338 : Math.abs(s.mhz - 34700) < 200 ? o.詞347 : Math.abs(s.mhz - 35500) < 150 ? o.詞355 : o.詞Ka) : s.band === 'K' ? o.詞K : s.band === 'X' ? o.詞X : `${s.band} 照相雷達`;
     if (e.t === '變強') return `注意，${詞}變強`;
-    const p = [(o.說方向 && 方向名稱[s.dir] || '') + 詞];
+    const K數 = s.band === 'K' && o.說K數 && s.mhz; // 24.137 唸「二四點一三七」，跟車友頻率表同樣三位
+    const p = [(o.說方向 && 方向名稱[s.dir] || '') + 詞 + (K數 ? ' ' + (s.mhz / 1000).toFixed(3).replace(/./g, c => c === '.' ? '點' : '零一二三四五六七八九'[c]) : '')];
     const c = o.說分類 && this.分類(s); if (c) p.push(`疑似${c.類}`);
-    if (o.說頻率 && s.mhz) p.push((s.mhz / 1000).toFixed(2));
+    if (o.說頻率 && s.mhz && !K數) p.push((s.mhz / 1000).toFixed(2));
     if (o.說強度 && !s.雷射) p.push(s.bars >= 6 ? '很強' : s.bars >= 3 ? '中等' : '微弱');
     const n = this.訊號.filter(x => !x.沒了).length;
     if (o.說多個 && n > 1) p.push(`共 ${n} 個訊號`);
