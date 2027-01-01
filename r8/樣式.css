@@ -42,7 +42,7 @@ h1{font-size:26px;margin:14px 0 8px}h2{font-size:15px;color:var(--黃);margin:22
 .操 .鈕{min-height:66px;font-size:22px;font-weight:600}
 .尾{font-size:13px;color:var(--灰);text-align:center;margin-top:4px}
 .Ka,.雷射{color:var(--紅)}.K{color:#ff9f0a}.X{color:var(--藍)}.他{color:#d68cff}.靜了{color:#8e8e93!important}
-@media (prefers-reduced-motion:no-preference){.閃{animation:閃 .5s steps(2) infinite}@keyframes 閃{50%{background:#5c0f0a}}}
+@media (prefers-reduced-motion:no-preference){.閃{animation:閃 .5s steps(2) infinite}@keyframes 閃{50%{background-color:#5c0f0a}}}
 /* 多了提醒橫條就縮小一點，按鈕才不會被擠掉 */
 @media (orientation:portrait){.警:has(.橫) .主區 svg.箭{width:60px;height:60px}.警:has(.橫) .主區 .頻{font-size:64px}.警:has(.橫) .主區 .赫{font-size:34px}.警:has(.橫) .主區 .因{font-size:19px;min-height:0}.警:has(.橫) .強{height:40px}}
 @media (orientation:portrait) and (max-height:760px){.警:has(.橫) .主區 svg.箭{width:40px;height:40px}.警:has(.橫) .主區 .頻{font-size:44px}.警:has(.橫) .主區 .赫{font-size:26px}.警:has(.橫) .強{height:26px}}
@@ -97,3 +97,6 @@ main{--頂:env(safe-area-inset-top,0px);-webkit-mask-image:linear-gradient(trans
 /* 地圖一直貼著頭頂，所以固定淡進底色；圖例和放大鈕在它上面，照樣看得清楚 */
 #圖::before{content:"";position:absolute;z-index:900;inset:0 0 auto;height:calc(env(safe-area-inset-top,0px) + 64px);background:linear-gradient(#000,transparent);pointer-events:none}
 .內縮 #圖::before{background:linear-gradient(#1a1a1a,#1a1a1a00)}
+/* 警報閃紅：紅色最上緣也淡進底色，跟時間那條接起來 */
+main.閃{background-image:linear-gradient(#000,transparent calc(env(safe-area-inset-top,0px) + 90px))}
+.內縮 main.閃{background-image:linear-gradient(#1a1a1a,#1a1a1a00 90px)}
