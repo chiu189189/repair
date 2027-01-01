@@ -9,7 +9,7 @@ import { 車友桿, 車友黑箱, 車友干擾, 車友干段, 車友日期 } fro
 import { 區間表 } from './區間表.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
-const 網頁版 = '1/2-4'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-5'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -303,7 +303,7 @@ const 頁面 = {
   },
   地點() {
     const 鎖 = E.鎖點.filter(k => k.鎖).length;
-    return `<div class="圖框"><h1>地點</h1><div id="圖"></div><div class="圖例">${[['固定', '測速'], ['移動', '移動測速'], ['紅燈', '闖紅燈'], ['科技', '科技執法、違停']].map(([k, t]) => `<span>${圖標(k)}${t}</span>`).join('')}<span><i style="background:#ff3b30"></i>我加的</span><span><i style="background:#30b94a"></i>誤報</span>${E.偏好.畫紀錄 ? '<span><i style="background:#bf5af2"></i>抓到過的訊號</span>' : ''}${E.偏好.學習K || E.鎖點.some(k => !k.鎖 && !k.別學) ? '<span><i style="background:#8e8e93"></i>學習中</span>' : ''}</div><button class="找我" data-做="找我" aria-label="回到我的位置"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.500"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.800" fill="currentColor"/></svg></button></div>
+    return `<div class="圖框"><h1>地點</h1><div id="圖"></div><div class="圖例">${[['固定', '測速'], ['移動', '移動測速'], ['紅燈', '闖紅燈'], ['科技', '科技執法、違停']].map(([k, t]) => `<span>${圖標(k)}${t}</span>`).join('')}<span><i style="background:#ff3b30"></i>我加的</span><span><i style="background:#30b94a"></i>誤報</span>${E.偏好.畫紀錄 ? '<span><i style="background:#bf5af2"></i>抓到過的訊號</span>' : ''}${E.偏好.學習K || E.鎖點.some(k => !k.鎖 && !k.別學) ? '<span><i style="background:#8e8e93"></i>學習中</span>' : ''}</div><button class="找我" data-做="找我" aria-label="回到我的位置"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.500"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.800" fill="currentColor"/></svg></button><button class="往設" data-做="往設">提醒設定 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
     <div class="卡">${勾('學習K', '自動學習 K 頻誤報地點', '同一個地方響過 5 次、而且分散在 3 天，以後就不叫；有一次經過沒響就扣回去。疑似測速、固定測速點附近不會學；學會後突然變很強也照樣叫')}${勾('畫紀錄', '地圖標出抓到過的訊號', `寫頻率和時間；同一處只畫一點。目前 ${E.紀錄.filter(r => r.lat != null).length} 筆有位置`)}${勾('同步R8', '按「這是誤報」時也存進 R8', 'R8 自己要先定位好')}</div>
     <h2>測速、闖紅燈、科技執法</h2><div class="卡">${勾('固定', '固定測速提醒', `全國 ${E.固定點.length} 個點，${測速點日期} 的資料；會講有沒有兼拍闖紅燈`)}${勾('移動', '常有移動測速提醒', `警察會輪流去的 ${數類('移動')} 個地方（臺中警察局公布的，加上車友回報的流動黑箱）；不一定每次都在`)}${勾('紅燈', '闖紅燈照相提醒', `${數類('紅燈')} 個路口，不測速`)}${勾('科技', '科技執法提醒', `${數類('科技')} 個點：不停讓行人、違規轉彎這些。關掉還是會畫在地圖上`)}${勾('違停', '違停執法提醒', `${數類('違停')} 個點。關掉還是會畫在地圖上`)}${數('固定距', '幾公尺前提醒', '', '', 100, 1500, 50)}</div>
     <p class="小">固定桿頻率、流動黑箱、干擾車款：友利電車友站（Patrick Tsai 與車友整理），${車友日期} 的資料</p>
@@ -366,7 +366,18 @@ function 畫訊號(點) {
     const k = [r.band, Math.round(r.mhz / 5), Math.round(r.lat / .0015), Math.round(r.lng / .0015)].join(), g = 群.get(k); if (g) { g.次++; g.峰 = Math.max(g.峰, +r.峰 || 0); } else 群.set(k, { r, 次: 1, 峰: +r.峰 || 0 });
   }
   const L組 = [...群.values()].map(g => { const r = g.r, 頭 = `${安(r.band)}${r.mhz ? ' ' + (r.mhz / 1000).toFixed(3) : ''}`; g.字 = `<b>${頭}</b><br>${日時(r.時)}${g.次 > 1 ? `<br>${g.次} 次` : ''}`; g.m = 點(r, '#bf5af2', `${頭}${g.次 > 1 ? `，抓到 ${g.次} 次` : ''}<br>最近 ${日時(r.時)}<br>最強 ${g.峰} 格${r.因 ? `<br>${安(r.因)}` : ''}`, 8); return g; });
-  const 寫字 = () => { const b = 圖.getBounds(), 裡 = L組.filter(g => b.contains([g.r.lat, g.r.lng])), 要 = new Set(裡.length <= 25 && 圖.getZoom() >= 13 ? 裡 : []); for (const g of L組) { if (要.has(g) === !!g.m.getTooltip()) continue; if (要.has(g)) g.m.bindTooltip(g.字, { permanent: true, direction: 'bottom', offset: [0, 6], className: '訊字' }); else g.m.unbindTooltip(); } };
+  const 寫字 = () => { // 標籤不互相疊、也不蓋住別的紫點：下、上、右、左輪流試，都放不下就只留圓點（點了還是看得到）
+    const b = 圖.getBounds(), 裡 = L組.filter(g => b.contains([g.r.lat, g.r.lng])), 放 = [], 寬 = 112, 點們 = 裡.map(g => 圖.latLngToContainerPoint([g.r.lat, g.r.lng])), 寫 = 裡.length <= 25 && 圖.getZoom() >= 13;
+    for (const g of L組) {
+      const i = 寫 ? 裡.indexOf(g) : -1, p = 點們[i], 高 = g.次 > 1 ? 56 : 40; let 向 = '';
+      if (p) for (const [d, x, y] of [['bottom', p.x - 寬 / 2, p.y + 11], ['top', p.x - 寬 / 2, p.y - 11 - 高], ['right', p.x + 11, p.y - 高 / 2], ['left', p.x - 11 - 寬, p.y - 高 / 2]]) {
+        if (放.some(r => x < r.x + 寬 && r.x < x + 寬 && y < r.y + r.高 && r.y < y + 高) || 點們.some((q, k) => k !== i && q.x > x - 8 && q.x < x + 寬 + 8 && q.y > y - 8 && q.y < y + 高 + 8)) continue;
+        放.push({ x, y, 高 }); 向 = d; break;
+      }
+      if (向 === (g.向 ?? '')) continue; g.向 = 向; g.m.unbindTooltip();
+      if (向) g.m.bindTooltip(g.字, { permanent: true, direction: 向, offset: { bottom: [0, 6], top: [0, -6], right: [6, 0], left: [-6, 0] }[向], className: '訊字' });
+    }
+  };
   圖.on('moveend', 寫字); 寫字();
 }
 async function 畫圖() {
@@ -438,6 +449,7 @@ const 做 = {
   語音重設() { for (const k of Object.keys(預設)) if (/^(語|說|詞|延遲|提示音|超速)/.test(k)) E.偏好[k] = 預設[k]; 存偏好(); 畫(); 說('已恢復預設'); },
   多看() { const y = 頁.scrollTop; 看幾筆 += 200; 畫(); 頁.scrollTop = y; },
   async 清紀錄() { if (await 問('清除全部紀錄？', '<p>清掉就救不回來。</p>', [['取消', '', ''], ['清除', '險', '是']]) === '是') { E.紀錄 = []; 存.寫('紀錄', []); 畫(); } },
+  往設() { $('.圖框 + .卡').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
   找我() {
     跟 = true; 開GPS();
     if (拒) return 問('手機沒有讓 Bluefy 定位', '<p>到 iPhone「設定 → 隱私權與安全性 → 定位服務 → Bluefy」，選「使用 App 期間」，並打開「精確位置」，再回來按一次。</p>', [['知道了', '主', '']]);

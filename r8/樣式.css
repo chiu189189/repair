@@ -64,13 +64,15 @@ details{margin-top:10px}summary{list-style:none;background:var(--底);border-rad
 summary::-webkit-details-marker{display:none}summary::after{content:"＋";color:var(--灰)}details[open]>summary{border-radius:14px 14px 0 0;color:var(--黃)}details[open]>summary::after{content:"－"}details>.卡{border-radius:0 0 14px 14px}
 /* 地點頁：地圖從最上面鋪滿，設定疊在下緣 */
 main.滿{padding-top:0}
-.圖框{position:relative;margin:0 calc(-1*max(14px,env(safe-area-inset-right))) 0 calc(-1*max(14px,env(safe-area-inset-left)))}
+.圖框{position:relative;height:100%;min-height:260px;margin:0 calc(-1*max(14px,env(safe-area-inset-right))) 0 calc(-1*max(14px,env(safe-area-inset-left)))}
 .圖框 h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
-#圖{height:64dvh;background:#222;z-index:0}
+#圖{height:100%;background:#222;z-index:0}
 .圖例{position:absolute;z-index:1;top:calc(env(safe-area-inset-top) + 8px);left:max(10px,env(safe-area-inset-left));right:10px;display:flex;flex-wrap:wrap;gap:5px;pointer-events:none}
 .圖例 span{display:flex;align-items:center;gap:4px;background:#1c1c1eeb;border-radius:99px;padding:4px 8px;font-size:13px}.圖例 svg{width:18px;height:18px}.圖例 i{width:10px;height:10px;border-radius:50%}
-#圖 .leaflet-top{top:calc(env(safe-area-inset-top) + 40px)}#圖 .leaflet-bottom{bottom:26px}
-.圖框+.卡{position:relative;z-index:1;margin-top:-22px;box-shadow:0 -6px 24px #0009}
+#圖 .leaflet-top{top:calc(env(safe-area-inset-top) + 40px)}#圖 .leaflet-bottom{bottom:0}
+.圖框+.卡{margin-top:14px;scroll-margin-top:calc(env(safe-area-inset-top,0px) + 44px)}
+/* 地圖佔滿整頁不被蓋住；設定在下面，按這顆捲過去（在地圖上滑動是移動地圖，捲不下去） */
+.往設{position:absolute;z-index:1;right:max(10px,env(safe-area-inset-right));bottom:30px;min-height:44px;padding:0 14px 0 18px;border:0;border-radius:99px;background:#1c1c1eeb;color:#fff;font-size:15px;font-weight:700;display:flex;align-items:center;gap:4px}.往設 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .leaflet-tile-pane{filter:brightness(.75)}
 #訊息{position:fixed;left:16px;right:16px;bottom:calc(74px + env(safe-area-inset-bottom));text-align:center;pointer-events:none}
 #訊息 span{display:inline-block;background:#f2f2f7;color:#111;border-radius:12px;padding:10px 16px;font-weight:600}
