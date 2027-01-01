@@ -1,0 +1,214 @@
+// R8 藍牙資料的解讀與靜音判斷。純計算、不碰畫面，方便測試。
+// 協定參考：github.com/AegisX86/UnidenR8wlink（MIT）、Nygman212/radar-detector-protocols（MIT）、wolfson292/uniden_r8
+export const UUID = {
+  data: '18424398-7cbc-11e9-8f9e-2a86e4085a59', cmd: '1842467c-7cbc-11e9-8f9e-2a86e4085a59',
+  設定: '2d86686a-53dc-25b3-0c4a-f0e10c8dee20', 警報: '6eb675ab-8bd1-1b9a-7444-621e52ec6823',
+  狀態: '6c290d2e-1c03-aca1-ab48-a9b908bae79e', 指令: '2c86686a-53dc-25b3-0c4a-f0e10c8dee20',
+  回覆: '5987b4ef-3bfa-76a8-e642-92933c31434f',
+};
+const 雷射槍 = ['一般雷射','LTI 20/20','Stalker','RIEGL','Laser Ally','Kustom','Atlanta','Laveg','SL700','SCS-102','TraffiPat','TruSpeed S','Stealth','TruCam','XLR','DragonEye 小型','DragonEye 大型','PoliScan','Traffistar S350','Vitronic PoliScan'];
+export const 靜音名稱 = { 2: '已靜音', 3: '靜音記憶', 4: '自動靜音記憶', 5: '阻擋靜音', 6: '低速靜音' };
+export const 方向名稱 = { F: '前方', S: '側面', R: '後方' };
+
+export function 解警報(text) {
+  const out = [];
+  for (const seg of text.replace(/\0/g, '').trim().split('&')) {
+    const f = seg.split(',');
+    if (f[0] !== '1' || f.length < 8) continue;
+    const raw = f[2].trim().toUpperCase();
+    const 雷射 = raw === 'LASER';
+    const pop = raw.includes('POP');
+    const band = raw.startsWith('KA') ? 'Ka' : 雷射 ? '雷射' : /^(RT|GT)\d/.test(raw) ? 'Gatso' : raw.replace(' POP', '');
+    const ghz = parseFloat(f[5]);
+    out.push({
+      band, pop, 雷射, bars: Math.min(8, +f[3] || 0), raw: +f[4] || 0,
+      mhz: !雷射 && ghz > 1 ? Math.round(ghz * 1000) : 0,
+      槍: 雷射 ? 雷射槍[+f[5]] ?? `代碼 ${f[5]}` : '',
+      dir: 方向名稱[f[6]] ? f[6] : '', mute: +f[7] || 1,
+    });
+  }
+  return out;
+}
+
+export function 解狀態(text) {
+  const f = text.replace(/\0/g, '').trim().split('&');
+  if (f.length < 3) return null;
+  const g = f[2].split(','), 定位 = g[3] === 'C', p = f[1].split(',');
+  return {
+    volt: parseFloat(f[0]) || null, 定位,
+    heading: 定位 ? g[0] : '', speed: 定位 ? +g[1] : null, alt: 定位 ? +g[2] : null,
+    相機: p.length >= 2 ? { 種類: p[0], 距離: +p[1], 限速: +p[2] || 0 } : null,
+  };
+}
+
+// ---- 設定 ----
+export const 讀設定 = (blob, d) => d.hz ? (blob[d.r] === 255 ? null : blob[d.r] * 256 + blob[d.r + 1]) : (blob[d.r] === 255 || blob[d.r] === undefined ? null : blob[d.r]);
+export function 設定指令(d, v) {
+  if (d.act) v = 1;
+  else {
+    const [lo, hi] = d.hz ?? (d.spd ? [0, 200] : [0, d.o.length - 1]);
+    if (!Number.isInteger(v) || v < lo || v > hi) throw new RangeError(`${d.n} 的值 ${v} 超出範圍`);
+  }
+  return `BTreqSETC:${d.w}=${v}`;
+}
+// 還原順序：速度單位、城市模式、GPS 會連帶改掉別的設定，要先寫
+export const 還原順序 = list => [...list].sort((a, b) => ([68, 1, 7].includes(b.w) - [68, 1, 7].includes(a.w)));
+
+// ---- 地理 ----
+export function 距離(a, b) {
+  const R = 6371000, r = Math.PI / 180, x = (b.lng - a.lng) * r * Math.cos((a.lat + b.lat) / 2 * r), y = (b.lat - a.lat) * r;
+  return Math.hypot(x, y) * R;
+}
+export const 方位角 = (a, b) => (Math.atan2((b.lng - a.lng) * Math.cos(a.lat * Math.PI / 180), b.lat - a.lat) * 180 / Math.PI + 360) % 360;
+export const 角差 = (a, b) => Math.abs((a - b + 540) % 360 - 180);
+
+export const 預設 = {
+  Ka秒: 12, Ka秒開: true, K秒: 8, K秒開: true, X秒: 5, X秒開: true, 變強: 6, 變強開: true,
+  低速: 30, 低速開: true, 低速含Ka: false, 弱訊號: false, 跟車: true, 後K: false, 後X: true,
+  自動學習: true, 同步R8: false, 過去提醒: true,
+  強度條: true, 細強度: true, 走勢: true, 閃爍: true, 公制: true,
+  語音: true, 語音量: 100, 語速: 110, 語音Ka: true, 語音K: true, 語音X: true, 說頻率: false, 說方向: true, 說強度: true, 說多個: true, 說連線: true, 說解除: false, 說地點: true,
+  延遲: 0, 提示音: false, 超速: 110, 超速開: false,
+  詞338: 'K A 三三八', 詞347: 'K A 三四七', 詞355: 'K A 三五五', 詞Ka: 'K A 頻', 詞雷射: '雷射！雷射！', 詞K: 'K 頻', 詞X: 'X 頻',
+};
+const 可學 = b => b === 'K' || b === 'X';
+const 同訊號 = (a, b) => a.band === b.band && (a.雷射 || Math.abs(a.mhz - b.mhz) <= 5);
+
+// 引擎：餵進警報／位置，吐出事件；自己不播音、不送藍牙
+export class 引擎 {
+  constructor({ 偏好 = {}, 鎖點 = [], 地點 = [], 紀錄 = [] } = {}) {
+    Object.assign(this, { 偏好: { ...預設, ...偏好 }, 鎖點, 地點, 紀錄 });
+    this.訊號 = []; this.pos = null; this.speed = null; this.course = null;
+    this.我靜音 = false; this.手動靜音 = false; this.上次指令 = -1e9;
+    this.行程 = null; this.改過 = false;
+  }
+  開始行程(now) { this.行程 = { 起: now, 距離: 0, Ka: 0, K: 0, X: 0, 雷射: 0, 其他: 0, 靜音: 0 }; }
+
+  // 位置 p={lat,lng,acc}；speed 公里/時（不知道給 null）；course 度
+  移動(p, speed, course, now) {
+    const ev = [];
+    if (p && this.pos) {
+      const d = 距離(this.pos, p);
+      if (d < 2000 && (speed ?? 0) > 3) { if (this.行程) this.行程.距離 += d; for (const s of this.訊號) s.走 += d; }
+    }
+    if (p) this.pos = p;
+    this.speed = speed; if (course != null) this.course = course;
+    if (!p) return ev;
+    for (const k of this.鎖點) { // 路過鎖點卻沒訊號 → 記一次落空，3 次就忘掉
+      if (k.手動) continue;
+      const d = 距離(p, k);
+      if (d < 80) k._近 = k._近 || { 有: false };
+      else if (d > 250 && k._近) { if (!k._近.有) { k.空 = (k.空 || 0) + 1; } else k.空 = 0; delete k._近; this.改過 = true; }
+    }
+    const 剩 = this.鎖點.filter(k => !(k.空 >= 3)); if (剩.length !== this.鎖點.length) this.鎖點 = 剩;
+    for (const g of this.地點) {
+      const d = 距離(p, g);
+      if (!g._響 && d < g.距離 && (speed ?? 0) >= (g.車速 || 0) && (this.course == null || d < 60 || 角差(this.course, 方位角(p, g)) < 60)) { g._響 = true; ev.push({ t: '地點', g, d }); }
+      else if (g._響 && d > g.距離 + 300) g._響 = false;
+    }
+    return ev;
+  }
+  附近誤報() { return this.pos ? this.鎖點.filter(k => 距離(this.pos, k) < 1000).length : 0; }
+  過去威脅() { // 自己的紀錄裡，前方 600 公尺內出現過幾次 Ka／雷射
+    if (!this.pos || !this.偏好.過去提醒) return 0;
+    return this.紀錄.filter(r => (r.band === 'Ka' || r.band === '雷射') && r.lat != null && 距離(this.pos, r) < 600 && (this.course == null || 距離(this.pos, r) < 80 || 角差(this.course, 方位角(this.pos, r)) < 70)).length;
+  }
+  找鎖點(s, 含學習 = false) {
+    if (!this.pos || s.雷射 || !s.mhz) return null;
+    return this.鎖點.find(k => k.band === s.band && Math.abs(k.mhz - s.mhz) <= 5 && (含學習 || k.鎖) && 距離(this.pos, k) < 300) ?? null;
+  }
+  // 該不該靜音、為什麼。回傳 null＝要叫
+  原因(s, now) {
+    const o = this.偏好, KX = 可學(s.band);
+    if (s.雷射) return null;
+    if (this.找鎖點(s)) return '誤報地點';
+    if (s.dir === 'R' && ((s.band === 'K' && o.後K) || (s.band === 'X' && o.後X))) return '後方靜音';
+    if (o.低速開 && this.speed != null && this.speed < o.低速 && (KX || (s.band === 'Ka' && o.低速含Ka))) return '低速靜音';
+    if (o.變強開 && s.bars >= o.變強) return null;
+    if (o.跟車 && s.band === 'K' && s.走 > 800) return '跟車誤報';
+    if (o.弱訊號 && KX && s.bars <= 1) return '弱訊號';
+    if (o[s.band + '秒開'] && now - s.起 > o[s.band + '秒'] * 1000) return '時間到';
+    return null;
+  }
+  // 每收到一包警報、或每半秒叫一次（list 給 null＝沒有新資料，只重新判斷）
+  更新(list, now) {
+    const ev = [];
+    if (list) {
+      const 配過 = new Set();
+      for (const a of list) {
+        let s = this.訊號.find(x => !配過.has(x) && 同訊號(x, a));
+        if (!s) {
+          s = { ...a, 起: now, 峰: 0, 走: 0, 走勢: [], 新: true, 起方向: a.dir };
+          this.訊號.push(s);
+          if (this.行程) this.行程[['Ka', 'K', 'X', '雷射'].includes(a.band) ? a.band : '其他']++;
+        }
+        配過.add(s); Object.assign(s, a, { 在: now, 沒了: false });
+        if (a.bars > s.峰) { s.峰 = a.bars; s.峰點 = this.pos; }
+        s.走勢.push([now, a.raw]); if (s.走勢.length > 60) s.走勢.shift();
+        const k = this.找鎖點(s, true); if (k) { if (k._近) k._近.有 = true; else k._近 = { 有: true }; }
+      }
+      for (const s of this.訊號) if (!配過.has(s)) s.沒了 = true;
+    }
+    for (const s of this.訊號.filter(s => s.沒了 && now - s.在 > 2000)) { this.結束(s, now); this.訊號.splice(this.訊號.indexOf(s), 1); }
+    const 活 = this.訊號.filter(s => !s.沒了);
+    if (!this.訊號.length && this.有過) { this.有過 = false; this.我靜音 = this.手動靜音 = false; ev.push({ t: '解除' }); }
+    if (活.length) this.有過 = true;
+    for (const s of 活) {
+      const 前 = s.因; s.因 = this.原因(s, now);
+      if (s.因) s.曾因 = s.因;
+      if (!s.因 && s.mute === 1) s.叫過 = true;
+      if (s.新 && !s.因 && s.mute !== 3 && s.mute !== 4 && now - s.起 >= this.偏好.延遲 * 1000) { s.新 = false; ev.push({ t: '新', s }); }
+      else if (!s.新 && !s.因 && !s.喊過 && this.偏好.變強開 && s.bars >= this.偏好.變強 && s.峰 > 0 && now - s.起 > 3000 && !s.雷射) { s.喊過 = true; ev.push({ t: '變強', s }); }
+    }
+    // 機器的靜音是整組一起，所以全部都該靜音才送；有任何一個該叫就取消
+    if (活.length && now - this.上次指令 > 2200) {
+      const 響 = 活.filter(s => s.mute === 1), 靜 = 活.filter(s => s.mute === 2);
+      if (!響.length && 靜.length && !this.我靜音) this.手動靜音 = true; // 在機器上按的
+      if (!this.手動靜音) {
+        if (響.length && 活.every(s => s.因 || s.mute >= 3)) { this.我靜音 = true; this.上次指令 = now; if (this.行程) this.行程.靜音++; ev.push({ t: '送', 指令: 'BTreqMUTE:1' }); }
+        else if (this.我靜音 && 靜.some(s => !s.因)) { this.我靜音 = false; this.上次指令 = now; ev.push({ t: '送', 指令: 'BTreqMUTE:0' }); }
+      }
+    }
+    return ev;
+  }
+  按靜音(now) {
+    const 靜 = this.訊號.some(s => s.mute === 2);
+    this.上次指令 = now; this.我靜音 = false; this.手動靜音 = true; // 你按的最大：這一輪不再自動改
+    return 靜 ? 'BTreqMUTE:0' : 'BTreqMUTE:1';
+  }
+  主訊號() { const 序 = { 雷射: 4, Ka: 3, MRCD: 2, MRCT: 2, Gatso: 2 }; return this.訊號.filter(s => !s.沒了).sort((a, b) => !!a.因 - !!b.因 || (序[b.band] || 0) - (序[a.band] || 0) || b.bars - a.bars || b.raw - a.raw); }
+  結束(s, now) {
+    const p = s.峰點;
+    this.紀錄.unshift({ 時: s.起, 秒: Math.max(1, Math.round((s.在 - s.起) / 1000)), band: s.band, mhz: s.mhz, 槍: s.槍, 峰: s.峰, dir: s.起方向, 速: this.speed == null ? null : Math.round(this.speed), 因: s.曾因 || 靜音名稱[s.mute] || '', lat: p?.lat ?? null, lng: p?.lng ?? null });
+    if (this.紀錄.length > 1000) this.紀錄.length = 1000;
+    this.改過 = true;
+    if (!this.偏好.自動學習 || !可學(s.band) || !p || !s.mhz || s.走 > 800 || !(this.speed > 10)) return; // 走太遠＝跟著車跑，不是固定誤報
+    const k = this.鎖點.find(k => k.band === s.band && Math.abs(k.mhz - s.mhz) <= 5 && 距離(k, p) < 200);
+    if (!k) this.鎖點.push({ id: now + '-' + s.mhz, band: s.band, mhz: s.mhz, lat: p.lat, lng: p.lng, 次: 1, 鎖: false, 時: now });
+    else if (now - k.時 > 3600e3) { k.次++; k.時 = now; k.空 = 0; if (k.次 >= 3) k.鎖 = true; } // 一小時內重複經過只算一次
+  }
+  手動鎖(s, now) { // 回傳 {鎖:true/false, 指令}
+    const mhz = s.mhz + (s.band === 'MRCD' ? 5000 : 0), k = this.找鎖點(s);
+    this.改過 = true;
+    if (k) { this.鎖點 = this.鎖點.filter(x => x !== k); return { 鎖: false, 指令: `BTreqMMEM:0,${mhz}` }; }
+    if (!this.pos || s.雷射 || !s.mhz) return null;
+    this.鎖點 = this.鎖點.filter(x => x !== this.找鎖點(s, true));
+    this.鎖點.push({ id: now + '-' + s.mhz, band: s.band, mhz: s.mhz, lat: this.pos.lat, lng: this.pos.lng, 次: 1, 鎖: true, 手動: true, 時: now });
+    return { 鎖: true, 指令: `BTreqMMEM:1,${mhz}` };
+  }
+  台詞(e) {
+    const o = this.偏好;
+    if (e.t === '解除') return o.說解除 ? '警報解除' : '';
+    if (e.t === '地點') return o.說地點 ? `前方 ${Math.round(e.d / 50) * 50 || 50} 公尺，${e.g.名}` : '';
+    const s = e.s; if (!s) return '';
+    if ((s.band === 'Ka' && !o.語音Ka) || (s.band === 'K' && !o.語音K) || (s.band === 'X' && !o.語音X)) return '';
+    const 詞 = s.雷射 ? o.詞雷射 : s.band === 'Ka' ? (Math.abs(s.mhz - 33800) < 150 ? o.詞338 : Math.abs(s.mhz - 34700) < 200 ? o.詞347 : Math.abs(s.mhz - 35500) < 150 ? o.詞355 : o.詞Ka) : s.band === 'K' ? o.詞K : s.band === 'X' ? o.詞X : `${s.band} 照相雷達`;
+    if (e.t === '變強') return `注意，${詞}變強`;
+    const p = [(o.說方向 && 方向名稱[s.dir] || '') + 詞];
+    if (o.說頻率 && s.mhz) p.push((s.mhz / 1000).toFixed(2));
+    if (o.說強度 && !s.雷射) p.push(s.bars >= 6 ? '很強' : s.bars >= 3 ? '中等' : '微弱');
+    const n = this.訊號.filter(x => !x.沒了).length;
+    if (o.說多個 && n > 1) p.push(`共 ${n} 個訊號`);
+    return p.join('，');
+  }
+}
