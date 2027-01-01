@@ -18,12 +18,12 @@
 <meta name="description" content="CHIU189手機維修中心（台中龍井東海商圈）線上回收估價：iPhone、iPad、Apple Watch、三星、OPPO、VIVO、小米等，選機況立即估價。">
 <style>
   :root{
-    --bg:#f6f5f2; --card:#ffffff; --ink:#1c1c1e; --muted:#6b6b70; --line:#e4e2dc;
-    --accent:#A6843F; --accent-text:#836426; --accent-ink:#1E1B14; --accent-soft:#F5EEDF; --ok:#06c755; --bad:#b3261e;
+    --bg:#eef1f3; --card:#ffffff; --ink:#1c1c1e; --muted:#5f6368; --line:#dde3e7;
+    --accent:#AA2924; --accent-text:#9c241f; --accent-ink:#ffffff; --accent-soft:#f7e6e4; --ok:#06c755; --bad:#b3261e;
   }
   @media (prefers-color-scheme: dark){
     :root{ --bg:#121214; --card:#1c1c1f; --ink:#f2f2f4; --muted:#9a9aa2; --line:#2e2e33;
-      --accent:#C8A96A; --accent-text:#C8A96A; --accent-ink:#1E1B14; --accent-soft:#2A2418; --bad:#ff8a80; }
+      --accent:#C23A33; --accent-text:#f0938b; --accent-ink:#ffffff; --accent-soft:#3a1d1b; --bad:#ff8a80; }
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);
@@ -67,8 +67,8 @@
   .q .t{font-size:14px;font-weight:600;margin-bottom:6px}
   .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
   .opts label{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:14px;background:var(--bg)}
-  .opts label:has(input:checked){border-color:var(--accent);background:var(--accent-soft);color:var(--accent-text);font-weight:600}
-  .opts input{accent-color:var(--accent);margin:0}
+  .opts label:has(input:checked){border-color:var(--ink);background:var(--card);color:var(--ink);font-weight:700;box-shadow:inset 0 0 0 1px var(--ink)}  /* 已選用黑框：店章紅會讓「正常」看起來像出錯 */
+  .opts input{accent-color:var(--ink);margin:0}
   .hint{font-size:12px;color:var(--muted);margin-top:6px}
   .btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-size:17px;font-weight:700;cursor:pointer;margin-top:18px;background:var(--accent);color:var(--accent-ink)}
   .result{text-align:center}
