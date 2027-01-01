@@ -3,6 +3,7 @@ import { 引擎, 預設, 解警報, 解狀態, 讀設定, 設定指令, 還原�
 import { 設定表 } from './設定表.js';
 import { 藍牙, 示範 } from './連線.js';
 import { 測速點, 測速點日期 } from './測速點.js';
+const 網頁版 = '1/1-4'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -168,7 +169,7 @@ function 畫警報() {
   放('.橫們', 橫);
   const 警 = !中斷 && s && !s.因 && s.mute === 1; 頁.classList.toggle('閃', !!(警 && o.閃爍 && (s.雷射 || s.band === 'Ka')));
   if (!已連()) 放('.主區', `<div class="待" style="color:#fff">${況 === '未連線' ? '連接你的 R8' : 況}</div>${況 === '配對中' ? '<p class="小">iPhone 有跳出配對視窗的話請按「配對」，最多等 45 秒</p>' : ''}
-   ${況 === '未連線' ? `<p class="小" style="max-width:300px">第一次要先配對：R8 按 MENU，找到 BT Pairing，再按 MENU 啟動。<br>原本的 R8 Companion 要先完全關掉，R8 一次只能連一個 APP。</p><div class="排" style="width:min(300px,100%)"><button class="鈕 主" data-做="連">連接 R8</button><button class="鈕" data-做="示範">看示範</button></div>` : '<button class="鈕" data-做="斷" style="margin-top:16px">取消</button>'}`);
+   ${況 === '未連線' ? `<p class="小" style="max-width:300px">第一次要先配對：R8 按 MENU，找到 BT Pairing，再按 MENU 啟動。<br>原本的 R8 Companion 要先完全關掉，R8 一次只能連一個 APP。</p><div class="排" style="width:min(300px,100%)"><button class="鈕 主" data-做="連">連接 R8</button><button class="鈕" data-做="示範">看示範</button></div><p class="小">網頁版本 ${網頁版}</p>` : '<button class="鈕" data-做="斷" style="margin-top:16px">取消</button>'}`);
   else if (中斷) 放('.主區', `<div class="待 斷了">R8 資料中斷</div><div style="margin-top:8px">現在看不出有沒有測速，請自己注意</div><div class="小" style="margin-top:8px">正在自動重新連線；一直沒好就把 R8 關掉再開</div>`);
   else if (!s) 放('.主區', `<div class="待">目前沒有訊號</div><div class="小" style="margin-top:8px">附近 1 公里有 ${E.附近誤報()} 個誤報地點</div>`);
   else {
@@ -334,6 +335,20 @@ document.addEventListener('change', async e => {
 });
 document.addEventListener('toggle', e => { const k = e.target.dataset?.組; if (k) e.target.open ? 開著.add(k) : 開著.delete(k); }, true);
 window.addEventListener('pagehide', () => { if (E.改過) 存資料(); });
+// ---- 自動更新 ----
+// 網站讓手機把舊檔留 10 分鐘，所以自己問版本；不同就把每個檔重抓再重開。同一版只試一次，開車連線中不重開
+async function 看新版() {
+  try {
+    const 新 = (await (await fetch('版本.json', { cache: 'no-store' })).json()).版;
+    if (!新 || 新 === 網頁版 || sessionStorage.getItem('r8.試過') === 新) return;
+    const r = await Promise.all(['./', '樣式.css', '程式.js', '核心.js', '連線.js', '設定表.js', '測速點.js', '頻率表.js'].map(f => fetch(f, { cache: 'reload' })));
+    if (!r.every(x => x.ok)) return;
+    await Promise.all(r.map(x => x.arrayBuffer()));
+    if (連) return 說('有新版，下次打開會更新');
+    sessionStorage.setItem('r8.試過', 新); location.reload();
+  } catch (e) { console.log('沒辦法看新版', e); } // 沒網路就照用手上的
+}
+看新版();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 畫();
 if (new URLSearchParams(location.search).has('demo')) 開始(示範);
