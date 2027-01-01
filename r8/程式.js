@@ -4,18 +4,19 @@ import { 設定表 } from './設定表.js';
 import { 藍牙, 示範 } from './連線.js';
 import { 測速點, 測速點日期 } from './測速點.js';
 import { 執法點 } from './執法點.js';
-import { 車友桿, 車友黑箱, 車友干擾, 車友日期 } from './車友點.js';
+import { 圖標, 載圖 } from './點圖.js';
+import { 車友桿, 車友黑箱, 車友干擾, 車友干段, 車友日期 } from './車友點.js';
 import { 區間表 } from './區間表.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
-const 網頁版 = '1/2-3'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-4'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const 備份項 = ['偏好', '鎖點', '地點', '紀錄', '頻率', '原始設定']; let 雲 = null;
 const 存 = { 讀(k, d) { try { return JSON.parse(localStorage.getItem('r8.' + k)) ?? d; } catch { return d; } }, 寫(k, v) { try { const 文 = JSON.stringify(v); if (備份項.includes(k) && 文 !== localStorage.getItem('r8.' + k)) 雲?.髒(); localStorage.setItem('r8.' + k, 文); } catch { 說('手機空間不足，沒有存到'); } } };
 雲 = new 雲備份({ 讀: 存.讀, 寫: 存.寫, 包: () => 打包(), 變: () => { if (在 === '地點') 更新雲卡(); } });
-const E = new 引擎({ 偏好: 存.讀('偏好', {}), 鎖點: 存.讀('鎖點', []), 地點: 存.讀('地點', []), 紀錄: 展紀錄(存.讀('紀錄', [])), 固定點: 測速點, 執法點, 車友: { 桿: 車友桿, 黑箱: 車友黑箱 }, 頻率: 存.讀('頻率', []), 頻率表: 頻率表.concat(車友干擾.filter(m => !頻率表.some(f => Math.abs(f[0] - m) <= f[3])).map(m => [m, 0, 1, .5])), 區間表 });
+const E = new 引擎({ 偏好: 存.讀('偏好', {}), 鎖點: 存.讀('鎖點', []), 地點: 存.讀('地點', []), 紀錄: 展紀錄(存.讀('紀錄', [])), 固定點: 測速點, 執法點, 車友: { 桿: 車友桿, 黑箱: 車友黑箱 }, 頻率: 存.讀('頻率', []), 頻率表: 頻率表.concat(車友干擾.filter(m => !頻率表.some(f => Math.abs(f[0] - m) <= f[3])).map(m => [m, 0, 1, .5]), 車友干段.map(([a, b]) => [(a + b) / 2, 0, 1, (b - a) / 2 + .5])), 區間表 });
 const 新預設 = { 2: ['Ka秒開'], 3: ['K秒開', '跟車'], 4: ['語音Ka'] }; // 每一版改成預設關掉的項目
 { // 台灣測速多在 K 頻：舊存檔的自動靜音跟著關一次，以前自動學的 K 誤報也清掉（手動鎖的留著）
   const 版 = 存.讀('偏好版', 1);
@@ -302,7 +303,7 @@ const 頁面 = {
   },
   地點() {
     const 鎖 = E.鎖點.filter(k => k.鎖).length;
-    return `<div class="圖框"><h1>地點</h1><div id="圖"></div><div class="圖例"><span><i style="background:${色.固定}"></i>測速</span><span><i style="background:${色.移動}"></i>移動測速</span><span><i style="background:${色.紅燈}"></i>闖紅燈</span><span><i style="background:${色.科技}"></i>科技執法、違停</span><span><i style="background:#ff3b30"></i>我加的</span><span><i style="background:#30b94a"></i>誤報</span>${E.偏好.畫紀錄 ? '<span><i style="background:#bf5af2"></i>抓到過的訊號</span>' : ''}${E.偏好.學習K || E.鎖點.some(k => !k.鎖 && !k.別學) ? '<span><i style="background:#8e8e93"></i>學習中</span>' : ''}</div><button class="找我" data-做="找我" aria-label="回到我的位置"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.500"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.800" fill="currentColor"/></svg></button></div>
+    return `<div class="圖框"><h1>地點</h1><div id="圖"></div><div class="圖例">${[['固定', '測速'], ['移動', '移動測速'], ['紅燈', '闖紅燈'], ['科技', '科技執法、違停']].map(([k, t]) => `<span>${圖標(k)}${t}</span>`).join('')}<span><i style="background:#ff3b30"></i>我加的</span><span><i style="background:#30b94a"></i>誤報</span>${E.偏好.畫紀錄 ? '<span><i style="background:#bf5af2"></i>抓到過的訊號</span>' : ''}${E.偏好.學習K || E.鎖點.some(k => !k.鎖 && !k.別學) ? '<span><i style="background:#8e8e93"></i>學習中</span>' : ''}</div><button class="找我" data-做="找我" aria-label="回到我的位置"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.500"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.800" fill="currentColor"/></svg></button></div>
     <div class="卡">${勾('學習K', '自動學習 K 頻誤報地點', '同一個地方響過 5 次、而且分散在 3 天，以後就不叫；有一次經過沒響就扣回去。疑似測速、固定測速點附近不會學；學會後突然變很強也照樣叫')}${勾('畫紀錄', '地圖標出抓到過的訊號', `寫頻率和時間；同一處只畫一點。目前 ${E.紀錄.filter(r => r.lat != null).length} 筆有位置`)}${勾('同步R8', '按「這是誤報」時也存進 R8', 'R8 自己要先定位好')}</div>
     <h2>測速、闖紅燈、科技執法</h2><div class="卡">${勾('固定', '固定測速提醒', `全國 ${E.固定點.length} 個點，${測速點日期} 的資料；會講有沒有兼拍闖紅燈`)}${勾('移動', '常有移動測速提醒', `警察會輪流去的 ${數類('移動')} 個地方（臺中警察局公布的，加上車友回報的流動黑箱）；不一定每次都在`)}${勾('紅燈', '闖紅燈照相提醒', `${數類('紅燈')} 個路口，不測速`)}${勾('科技', '科技執法提醒', `${數類('科技')} 個點：不停讓行人、違規轉彎這些。關掉還是會畫在地圖上`)}${勾('違停', '違停執法提醒', `${數類('違停')} 個點。關掉還是會畫在地圖上`)}${數('固定距', '幾公尺前提醒', '', '', 100, 1500, 50)}</div>
     <p class="小">固定桿頻率、流動黑箱、干擾車款：友利電車友站（Patrick Tsai 與車友整理），${車友日期} 的資料</p>
@@ -336,7 +337,13 @@ async function 開景() {
     await c.開(我 ?? { lat: 24.2, lng: 120.55 }); 景 = c; 景況 = ''; 景點(); 景走();
   } catch (e) { console.log('地圖載不到', e); 景況 = '壞'; setTimeout(() => { if (景況 === '壞' && !景) 開景(); }, 20000); } // 沒網路：過一會再試
 }
-function 景點() { 景?.放點([...E.執法點.filter(g => E.偏好[g.類] || g.類 === '科技' || g.類 === '違停').map(g => ({ lat: g.lat, lng: g.lng, 色: 色[g.類], 字: { 移動: '移', 紅燈: '紅', 科技: '科', 違停: '停' }[g.類] })), ...(E.偏好.固定 ? E.固定點.map(g => ({ lat: g.lat, lng: g.lng, 色: '#ff9500', 字: g.速限 ? String(g.速限) : '' })) : []), ...E.鎖點.filter(k => k.鎖).map(k => ({ lat: k.lat, lng: k.lng, 色: '#30b94a' })), ...E.地點.map(g => ({ lat: g.lat, lng: g.lng, 色: '#ff5a50' }))]); }
+// 直接畫在畫布上的圖示：三千多點各放一個網頁元件手機會卡。縮到看整個城市時改回圓點，不然全疊在一起
+let 圖圈;
+const 做圖圈 = () => L.CircleMarker.extend({
+  _update() { const z = this._map.getZoom(), o = this.options; this._邊 = !o.圖 || z < 13 ? 0 : z < 15 ? 19 : 25; this._radius = this._邊 ? this._邊 / 2 : o.小; L.CircleMarker.prototype._update.call(this); },
+  _updatePath() { const r = this._renderer, n = this._邊; if (!n) return L.CircleMarker.prototype._updatePath.call(this); if (r._drawing && !this._empty()) r._ctx.drawImage(this.options.圖, this._point.x - n / 2, this._point.y - n / 2, n, n); },
+});
+function 景點() { 景?.放點([...E.執法點.filter(g => E.偏好[g.類] || g.類 === '科技' || g.類 === '違停').map(g => ({ lat: g.lat, lng: g.lng, 色: 色[g.類], 圖: g.類, 字: { 移動: '移', 紅燈: '紅', 科技: '科', 違停: '停' }[g.類] })), ...(E.偏好.固定 ? E.固定點.map(g => ({ lat: g.lat, lng: g.lng, 色: '#ff9500', 字: '', 限: g.速限, 圖: '固定' })) : []), ...E.鎖點.filter(k => k.鎖).map(k => ({ lat: k.lat, lng: k.lng, 色: '#30b94a' })), ...E.地點.map(g => ({ lat: g.lat, lng: g.lng, 色: '#ff5a50' }))]); }
 function 景走() { if (景 && 我 && 在 === '警報' && E.偏好.地圖 && !document.hidden) { 景.留白(頁.querySelector('.條')?.getBoundingClientRect()); 景.走(我, GPS && Date.now() - GPS.時 < 6000 ? GPS.向 ?? (連 ? E.course : null) : null, E.speed ?? GPS?.速 ?? 0); } }
 function 畫() {
   畫列(); 開景();
@@ -363,13 +370,14 @@ function 畫訊號(點) {
   圖.on('moveend', 寫字); 寫字();
 }
 async function 畫圖() {
-  L ??= await import('./leaflet/leaflet-src.esm.js'); if (在 !== '地點' || 圖) return;
+  L ??= await import('./leaflet/leaflet-src.esm.js'); const 備圖 = await 載圖(); if (在 !== '地點' || 圖) return;
   跟 = !看點; const 中 = 看點 ?? 我 ?? E.pos ?? E.地點[0] ?? E.鎖點[0] ?? { lat: 24.2, lng: 120.55 };
   圖 = L.map('圖', { preferCanvas: true, zoomControl: false }).setView([中.lat, 中.lng], 看點 ? 17 : 15); const 看 = 看點; 看點 = null;
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(圖);
   const 點 = (p, c, t, r = 7) => L.circleMarker([p.lat, p.lng], { radius: r, color: '#fff', weight: 1.5, fillColor: c, fillOpacity: 1 }).addTo(圖).bindPopup(t);
-  for (const g of E.執法點) if (E.偏好[g.類] || g.類 === '科技' || g.類 === '違停') 點(g, 色[g.類], `${g.名}<br>${安(g.說明)}`, 5);
-  if (E.偏好.固定) for (const g of E.固定點) 點(g, 色.固定, `${g.名}${g.速限 ? ` 速限 ${g.速限}` : ''}<br>${安(g.說明)}${g.頻 ? `<br>車友量到 ${g.頻.map(f => [...new Set(f)].map(x => (x / 1000).toFixed(3)).join('～')).join('、')}` : ''}`, 6);
+  const 圖點 = (g, t, r) => new (圖圈 ??= 做圖圈())([g.lat, g.lng], { radius: r, 小: r, 圖: 備圖[g.類], color: '#fff', weight: 1.5, fillColor: 色[g.類], fillOpacity: 1 }).addTo(圖).bindPopup(t);
+  for (const g of E.執法點) if (E.偏好[g.類] || g.類 === '科技' || g.類 === '違停') 圖點(g, `${g.名}<br>${安(g.說明)}`, 5);
+  if (E.偏好.固定) for (const g of E.固定點) 圖點(g, `${g.名}${g.速限 ? ` 速限 ${g.速限}` : ''}<br>${安(g.說明)}${g.頻 ? `<br>車友量到 ${g.頻.map(f => [...new Set(f)].map(x => (x / 1000).toFixed(3)).join('～')).join('、')}` : ''}`, 6);
   for (const k of E.鎖點) 點(k, k.鎖 ? '#30b94a' : '#8e8e93', `${k.band} ${(k.mhz / 1000).toFixed(3)}<br>${k.鎖 ? '已鎖定' : 鎖況(k)}<br><button data-刪鎖="${安(k.id)}">刪除</button>`);
   for (const g of E.地點) 點(g, '#ff3b30', 安(g.名), 9);
   if (E.偏好.畫紀錄) 畫訊號(點); L.control.zoom({ position: 'bottomleft' }).addTo(圖);
@@ -505,7 +513,7 @@ async function 看新版() {
   try {
     const 新 = (await (await fetch('版本.json', { cache: 'no-store' })).json()).版;
     if (!新 || 新 === 網頁版 || sessionStorage.getItem('r8.試過') === 新) return;
-    const r = await Promise.all(['./', '樣式.css', '程式.js', '核心.js', '連線.js', '設定表.js', '測速點.js', '執法點.js', '車友點.js', '頻率表.js', '區間表.js', '語音隊.js', '雲備份.js', '景.js', '車標.webp', '地圖/maplibre-gl.css'].map(f => fetch(f, { cache: 'reload' })));
+    const r = await Promise.all(['./', '樣式.css', '程式.js', '核心.js', '連線.js', '設定表.js', '測速點.js', '執法點.js', '車友點.js', '點圖.js', '頻率表.js', '區間表.js', '語音隊.js', '雲備份.js', '景.js', '車標.webp', '地圖/maplibre-gl.css'].map(f => fetch(f, { cache: 'reload' })));
     if (!r.every(x => x.ok)) return;
     await Promise.all(r.map(x => x.arrayBuffer()));
     if (連) return 說('有新版，下次打開會更新');

@@ -67,8 +67,8 @@ main.滿{padding-top:0}
 .圖框{position:relative;margin:0 calc(-1*max(14px,env(safe-area-inset-right))) 0 calc(-1*max(14px,env(safe-area-inset-left)))}
 .圖框 h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 #圖{height:64dvh;background:#222;z-index:0}
-.圖例{position:absolute;z-index:1;top:calc(env(safe-area-inset-top) + 8px);left:max(10px,env(safe-area-inset-left));right:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
-.圖例 span{display:flex;align-items:center;gap:6px;background:#1c1c1eeb;border-radius:99px;padding:5px 10px;font-size:13px}.圖例 i{width:10px;height:10px;border-radius:50%}
+.圖例{position:absolute;z-index:1;top:calc(env(safe-area-inset-top) + 8px);left:max(10px,env(safe-area-inset-left));right:10px;display:flex;flex-wrap:wrap;gap:5px;pointer-events:none}
+.圖例 span{display:flex;align-items:center;gap:4px;background:#1c1c1eeb;border-radius:99px;padding:4px 8px;font-size:13px}.圖例 svg{width:18px;height:18px}.圖例 i{width:10px;height:10px;border-radius:50%}
 #圖 .leaflet-top{top:calc(env(safe-area-inset-top) + 40px)}#圖 .leaflet-bottom{bottom:26px}
 .圖框+.卡{position:relative;z-index:1;margin-top:-22px;box-shadow:0 -6px 24px #0009}
 .leaflet-tile-pane{filter:brightness(.75)}
