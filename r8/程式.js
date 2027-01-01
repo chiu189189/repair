@@ -3,7 +3,7 @@ import { 引擎, 預設, 解警報, 解狀態, 讀設定, 設定指令, 還原�
 import { 設定表 } from './設定表.js';
 import { 藍牙, 示範 } from './連線.js';
 import { 測速點, 測速點日期 } from './測速點.js';
-const 網頁版 = '1/1-6'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/1-7'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -334,7 +334,11 @@ document.addEventListener('change', async e => {
 document.addEventListener('toggle', e => { const k = e.target.dataset?.組; if (k) e.target.open ? 開著.add(k) : 開著.delete(k); }, true);
 window.addEventListener('pagehide', () => { if (E.改過) 存資料(); });
 // 網頁沒有佔滿整個螢幕（Bluefy）就換成跟它上下兩塊一樣的底色
-const 看內縮 = () => document.documentElement.classList.toggle('內縮', Math.max(screen.width, screen.height) - Math.max(innerWidth, innerHeight) > 40);
+function 看內縮() {
+  const 根 = document.documentElement; 根.classList.toggle('內縮', Math.max(screen.width, screen.height) - Math.max(innerWidth, innerHeight) > 40);
+  const d = document.createElement('div'); d.style.cssText = 'position:absolute;visibility:hidden;height:100dvh'; document.body.append(d); const 少 = innerHeight - d.offsetHeight; d.remove();
+  if (少 > 0 && 少 <= 40) 根.style.setProperty('--高', innerHeight + 'px'); else 根.style.removeProperty('--高'); // 差太多可能是網址列，不要蓋過去
+}
 addEventListener('resize', 看內縮); 看內縮();
 
 // ---- 自動更新 ----
