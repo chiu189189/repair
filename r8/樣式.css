@@ -153,3 +153,6 @@ main.閃.黃:not(.地圖版) .次>div{background:#000c}
 .靜地 .報{display:flex;align-items:center;gap:10px}.靜地 .報 .鈕{flex:none;white-space:nowrap}.靜地 .報 .小{flex:1;min-width:0;margin:0}
 /* 換行要齊：訊息兩行時平均分，說明文字最後一行不要只剩一兩個字 */
 #訊息 span,small,.小,p,.橫,.尾,.卡 label span{text-wrap:balance}
+
+/* 圖例多一種後會排到三行，定位鈕移到圖例下面才不會蓋住（2027-01-02） */
+.圖框 .找我{top:calc(env(safe-area-inset-top) + 118px)}

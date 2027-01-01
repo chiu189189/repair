@@ -7,6 +7,7 @@ const 形 = {
   科技: `<path d="${架}" stroke="#fff" stroke-width="4.500"/><path d="${架}" stroke="#555" stroke-width="2.200"/><g transform="rotate(14 12 9)"><rect x="3" y="4.500" width="18" height="9" rx="3" fill="#4db2ff" stroke="#fff" stroke-width="1.500"/><circle cx="16.500" cy="9" r="2.300" fill="#1c1c1e"/></g>`,
 };
 形.違停 = 形.科技;
+形.噪音 = '<path d="M12 14v9" stroke="#fff" stroke-width="4.500"/><path d="M12 14v9" stroke="#555" stroke-width="2.200"/><rect x="2" y="2.500" width="20" height="13.500" rx="3" fill="#8f55f5" stroke="#fff" stroke-width="1.500"/><path d="M5.500 7.500h2.500l3.500-2.700v9L8 11H5.500z" fill="#fff"/><path d="M14 7c1.200 1.300 1.200 3.200 0 4.500M16.500 5.200c2.300 2.300 2.300 5.800 0 8.100" stroke="#fff" stroke-width="1.500" stroke-linecap="round"/>';
 const 牌 = (字, 底, 色) => `<path d="M12 15v8" stroke="#fff" stroke-width="4.500"/><path d="M12 15v8" stroke="#555" stroke-width="2.200"/><rect x=".8" y="2.500" width="22.400" height="13.500" rx="2.500" fill="${底}" stroke="#fff" stroke-width="1.500"/><text x="12" y="12.900" text-anchor="middle" font-family="-apple-system,PingFang TC,sans-serif" font-size="9.500" font-weight="800" fill="${色}">${字}</text>`;
 形.區間 = 牌('區間', '#008f88', '#fff'); 形.區終 = 牌('終點', '#fff', '#00655f');
 // 警報頁地圖上的店家（2027-01-02 學 R8 Companion 的配色）

@@ -63,7 +63,7 @@ export const 方位角 = (a, b) => (Math.atan2((b.lng - a.lng) * Math.cos(a.lat 
 export const 角差 = (a, b) => Math.abs((a - b + 540) % 360 - 180);
 
 export const 預設 = {
-  Ka秒: 12, Ka秒開: false, 固定: true, 固定距: 500, 紅燈: true, 移動: true, 科技: false, 違停: false, K秒: 8, K秒開: false, X秒: 5, X秒開: true, 變強: 6, 變強開: true,
+  Ka秒: 12, Ka秒開: false, 固定: true, 固定距: 500, 紅燈: true, 移動: true, 科技: false, 違停: false, 噪音: true, K秒: 8, K秒開: false, X秒: 5, X秒開: true, 變強: 6, 變強開: true,
   低速: 30, 低速開: true, 低速含K: false, 低速含Ka: false, 弱訊號: false, 跟車: false, 後K: false, 後X: true,
   桿超: true, 桿倒: true, // 測速桿：超過那裡的速限才警告；快到時響一聲、通過後講一句
   學習K: true, 同步R8: false, 畫紀錄: true, 過去提醒: true,
@@ -105,11 +105,11 @@ export const 合紀錄 = L => { const 出 = []; for (const r of [...L].reverse()
 
 // 產生執法點.py 的種類 → [唸的名稱, 哪個開關管]
 const 執法種 = { S: ['測速照相', '固定'], SR: ['測速兼闖紅燈照相', '固定'], R: ['闖紅燈照相', '紅燈'], C: ['違規照相', '紅燈'], M: ['常有移動測速', '移動'], T: ['科技執法', '科技'], P: ['違規停車科技執法', '違停'] };
-const 執法級 = { 固定: 3, 移動: 2, 紅燈: 1, 科技: 0, 違停: 0 };
+const 執法級 = { 固定: 3, 移動: 2, 紅燈: 1, 科技: 0, 違停: 0, 噪音: 0 };
 
 // 引擎：餵進警報／位置，吐出事件；自己不播音、不送藍牙
 export class 引擎 {
-  constructor({ 偏好 = {}, 鎖點 = [], 地點 = [], 紀錄 = [], 固定點 = [], 執法點 = [], 車友 = {}, 頻率 = [], 頻率表 = [], 區間表 = [], 不靜區 = [] } = {}) {
+  constructor({ 偏好 = {}, 鎖點 = [], 地點 = [], 紀錄 = [], 固定點 = [], 執法點 = [], 車友 = {}, 頻率 = [], 頻率表 = [], 區間表 = [], 不靜區 = [], 噪音點 = [], 噪音路 = [] } = {}) {
     this.不靜格 = new Map(); for (const [a, b] of 不靜區) { const k = Math.floor(a * 250) + ',' + Math.floor(b * 250); if (!this.不靜格.has(k)) this.不靜格.set(k, []); this.不靜格.get(k).push({ lat: a, lng: b }); }
     this.頻率表 = 頻率表;
     this.頻率 = 頻率;
@@ -129,6 +129,9 @@ export class 引擎 {
       this.固定點.push({ lat: k.lat, lng: k.lng, 速限: 0, 向: -1, 說明: `車友回報：${k.地}（${k.日}）`, 名: '測速照相', 類: '固定', 固定: true, 頻: k.頻 });
     }
     for (const [lat, lng, 地, 日] of 車友.黑箱 ?? []) if (!this.執法點.some(g => g.類 === '移動' && Math.abs(g.lat - lat) < .002 && 距離(g, { lat, lng }) < 100)) this.執法點.push({ lat, lng, 速限: 0, 向: -1, 說明: `車友回報流動黑箱：${地}（${日}）`, 名: 執法種.M[0], 類: '移動', 固定: true });
+    // 聲音照相：不發雷達波，只提醒。臺中只公布路段，開上去才講一次
+    for (const [lat, lng, 種, 地] of 噪音點) this.執法點.push({ lat, lng, 速限: 0, 向: -1, 說明: 地, 名: 種 === 'F' ? '噪音偵測' : '常有噪音偵測', 類: '噪音', 固定: true });
+    this.噪路 = 噪音路.map(([名, a]) => { const 點 = []; for (let i = 0; i < a.length; i += 3) 點.push({ lat: a[i], lng: a[i + 1], 向: a[i + 2] }); return { 名, 點, 走: 0, 喊: false, 離: 0 }; });
     this.移動點 = this.執法點.filter(g => g.類 === '移動');
     // 知道兩端的區間：警政署那一點換成兩端的入口。資料裡沒有了（撤掉）就跟著不算
     this.區間 = []; this.區 = null; this.末 = null; const 換掉 = new Set(), 端點 = [];
@@ -193,7 +196,7 @@ export class 引擎 {
       if (!g._響 && d < g.距離 && (speed ?? 0) >= (g.車速 || 0) && (this.course == null || d < 60 || 角差(this.course, 方位角(p, g)) < 60)) { g._響 = true; ev.push({ t: '地點', g, d }); }
       else if (g._響 && d > g.距離 + 300) g._響 = false;
     }
-    ev.push(...this.跑桿(p, now), ...this.找固定(p, now)); if (this.偏好.固定) ev.push(...this.跑區間(p, now)); else this.區 = null;
+    ev.push(...this.跑桿(p, now), ...this.找固定(p, now)); if (this.偏好.固定) ev.push(...this.跑區間(p, now)); else this.區 = null; if (this.偏好.噪音) ev.push(...this.跑噪路(p, now));
     return ev;
   }
   // 區間測速的平均車速：過起點線開始計時，過終點線結束。隧道裡沒定位，出來後用整段長度補算
@@ -250,6 +253,18 @@ export class 引擎 {
     const 超 = 唸了 && this.偏好.說地點 && this.桿超速(g.速限); // 第一次提醒就會把車速一起唸出來
     this.追.push({ g, 速限: g.速限, 近: d, 前: p, 到距, 到: d < 到距(this.speed), 超, 喊: now, 過頭: false });
   }
+  // 環保局公布的噪音重點路段：順著那條路開了 120 公尺才算（只是穿過路口不講），離開 5 分鐘以上再回來才會再講
+  跑噪路(p, now) {
+    const ev = []; for (const z of this.噪路) {
+      const 步 = z.前 ? 距離(z.前, p) : 0; z.前 = p;
+      const 在 = this.course != null && z.點.some(g => Math.abs(g.lat - p.lat) < .0005 && Math.abs(g.lng - p.lng) < .0005 && 距離(p, g) < 35 && Math.abs((this.course - g.向 + 270) % 180 - 90) < 30);
+      if (now - z.離 > 300000) z.喊 = false;
+      if (!在) { z.走 = 0; continue; }
+      z.離 = now; if (步 < 200) z.走 += 步;
+      if (!z.喊 && z.走 >= 120) { z.喊 = true; ev.push({ t: '噪路', 名: z.名 }); }
+    }
+    return ev;
+  }
   // 政府公布的固定測速點。停著不動、還不知道往哪開就先不唸
   找固定(p, now) {
     const 距 = this.偏好.固定距, 近 = [], 全 = (this.偏好.固定 ? this.固定點 : []).concat(this.執法點.filter(g => this.偏好[g.類]));
@@ -266,7 +281,7 @@ export class 引擎 {
     for (let { g, d, 對向 } of 近) { // 同一處常有好幾筆（雙向各一支），只唸一次，而且挑跟你同方向的那支
       const 伴 = 對向 && 全.find(x => x !== g && x.類 === g.類 && !x._響 && !(x.向 >= 0 && 角差(this.course, x.向) > 120) && 距離(x, g) < 100);
       if (伴) { g._響 = '略'; g._對向 = true; g = 伴; d = 距離(p, g); 對向 = false; }
-      const 唸過 = this.地點.some(x => x._響 && 距離(x, g) < 100) || 全.some(x => x._響 === '唸' && 執法級[x.類] >= 執法級[g.類] && (!x._對向 || 對向) && 距離(x, g) < 100);
+      const 唸過 = g.類 !== '噪音' && this.地點.some(x => x._響 && 距離(x, g) < 100) || 全.some(x => x._響 === '唸' && (x.類 === '噪音') === (g.類 === '噪音') && 執法級[x.類] >= 執法級[g.類] && (!x._對向 || 對向) && 距離(x, g) < 100);
       g._響 = 唸過 ? '略' : '唸'; g._對向 = 對向;
       if (g.類 === '固定' && !對向 && g.名 !== '區間測速') this.追桿(g, d, p, !唸過, now); // 區間另外算平均
       if (!唸過) 出.push({ t: '地點', g, d, 對向 });
@@ -450,6 +465,7 @@ export class 引擎 {
     if (e.t === '解除') return o.說解除 ? '警報解除' : '';
     if (e.t === '地點') return o.說地點 ? `前方 ${Math.round(e.d / 50) * 50 || 50} 公尺，${e.g.名}${e.g.速限 ? `，速限 ${e.g.速限}` : ''}${e.對向 ? '，可能是對向' : o.桿超 && e.g.類 === '固定' && e.g.名 !== '區間測速' && this.桿超速(e.g.速限) ? `，現在 ${Math.round(this.speed)}` : ''}` : '';
     if (e.t === '桿超') return o.說地點 && this.追.includes(e.追) && this.桿超速(e.速限) ? `超速了，現在 ${Math.round(this.speed)}，速限 ${e.速限}` : ''; // 輪到唸時已經開過去或降下來就不唸
+    if (e.t === '噪路') return o.說地點 ? '這段路常抓噪音車' : '';
     if (e.t === '桿過') return o.說地點 ? '已通過' : '';
     if (e.t === '桿近') return '';
     if (e.z) return !o.說地點 ? '' : e.t === '區入' ? `區間測速開始${e.z.速限 ? `，速限 ${e.z.速限}` : ''}` : e.t === '區超' ? `區間平均 ${e.均}，超過速限 ${e.z.速限}，請放慢` : `區間測速結束，平均 ${e.均}`;
