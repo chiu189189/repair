@@ -68,6 +68,7 @@ export const 預設 = {
   學習K: false, 同步R8: false, 過去提醒: true,
   強度條: true, 細強度: true, 走勢: true, 閃爍: true, 公制: true,
   語音: true, 語音量: 100, 語速: 110, 語音Ka: false, 語音K: true, 語音X: true, 說頻率: false, 說K數: true, 說方向: true, 說分類: true, 說強度: true, 說多個: true, 說連線: true, 說解除: false, 說地點: true,
+  雷射: false, // 用戶車上有防護罩：預設不顯示、不唸、不記錄
   延遲: 0, 提示音: false, 超速: 110, 超速開: false,
   詞338: 'K A 三三八', 詞347: 'K A 三四七', 詞355: 'K A 三五五', 詞Ka: 'K A 頻', 詞雷射: '雷射！雷射！', 詞K: 'K 頻', 詞X: 'X 頻',
 };
@@ -89,10 +90,19 @@ const 同訊號 = (a, b) => a.band === b.band && (a.雷射 || Math.abs(a.mhz - b
 
 // 引擎：餵進警報／位置，吐出事件；自己不播音、不送藍牙
 export class 引擎 {
-  constructor({ 偏好 = {}, 鎖點 = [], 地點 = [], 紀錄 = [], 固定點 = [], 頻率 = [], 頻率表 = [] } = {}) {
+  constructor({ 偏好 = {}, 鎖點 = [], 地點 = [], 紀錄 = [], 固定點 = [], 頻率 = [], 頻率表 = [], 區間表 = [] } = {}) {
     this.頻率表 = 頻率表;
     this.頻率 = 頻率;
     this.固定點 = 固定點.map(([lat, lng, 速限, 向, 區間, 說明]) => ({ lat, lng, 速限, 向, 說明, 名: 區間 ? '區間測速' : '測速照相', 固定: true }));
+    // 知道兩端的區間：警政署那一點換成兩端的入口。資料裡沒有了（撤掉）就跟著不算
+    this.區間 = []; this.區 = null; this.末 = null; const 換掉 = new Set(), 端點 = [];
+    for (const [鍵, 名, a, b, 向a, c, d, 向c, 長, 單] of 區間表) {
+      const 源 = this.固定點.filter(g => g.名 === '區間測速' && g.說明.includes(鍵)); if (!源.length) continue;
+      源.forEach(g => 換掉.add(g)); if (this.區間.some(z => z.入.lat === a && z.入.lng === b && z.出.lat === c)) continue;
+      const A = { lat: a, lng: b, 向: 向a }, B = { lat: c, lng: d, 向: 向c }, 共 = { 名, 長, 速限: 源[0].速限 };
+      for (const [入, 出] of 單 ? [[A, B]] : [[A, B], [B, A]]) { this.區間.push({ ...共, 入, 出 }); 端點.push({ ...入, 速限: 共.速限, 說明: 源[0].說明, 名: '區間測速', 固定: true, 端: true }); }
+    }
+    this.固定點 = this.固定點.filter(g => !換掉.has(g)).concat(端點);
     Object.assign(this, { 偏好: { ...預設, ...偏好 }, 鎖點, 地點, 紀錄 });
     this.訊號 = []; this.pos = null; this.speed = null; this.course = null;
     this.我靜音 = false; this.手動靜音 = false; this.上次指令 = -1e9;
@@ -124,7 +134,32 @@ export class 引擎 {
       if (!g._響 && d < g.距離 && (speed ?? 0) >= (g.車速 || 0) && (this.course == null || d < 60 || 角差(this.course, 方位角(p, g)) < 60)) { g._響 = true; ev.push({ t: '地點', g, d }); }
       else if (g._響 && d > g.距離 + 300) g._響 = false;
     }
-    if (this.偏好.固定) ev.push(...this.找固定(p));
+    if (this.偏好.固定) ev.push(...this.找固定(p), ...this.跑區間(p, now)); else this.區 = null;
+    return ev;
+  }
+  // 區間測速的平均車速：過起點線開始計時，過終點線結束。隧道裡沒定位，出來後用整段長度補算
+  跑區間(p, now) {
+    const 末 = this.末, 步 = 末 ? 距離(末.p, p) : 0; if (末 && 步 < 1 && !this.區) return [];
+    if (!末 || 步 >= 1) this.末 = { p, 時: now };
+    const 投 = (o, 向, q) => { const d = 距離(o, q), a = (方位角(o, q) - 向) * Math.PI / 180; return [d * Math.cos(a), Math.abs(d * Math.sin(a))]; }; // [沿路, 偏離]
+    const ev = [], z = this.區;
+    if (z) {
+      const 斷 = now - z.見 > 6000; z.見 = now; if (步 >= 1) z.走 += 步;
+      const 秒 = (now - z.起) / 1000, [過, 偏] = 投(z.出, z.出.向 + 180, p), [進] = 投(z.入, z.入.向, p);
+      if (過 > 0 && 過 < (斷 ? 1500 : 250) && 偏 < (斷 ? 600 : 150) && z.走 > z.長 * .6) { this.區 = null; ev.push({ t: '區出', z, 均: Math.round((z.長 + 過) / 秒 * 3.6) }); }
+      else if (z.走 > z.長 * 1.25 + 600 || 秒 > 3600 || 距離(p, z.入) > z.長 + 500 || (進 < -50 && z.走 < 600)) this.區 = null; // 中途轉走、回頭：不算了
+      else if (秒 > 15) {
+        z.均 = Math.round(z.走 / 秒 * 3.6);
+        if (z.速限 && z.均 > z.速限 && !z.喊) { z.喊 = true; ev.push({ t: '區超', z, 均: z.均 }); } else if (z.均 < z.速限 - 3) z.喊 = false;
+      }
+    }
+    if (!this.區 && 末 && 步 >= 1 && 步 < 12000 && this.course != null) for (const g of this.區間) {
+      if (Math.abs(g.入.lat - p.lat) > .01 || Math.abs(g.入.lng - p.lng) > .01 || 角差(this.course, g.入.向) > 50) continue;
+      const [進, 偏] = 投(g.入, g.入.向, p), [前] = 投(g.入, g.入.向, 末.p);
+      if (!(進 > 0 && 進 < 200 && 前 <= 0 && 偏 < 80)) continue;
+      const 隔 = now - 末.時, 早 = 隔 < 6000 ? 隔 * 進 / (進 - 前) : 進 / Math.max(5, (this.speed ?? 60) / 3.6) * 1000; // 過線到現在多久
+      this.區 = { ...g, 起: now - 早, 走: 進, 見: now, 均: null, 喊: false }; ev.push({ t: '區入', z: this.區 }); break;
+    }
     return ev;
   }
   // 政府公布的固定測速點。停著不動、還不知道往哪開就先不唸
@@ -133,6 +168,7 @@ export class 引擎 {
     for (const g of this.固定點) {
       if (Math.abs(g.lat - p.lat) > .03 || Math.abs(g.lng - p.lng) > .03) { if (g._響) g._響 = false; continue; }
       const d = 距離(p, g);
+      if (g.端 && this.course != null && 角差(this.course, g.向) > 120) continue; // 從這端開出來，不是要進去
       if (g._響) { if (d > 距 + 300) g._響 = false; continue; }
       if (d >= 距 || this.course == null || !((this.speed ?? 99) > 5) || 角差(this.course, 方位角(p, g)) >= 60) continue;
       近.push({ g, d, 對向: g.向 >= 0 && 角差(this.course, g.向) > 120 });
@@ -151,7 +187,7 @@ export class 引擎 {
   附近誤報() { return this.pos ? this.鎖點.filter(k => 距離(this.pos, k) < 1000).length : 0; }
   過去威脅() { // 自己的紀錄裡，前方 600 公尺內出現過幾次 Ka／雷射
     if (!this.pos || !this.偏好.過去提醒) return 0;
-    return this.紀錄.filter(r => (r.band === 'Ka' || r.band === '雷射') && r.lat != null && 距離(this.pos, r) < 600 && (this.course == null || 距離(this.pos, r) < 80 || 角差(this.course, 方位角(this.pos, r)) < 70)).length;
+    return this.紀錄.filter(r => (r.band === 'Ka' || (r.band === '雷射' && this.偏好.雷射)) && r.lat != null && 距離(this.pos, r) < 600 && (this.course == null || 距離(this.pos, r) < 80 || 角差(this.course, 方位角(this.pos, r)) < 70)).length;
   }
   找鎖點(s, 含學習 = false) {
     if (!this.pos || s.雷射 || !s.mhz) return null;
@@ -194,6 +230,7 @@ export class 引擎 {
   更新(list, now) {
     const ev = [];
     if (list) {
+      if (!this.偏好.雷射) list = list.filter(a => !a.雷射);
       const 配過 = new Set();
       for (const a of list) {
         let s = this.訊號.find(x => !配過.has(x) && 同訊號(x, a));
@@ -263,6 +300,7 @@ export class 引擎 {
     const o = this.偏好;
     if (e.t === '解除') return o.說解除 ? '警報解除' : '';
     if (e.t === '地點') return o.說地點 ? `前方 ${Math.round(e.d / 50) * 50 || 50} 公尺，${e.g.名}${e.g.速限 ? `，速限 ${e.g.速限}` : ''}${e.對向 ? '，可能是對向' : ''}` : '';
+    if (e.z) return !o.說地點 ? '' : e.t === '區入' ? `區間測速開始${e.z.速限 ? `，速限 ${e.z.速限}` : ''}` : e.t === '區超' ? `區間平均 ${e.均}，超過速限 ${e.z.速限}，請放慢` : `區間測速結束，平均 ${e.均}`;
     const s = e.s; if (!s) return '';
     if ((s.band === 'Ka' && !o.語音Ka) || (s.band === 'K' && !o.語音K) || (s.band === 'X' && !o.語音X)) return '';
     const 詞 = s.雷射 ? o.詞雷射 : s.band === 'Ka' ? (Math.abs(s.mhz - 33800) < 150 ? o.詞338 : Math.abs(s.mhz - 34700) < 200 ? o.詞347 : Math.abs(s.mhz - 35500) < 150 ? o.詞355 : o.詞Ka) : s.band === 'K' ? o.詞K : s.band === 'X' ? o.詞X : `${s.band} 照相雷達`;
