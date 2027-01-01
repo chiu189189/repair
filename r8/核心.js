@@ -66,7 +66,7 @@ export const 預設 = {
   Ka秒: 12, Ka秒開: false, 固定: true, 固定距: 500, 紅燈: true, 移動: true, 科技: false, 違停: false, K秒: 8, K秒開: false, X秒: 5, X秒開: true, 變強: 6, 變強開: true,
   低速: 30, 低速開: true, 低速含K: false, 低速含Ka: false, 弱訊號: false, 跟車: false, 後K: false, 後X: true,
   桿超: true, 桿倒: true, // 測速桿：超過那裡的速限才警告；快到時響一聲、通過後講一句
-  學習K: false, 同步R8: false, 畫紀錄: true, 過去提醒: true,
+  學習K: true, 同步R8: false, 畫紀錄: true, 過去提醒: true,
   地圖: true, 強度條: true, 細強度: true, 走勢: true, 閃爍: true, 公制: true,
   語音: true, 語音量: 100, 語速: 110, 語音Ka: false, 語音K: true, 語音X: true, 說頻率: false, 說K數: true, 說方向: true, 說分類: true, 說強度: true, 說多個: true, 說連線: true, 說解除: false, 說地點: true,
   雷射: false, // 用戶車上有防護罩：預設不顯示、不唸、不記錄
@@ -155,6 +155,13 @@ export class 引擎 {
     if (s.記過 !== x) { s.記過 = x; x.次++; x.時 = now; this.改過 = true; } x.峰 = Math.max(x.峰, s.bars);
   }
   學錯(id) { const k = this.鎖點.find(k => k.id === id); if (!k) return; if (k.手動) this.鎖點 = this.鎖點.filter(x => x !== k); else { k.鎖 = false; k.別學 = true; } this.改過 = true; }
+  // 學錯了自己解開：之後照常叫，從頭重學。錯過兩次、或旁邊其實有測速點的，就永遠不再自動靜音
+  自解(k, 由, 錯 = 1) {
+    k.鎖 = false; k.次 = 1; k.日 = k.日?.slice(-1) ?? []; k.空 = 0; k.錯 = (k.錯 || 0) + 錯; if (k.錯 >= 2) k.別學 = true;
+    const x = this.行程?.靜地?.find(x => x.id === k.id); if (x) x.解 = 由; this.改過 = true; return { t: '解開', k, 由 };
+  }
+  // 學會之後名單才多出來的測速點、你後來標成測速的頻率：這個鎖就是錯的
+  鎖錯(k) { return this.近固定(k) || this.近移動(k) ? '附近有測速點' : this.對桿(k, k) || this.頻率.some(f => f.類 === '測速' && f.band === k.band && Math.abs(f.mhz - k.mhz) <= f.誤差) ? '頻率跟測速一樣' : ''; }
   漏聽() { for (const k of this.鎖點) if (k._近) k._近.聾 = true; } // 網頁停過：這次經過沒聽到不算數
 
   // 位置 p={lat,lng,acc}；speed 公里/時（不知道給 null）；course 度
@@ -175,7 +182,7 @@ export class 引擎 {
       if (d < 80) k._近 = k._近 || { 有: false };
       if (d < 250 && k._近 && !this.在聽) k._近.聾 = true;
       else if (d > 250 && k._近) {
-        if (k._近.有) k.空 = 0; else if (!k._近.聾) { if (k.鎖) k.空 = (k.空 || 0) + 1; else if (--k.次 < 1) k.空 = 3; } // 還在學的：沒響就扣一次。警察不會每次都在，自動門會
+        if (k._近.有) k.空 = 0; else if (!k._近.聾) { if (k.鎖) { k.空 = (k.空 || 0) + 1; if (k.空 >= 2) { ev.push(this.自解(k, '連續兩次經過都沒響，自動門應該每次都響', 0)); } } else if (--k.次 < 1) k.空 = 3; } // 還在學的：沒響就扣一次。警察不會每次都在，自動門會
         delete k._近; this.改過 = true;
       }
     }
@@ -272,7 +279,9 @@ export class 引擎 {
   }
   找鎖點(s, 含學習 = false) {
     if (!this.pos || s.雷射 || !s.mhz) return null;
-    return this.鎖點.find(k => k.band === s.band && Math.abs(k.mhz - s.mhz) <= 5 && (含學習 || k.手動 || (k.鎖 && this.偏好.學習K)) && 距離(this.pos, k) < (k.遠 ?? 300)) ?? null;
+    const L = this.鎖點.filter(k => k.band === s.band && Math.abs(k.mhz - s.mhz) <= 5 && 距離(this.pos, k) < (k.遠 ?? 300));
+    if (含學習) return L[0] ?? null;
+    return L.find(k => k.手動) ?? (this.偏好.學習K && !L.some(k => k.別學) ? L.find(k => k.鎖) : null) ?? null; // 這裡判斷錯過，旁邊重疊的鎖也不能拿來靜音
   }
   // 這個訊號像測速還是干擾？只是「疑似」：干擾只標示、不會因此靜音；兩種都中就當測速
   分類(s, p = this.pos) {
@@ -365,7 +374,8 @@ export class 引擎 {
     if (!this.訊號.length && this.有過) { this.有過 = false; this.我靜音 = this.手動靜音 = false; ev.push({ t: '解除' }); }
     if (活.length) this.有過 = true;
     for (const s of 活) {
-      const 前 = s.因; s.因 = this.原因(s, now);
+      s.因 = this.原因(s, now);
+      if (s.因 === '誤報地點' || s.太強) for (let k; (k = this.找鎖點(s)) && !k.手動;) { const 錯 = this.鎖錯(k), 由 = 錯 || (s.太強 ? `這次 ${s.bars} 格，平常最多 ${k.峰 ?? '?'} 格` : ''); if (!由) break; ev.push(this.自解(k, 由, 錯 ? 2 : 1)); s.因 = this.原因(s, now); } // 同一處可能有兩個重疊的鎖，要全部解開
       if (s.因) s.曾因 = s.因; if (s.因 === '誤報地點') this.記靜(s, now);
       if (!s.因 && s.mute === 1) s.叫過 = true;
       if (s.新 && !s.因 && s.mute !== 3 && s.mute !== 4 && now - s.起 >= this.偏好.延遲 * 1000) { s.新 = false; ev.push({ t: '新', s }); }
@@ -374,17 +384,20 @@ export class 引擎 {
     // 機器的靜音是整組一起，所以全部都該靜音才送；有任何一個該叫就取消
     if (活.length && now - this.上次指令 > 2200) {
       const 響 = 活.filter(s => s.mute === 1), 靜 = 活.filter(s => s.mute === 2);
-      if (!響.length && 靜.length && !this.我靜音) this.手動靜音 = true; // 在機器上按的
+      if (響.length) this.靜是我的 = false; // 有聽到它在叫＝上次的靜音已經解除
+      if (!響.length && 靜.length && !this.我靜音) { if (this.靜是我的) this.我靜音 = true; else this.手動靜音 = true; } // 我靜的還沒解開（指令沒送到、斷線、換下一個訊號）：繼續管；不是我靜的才是在機器上按的
       if (!this.手動靜音) {
-        if (響.length && 活.every(s => s.因 || s.mute >= 3)) { this.我靜音 = true; this.上次指令 = now; if (this.行程) this.行程.靜音++; ev.push({ t: '送', 指令: 'BTreqMUTE:1' }); }
+        if (!this.停手 && 響.length && 活.every(s => s.因 || s.mute >= 3)) { this.我靜音 = this.靜是我的 = true; this.上次指令 = now; if (this.行程) this.行程.靜音++; ev.push({ t: '送', 指令: 'BTreqMUTE:1' }); }
         else if (this.我靜音 && 靜.some(s => !s.因)) { this.我靜音 = false; this.上次指令 = now; ev.push({ t: '送', 指令: 'BTreqMUTE:0' }); }
       }
     }
     return ev;
   }
+  // 網頁要停了（切走、斷線）：把我靜的先放開，不然新的訊號 R8 也不會叫
+  放手(now) { if (!this.靜是我的) return null; this.我靜音 = false; this.上次指令 = now; return 'BTreqMUTE:0'; }
   按靜音(now) {
     const 靜 = this.訊號.some(s => s.mute === 2);
-    this.上次指令 = now; this.我靜音 = false; this.手動靜音 = true; // 你按的最大：這一輪不再自動改
+    this.上次指令 = now; this.我靜音 = this.靜是我的 = false; this.手動靜音 = true; // 你按的最大：這一輪不再自動改
     return 靜 ? 'BTreqMUTE:0' : 'BTreqMUTE:1';
   }
   主訊號() { const 序 = { 雷射: 4, Ka: 3, MRCD: 2, MRCT: 2, Gatso: 2 }; return this.訊號.filter(s => !s.沒了).sort((a, b) => !!a.因 - !!b.因 || (序[b.band] || 0) - (序[a.band] || 0) || b.bars - a.bars || b.raw - a.raw); }
