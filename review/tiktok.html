@@ -45,8 +45,7 @@
   app.innerHTML =
     '<h1>📱 TikTok 待發：' + esc(d.t || '') + '</h1>' +
     '<video id="v" controls playsinline webkit-playsinline muted preload="metadata"></video>' +
-    '<button class="btn" id="save">① 下載影片</button><div class="st" id="s1"></div>' +
-    '<a class="btn alt" id="raw" target="_blank" rel="noopener">存不進去：改下載成檔案</a>' +
+    '<a class="btn" id="raw" target="_blank" rel="noopener">① 下載影片</a>' +
     '<div class="st">按「下載」→ 打開「檔案」App →「下載項目」→ 點影片 → 分享 →「儲存影片」</div>' +
     (d.c ? '<button class="btn" id="copy">② 複製文案</button><div class="st" id="s2"></div><pre>' + esc(d.c) + '</pre>'
          : '<div class="st bad">這次文案沒放進連結，請到秘書的行程複製</div>') +
@@ -54,46 +53,8 @@
     '<a class="btn alt" href="./">← 回秘書</a>';
   var v = document.getElementById('v'); v.src = d.v + '#t=0.1';   // #t：iPhone 沒按播放前也顯示畫面，不是一片黑
   var say = function (id, t, cls) { var el = document.getElementById(id); el.textContent = t; el.className = 'st' + (cls ? ' ' + cls : ''); };
-  // 2027-01-01：118MB 的特輯存不進相簿 → 拆兩步：先下載（影片留著），下載完再按一次才叫 iPhone 存，失敗不用重抓
-  var btn = document.getElementById('save'), raw = document.getElementById('raw'), file = null, busy = false;
-  raw.href = d.v;
-  var fallback = function (why) {
-    say('s1', why + '。可以再按一次，或按下面「改下載成檔案」', 'bad');
-  };
-  var mb = function (n) { return Math.round(n / 1e6); };
-  var download = function () {
-    busy = true; btn.textContent = '下載中…'; say('s1', '先停在這頁，不要切走');
-    // no-store 不能拿掉：上面 <video> 的暫存沒有跨網域許可，拿來用會被擋、變成下載失敗
-    fetch(d.v, { cache: 'no-store' }).then(function (r) {
-      if (!r.ok) throw new Error(r.status);
-      var total = +r.headers.get('content-length') || 0, type = r.headers.get('content-type') || '';
-      if (!r.body || !r.body.getReader) return r.blob();
-      var rd = r.body.getReader(), parts = [], got = 0;
-      return (function next() {
-        return rd.read().then(function (x) {
-          if (x.done) { if (total && got < total) throw new Error('short'); return new Blob(parts, { type: type }); }
-          parts.push(x.value); got += x.value.length;
-          btn.textContent = total ? '下載中 ' + Math.floor(got / total * 100) + '%' : '下載中 ' + mb(got) + 'MB';
-          return next();
-        });
-      })();
-    }).then(function (b) {
-      var mov = /\.mov(\?|$)/i.test(d.v);
-      file = new File([b], 'chiu189_tiktok.' + (mov ? 'mov' : 'mp4'), { type: mov ? 'video/quicktime' : 'video/mp4' });
-      busy = false;
-      if (!(navigator.canShare && navigator.canShare({ files: [file] }))) { file = null; btn.textContent = '① 下載影片'; return fallback('這支手機不能直接存'); }
-      btn.textContent = '① 存到相簿'; say('s1', '✅ 下載好了（' + mb(b.size) + 'MB），再按一次 → 選「儲存影片」', 'ok');
-    }).catch(function () { busy = false; file = null; btn.textContent = '① 下載影片'; fallback('下載中斷了'); });
-  };
-  btn.onclick = function () {
-    if (busy) return;
-    if (!file) return download();
-    navigator.share({ files: [file] }).then(function () { say('s1', '✅ 已交給 iPhone，到相簿確認一下', 'ok'); })
-      .catch(function (e) {
-        if (e && e.name === 'InvalidStateError') return say('s1', '選單還開著，選「儲存影片」');
-        fallback(e && e.name === 'AbortError' ? '還沒存進相簿（影片留著，不用重新下載）' : 'iPhone 存不了');
-      });
-  };
+  // 2027-01-01 用戶定：只留「下載成檔案」。網頁直接存相簿（navigator.share）在 iPhone 存不進去，別再加回來
+  document.getElementById('raw').href = d.v;
   var cp = document.getElementById('copy');
   if (cp) cp.onclick = function () {
     navigator.clipboard.writeText(d.c).then(function () { say('s2', '✅ 文案已複製', 'ok'); })
