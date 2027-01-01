@@ -267,7 +267,9 @@ html{background:#f6f5f2}:root body{background:transparent!important}
 :root .blk:not(.b1) .sec,:root .blk:not(.b1) .bi>.muted{text-shadow:0 0 5px #f6f5f2,0 0 5px #f6f5f2,0 0 10px #f6f5f2}
 
 html:root.dk{background:#1c1817}html.tp #fl::after{content:"";position:absolute;left:0;right:0;top:0;height:360px;background:#1c1817}@media(max-width:899px){.hero>.tf{position:absolute;left:0;right:0;top:0;height:90px;z-index:0;pointer-events:none;background:linear-gradient(#1c1817,rgba(28,24,23,0))}}@media(min-width:900px){.hero>.tf{display:none}}
-}</style>
+}
+/* 頁面開著時系統切成深色（傍晚自動切）：零件已經放進頁面，要收起來，不然會整堆攤開 */
+@media not all and (prefers-color-scheme:light){#fl,#sd,.big,.tf{display:none!important}}</style>
 <!--背景零件樣式 結束-->
 </head>
 <body>
