@@ -14,11 +14,25 @@ window.PQ=(()=>{
     if(!location.hash.startsWith("#shop=")) return;
     const k=location.hash.slice(6,106);
     history.replaceState(null,"",location.pathname+location.search);
-    ready=timed(API+"/api/shop",{method:"POST",body:k}).then(r=>{
+    open(k);
+  }
+  function open(k){
+    return ready=timed(API+"/api/shop",{method:"POST",body:k}).then(r=>{
       if(r.ok){ shop=k; store("pq_shop",k); say(store("pq_shop")===k?"店裡專用：這台查價不限台數":"這次不限台數，但這個瀏覽器記不住（可能是無痕模式）"); }
       else say(r.status===403?"這個專用連結已經失效":"沒有開通成功，請再開一次連結");
     }).catch(()=>say("連不上，請再開一次專用連結"));
   }
+  // iPhone 桌面圖示的紀錄跟 Safari 分開、又沒有網址列：被擋的畫面多一顆按鈕，貼上專用連結就開通（只有桌面圖示看得到）
+  function addOpen(){
+    const box=document.querySelector(".pq-stop"); if(!box||shop||box.querySelector(".pq-staff")) return;
+    const bt=document.createElement("button"), en=/^en/i.test(document.documentElement.lang); bt.className="pq-again pq-staff"; bt.textContent=en?"Staff":"店裡人員開通";
+    const use=t=>{ const k=(String(t).match(/[0-9a-f]{32}/)||[])[0]; if(!k){ say("沒有找到通行碼，請先複製整條專用連結"); return; }
+      open(k).then(()=>{ if(!shop) return; const on=document.querySelector("#models button.on"); on?on.click():location.reload(); }); };
+    const typed=()=>{ if(box.querySelector("input")) return; const i=document.createElement("input"); i.placeholder="在這裡貼上專用連結"; i.setAttribute("aria-label","專用連結"); i.autocomplete="off"; i.oninput=()=>{ if(/[0-9a-f]{32}/.test(i.value)) use(i.value); }; box.append(i); i.focus(); };
+    bt.onclick=()=>{ try{ navigator.clipboard.readText().then(t=>/[0-9a-f]{32}/.test(t)?use(t):typed(),typed); }catch(e){ typed(); } };
+    box.append(bt);
+  }
+  if(navigator.standalone===true) addEventListener("DOMContentLoaded",()=>new MutationObserver(addOpen).observe(document.body,{childList:true,subtree:true}));
   unlock(); addEventListener("hashchange",unlock);   // 頁面已經開著時再點連結也有用
   // 清單：上次記住的先畫，後台來的不一樣才換；都沒有就 cb(null)
   function list(kind,cb){
@@ -42,6 +56,7 @@ window.PQ=(()=>{
 .pq-say{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:9999;width:max-content;max-width:86vw;background:#222;color:#fff;font-size:16px;padding:12px 18px;border-radius:12px}
 .pq-stop{text-align:center;padding:20px 6px;font-size:15px;line-height:1.7}
 .pq-stop button{display:block;margin-top:12px;border:0;border-radius:12px;background:var(--ok);color:#fff;font-weight:700;font-size:16px;padding:13px 18px;width:100%;cursor:pointer}
+.pq-stop input{box-sizing:border-box;width:100%;margin-top:8px;padding:12px;font-size:16px;border:1px solid var(--line);border-radius:10px}
 .pq-stop .pq-again{background:none;color:var(--muted);font-weight:400;font-size:14px;padding:8px;margin-top:4px;text-decoration:underline}`;
   document.head.append(st);
   return {list,price};
