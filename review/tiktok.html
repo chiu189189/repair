@@ -46,7 +46,8 @@
     '<h1>📱 TikTok 待發：' + esc(d.t || '') + '</h1>' +
     '<video id="v" controls playsinline webkit-playsinline muted preload="metadata"></video>' +
     '<button class="btn" id="save">① 下載影片</button><div class="st" id="s1"></div>' +
-    '<a class="btn alt" id="raw" target="_blank" rel="noopener">存不進去：用 Safari 開影片 → 分享 → 儲存</a>' +
+    '<a class="btn alt" id="raw" target="_blank" rel="noopener">存不進去：改下載成檔案</a>' +
+    '<div class="st">按「下載」→ 打開「檔案」App →「下載項目」→ 點影片 → 分享 →「儲存影片」</div>' +
     (d.c ? '<button class="btn" id="copy">② 複製文案</button><div class="st" id="s2"></div><pre>' + esc(d.c) + '</pre>'
          : '<div class="st bad">這次文案沒放進連結，請到秘書的行程複製</div>') +
     '<ol><li>打開 TikTok App → 下面「＋」→ 右下「上傳」</li><li>選剛存的影片 → 下一步</li><li>描述欄長按 → 貼上 → 發佈</li></ol>' +
@@ -57,7 +58,7 @@
   var btn = document.getElementById('save'), raw = document.getElementById('raw'), file = null, busy = false;
   raw.href = d.v;
   var fallback = function (why) {
-    say('s1', why + '。可以再按一次，或按下面「用 Safari 開影片」', 'bad');
+    say('s1', why + '。可以再按一次，或按下面「改下載成檔案」', 'bad');
   };
   var mb = function (n) { return Math.round(n / 1e6); };
   var download = function () {
