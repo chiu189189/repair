@@ -9,7 +9,7 @@ import { 車友桿, 車友黑箱, 車友干擾, 車友干段, 車友日期 } fro
 import { 區間表 } from './區間表.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
-const 網頁版 = '1/2-6'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-7'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -203,7 +203,7 @@ function 畫警報() {
   const 圖版 = o.地圖, 靜 = !中斷 && L.some(x => x.mute === 2), 高 = GPS?.高 != null ? GPS.高 : 狀?.alt != null ? (blob?.[68] === 1 ? 狀.alt : 狀.alt * .3048) : null;
   const 向 = 狀?.heading ? 方位中[狀.heading] : GPS?.向 != null ? 八方(GPS.向) : '--';
   const 舊 = 頁.querySelector('.警'); if (舊 && 舊.classList.contains('圖警') !== 圖版) 舊.remove();
-  if (圖版 && !頁.querySelector('.警')) 頁.innerHTML = '<div class="警 圖警"><div class="頭"></div><div class="橫們"></div><div class="空"></div><div class="操"></div><div class="條"><div class="速"></div><div class="主區"></div><div class="次"></div></div><div class="尾"></div></div>';
+  if (圖版 && !頁.querySelector('.警')) 頁.innerHTML = '<div class="警 圖警"><div class="頭"></div><div class="頂"></div><div class="橫們"></div><div class="空"></div><div class="操"></div><div class="條"><div class="速"></div><div class="主區"></div><div class="次"></div></div><div class="尾"></div></div>';
   if (!頁.querySelector('.警')) 頁.innerHTML = `<div class="警"><div class="頭"></div><div class="橫們"></div><div class="主區"></div><div class="下"><div class="次"></div><div class="操"></div><div class="尾"></div></div></div>`;
   const 放 = (q, h) => { const e = 頁.querySelector(q); if (e._h !== h) { e._h = h; e.innerHTML = h; } }; // 沒變就不動，按鈕才不會按不到
   const 機速 = E.speed ?? (!連 && GPS && Date.now() - GPS.時 < 6000 ? GPS.速 : null);
@@ -227,8 +227,12 @@ function 畫警報() {
   if (過) 橫 += `<div class="橫">這附近你遇過 ${過} 次 Ka${o.雷射 ? '／雷射' : ''}</div>`;
   放('.橫們', 橫);
   const 警 = !中斷 && s && !s.因 && s.mute === 1; 頁.classList.toggle('閃', !!(警 && o.閃爍 && E.要閃(s)));
-  if (!已連()) 放('.主區', `${斷於 && 況 === '未連線' ? `<div class="待 斷了">剛剛斷了，請重新連接</div><div style="margin-top:8px">網頁 ${多久(Math.max(0, Date.now() - 斷於))}前被關掉，之後都沒有提醒</div>` : `<div class="待" style="color:#fff">${況 === '未連線' ? '連接你的 R8' : 況}</div>`}${況 === '配對中' ? '<p class="小">iPhone 有跳出配對視窗的話請按「配對」，最多等 45 秒</p>' : ''}
-   ${況 === '未連線' ? `<p class="小" style="max-width:300px" ${斷於 ? 'hidden' : ''}>第一次要先配對：R8 按 MENU，找到 BT Pairing，再按 MENU 啟動。<br>原本的 R8 Companion 要先完全關掉，R8 一次只能連一個 APP。</p><div class="排" style="width:min(300px,100%)"><button class="鈕 主" data-做="連">連接 R8</button><button class="鈕" data-做="示範">看示範</button></div>${E.行程?.靜地?.length ? `<button class="鈕" data-頁="紀錄" style="margin-top:10px">上一趟有 ${E.行程.靜地.length} 個地方沒叫，看有沒有學錯</button>` : ''}<p class="小">${雲.鑰 ? 雲.幾天沒備() >= 3 ? `<span class="K">自動備份已經 ${雲.幾天沒備()} 天沒成功</span><br>` : '' : '自動備份還沒開通（在「地點」頁）<br>'}網頁版本 ${網頁版}</p>` : '<button class="鈕" data-做="斷" style="margin-top:16px">取消</button>'}`);
+  const 未 = 況 === '未連線', 連鈕 = 已連() ? '' : 未 ? '<button class="鈕 主" data-做="連">連接 R8</button><button class="鈕" data-做="示範">看示範</button>' : '<button class="鈕" data-做="斷">取消</button>';
+  if (圖版) 放('.頂', 已連() ? '' : `<button class="上主" data-做="${未 ? '連' : '斷'}">${機圖}<span><b class="${斷於 && 未 ? '斷了' : ''}">${!未 ? 況 : 斷於 ? '剛剛斷了，請重新連接' : '連接 R8'}</b><small>${!未 ? '等 R8 回應，點這裡取消' : 斷於 ? `網頁 ${多久(Math.max(0, Date.now() - 斷於))}前被關掉，之後都沒有提醒` : '開機後點這裡'}</small></span></button>${未 && !斷於 ? '<button class="鈕" data-做="示範">看示範</button>' : ''}`); // 上方一整條像 R8 Companion，車速維持左下、回到我在右下（2027-01-02 用戶）
+  if (!已連()) { // 平常不寫說明文字，只有出事才寫；配對步驟在「R8 設定」頁
+    const 事 = 未 ? `${斷於 && !圖版 ? `<div class="待 斷了">剛剛斷了，請重新連接</div><div style="margin-top:8px">網頁 ${多久(Math.max(0, Date.now() - 斷於))}前被關掉，之後都沒有提醒</div>` : ''}${E.行程?.靜地?.length ? `<button class="鈕" data-頁="紀錄" style="margin-top:10px">上一趟有 ${E.行程.靜地.length} 個地方沒叫，看有沒有學錯</button>` : ''}${雲.鑰 && 雲.幾天沒備() >= 3 ? `<p class="小"><span class="K">自動備份已經 ${雲.幾天沒備()} 天沒成功</span></p>` : ''}` : '';
+    放('.主區', 圖版 ? 事 : `${斷於 && 未 ? '' : `<div class="待" style="color:#fff">${未 ? '連接你的 R8' : 況}</div>`}${事}<div class="排" style="width:min(300px,100%);margin-top:14px">${連鈕}</div>`);
+  }
   else if (中斷) 放('.主區', `<div class="待 斷了">R8 資料中斷</div><div style="margin-top:8px">現在看不出有沒有測速，請自己注意</div><div class="小" style="margin-top:8px">正在自動重新連線；一直沒好就把 R8 關掉再開</div>`);
   else if (圖版 && !s) 放('.主區', '<div class="待">目前沒有訊號</div>');
   else if (圖版) 放('.主區', `<div class="${類(s)}"><div class="一"><span class="頻">${頻名(s)}</span><span class="赫">${赫(s).replace(' GHz', '')}</span>${箭(s.dir, '箭')}</div>${o.強度條 && !s.雷射 ? `<div class="強" role="img" aria-label="強度 ${s.bars} 格">${[...Array(8)].map((_, i) => `<i${i < s.bars ? ' class="亮"' : ''} style="height:${40 + i * 8.5}%"></i>`).join('')}</div>` : ''}</div>
@@ -243,11 +247,11 @@ function 畫警報() {
   }
   放('.次', (中斷 ? [] : L).slice(1, 4).map(x => `<div class="${類(x)}"><b>${頻名(x)}</b><span>${赫(x).replace(' GHz', '')}</span><i class="格" role="img" aria-label="強度 ${x.bars} 格">${[...Array(8)].map((_, i) => `<i${i < x.bars ? ' class="亮"' : ''}></i>`).join('')}</i>${箭(x.dir)}</div>`).join(''));
   const 鎖 = s && E.找鎖點(s);
-  if (圖版) 放('.操', `${景況 === '拖開' ? '<button class="鈕" data-做="跟回">回到我</button>' : ''}${已連() && s && !中斷 ? `${s.雷射 ? '' : `<button class="鈕" data-做="鎖">${鎖 ? '解除誤報' : '這是誤報'}</button>`}<button class="鈕" data-做="靜音">${靜 ? '恢復聲音' : '靜音'}</button>` : ''}`);
+  if (圖版) 放('.操', `${景況 === '拖開' ? `<button class="鈕 準" data-做="跟回" aria-label="回到我">${準星}</button>` : ''}${已連() && s && !中斷 ? `${s.雷射 ? '' : `<button class="鈕" data-做="鎖">${鎖 ? '解除誤報' : '這是誤報'}</button>`}<button class="鈕" data-做="靜音">${靜 ? '恢復聲音' : '靜音'}</button>` : ''}`);
   else 放('.操', 已連() ? `<button class="鈕" data-做="靜音" ${s && !中斷 ? '' : 'disabled'}>${靜 ? '恢復聲音' : '靜音'}</button><button class="鈕" data-做="鎖" ${s && !中斷 && !s.雷射 ? '' : 'disabled'}>${鎖 ? '解除誤報' : '這是誤報'}</button>` : '');
   // 平常不佔位子，有事才寫
   放('.尾', (圖版 && 景況 === '壞' ? '地圖載不到，警報照常' + (已連() ? '<br>' : '') : '') + (已連() ? [!GPS && '手機還沒定位', 狀 && !狀.定位 && 'R8 GPS 定位中', /可能/.test(亮) && 亮].filter(Boolean).join('<br>') : ''));
-  if (圖版) 景?.留白(頁.querySelector('.條').getBoundingClientRect()); // 卡片變高，車馬上往上讓
+  if (圖版) 景?.留白(頁.querySelector('.主區:empty') ? undefined : 頁.querySelector('.條').getBoundingClientRect()); // 卡片變高，車馬上往上讓
 }
 
 // ---- 表單頁 ----
@@ -285,7 +289,7 @@ const 雲卡 = () => 雲.鑰 ? `<div class="行"><span>自動備份到雲端<sma
 const 更新雲卡 = () => { const e = $('#雲卡'); if (e) e.innerHTML = 雲卡(); };
 const 頁面 = {
   設定() {
-    if (!已連() || !blob) return `<h1>R8 設定</h1><p class="小">連上 R8 之後，這裡會列出機器裡的全部設定，改了直接寫進 R8。</p><div class="排"><button class="鈕 主" data-做="連">連接 R8</button><button class="鈕" data-做="示範">看示範</button></div>`;
+    if (!已連() || !blob) return `<h1>R8 設定</h1><p class="小">連上 R8 之後，這裡會列出機器裡的全部設定，改了直接寫進 R8。</p><p class="小">第一次要先配對：R8 按 MENU，找到 BT Pairing，再按 MENU 啟動。原本的 R8 Companion 要先完全關掉，R8 一次只能連一個 APP。</p><div class="排"><button class="鈕 主" data-做="連">連接 R8</button><button class="鈕" data-做="示範">看示範</button></div>`;
     return `<h1>R8 設定</h1><input type="search" id="搜" placeholder="找設定，例如：音量、K 頻、顏色" aria-label="找設定" value="${安(搜)}"><div id="設區"></div><p class="小" id="隱藏"></p>
     <h2>備份</h2><p class="小">${存.讀('原始設定', null) ? '第一次連線時的設定已自動備份在這支手機（' + new Date(存.讀('原始設定').時).toLocaleDateString('zh-TW') + '）。' : '連上真的 R8 後會自動備份原本的設定。'}</p><button class="鈕" data-做="還原" ${存.讀('原始設定', null) ? '' : 'disabled'}>還原成一開始的設定</button>`;
   },
@@ -304,7 +308,7 @@ const 頁面 = {
   },
   地點() {
     const 鎖 = E.鎖點.filter(k => k.鎖).length;
-    return `<div class="圖框"><h1>地點</h1><div id="圖"></div><div class="圖例">${[['固定', '測速'], ['區間', '區間測速'], ['移動', '移動測速'], ['紅燈', '闖紅燈'], ['科技', '科技執法、違停']].map(([k, t]) => `<span>${圖標(k)}${t}</span>`).join('')}<span><i style="background:#ff3b30"></i>我加的</span><span><i style="background:#30b94a"></i>誤報</span>${E.偏好.畫紀錄 ? '<span><i style="background:#bf5af2"></i>抓到過的訊號</span>' : ''}${E.偏好.學習K || E.鎖點.some(k => !k.鎖 && !k.別學) ? '<span><i style="background:#8e8e93"></i>學習中</span>' : ''}</div><button class="找我" data-做="找我" aria-label="回到我的位置"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.500"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.800" fill="currentColor"/></svg></button><button class="往設" data-做="往設">提醒設定 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+    return `<div class="圖框"><h1>地點</h1><div id="圖"></div><div class="圖例">${[['固定', '測速'], ['區間', '區間測速'], ['移動', '移動測速'], ['紅燈', '闖紅燈'], ['科技', '科技執法、違停']].map(([k, t]) => `<span>${圖標(k)}${t}</span>`).join('')}<span><i style="background:#ff3b30"></i>我加的</span><span><i style="background:#30b94a"></i>誤報</span>${E.偏好.畫紀錄 ? '<span><i style="background:#bf5af2"></i>抓到過的訊號</span>' : ''}${E.偏好.學習K || E.鎖點.some(k => !k.鎖 && !k.別學) ? '<span><i style="background:#8e8e93"></i>學習中</span>' : ''}</div><button class="找我" data-做="找我" aria-label="回到我的位置">${準星}</button><button class="往設" data-做="往設">提醒設定 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
     <div class="卡">${勾('學習K', '自動學習 K 頻誤報地點', '同一個地方響過 5 次、而且分散在 3 天，以後就不叫；有一次經過沒響就扣回去。疑似測速、固定測速點附近不會學；學會後突然變很強也照樣叫')}${勾('畫紀錄', '地圖標出抓到過的訊號', `寫頻率和時間；同一處只畫一點。目前 ${E.紀錄.filter(r => r.lat != null).length} 筆有位置`)}${勾('同步R8', '按「這是誤報」時也存進 R8', 'R8 自己要先定位好')}</div>
     <h2>測速、闖紅燈、科技執法</h2><div class="卡">${勾('固定', '固定測速、區間測速提醒', `全國 ${E.固定點.length} 個點，${測速點日期} 的資料；會講有沒有兼拍闖紅燈`)}${勾('移動', '常有移動測速提醒', `警察會輪流去的 ${數類('移動')} 個地方（臺中警察局公布的，加上車友回報的流動黑箱）；不一定每次都在`)}${勾('紅燈', '闖紅燈照相提醒', `${數類('紅燈')} 個路口，不測速`)}${勾('科技', '科技執法提醒', `${數類('科技')} 個點：不停讓行人、違規轉彎這些。關掉還是會畫在地圖上`)}${勾('違停', '違停執法提醒', `${數類('違停')} 個點。關掉還是會畫在地圖上`)}${數('固定距', '幾公尺前提醒', '', '', 100, 1500, 50)}</div>
     <p class="小">固定桿頻率、流動黑箱、干擾車款：友利電車友站（Patrick Tsai 與車友整理），${車友日期} 的資料</p>
@@ -320,11 +324,13 @@ const 頁面 = {
     <h2>頻率清單（${E.頻率.length}）</h2><p class="小">已內建台灣車友回報的 ${頻率表.length} 個頻率（${頻率表日期}）。同一個頻率測速和干擾都有人回報時，一律當「疑似測速」。</p><div class="卡">${E.頻率.map((f, i) => `<div class="行"><span>${f.band} ${(f.mhz / 1000).toFixed(4).replace(/0$/, '')}<small>${f.源 === '我' ? `你回報 ${f.次} 次` : '匯入'}　±${f.誤差} MHz</small></span><span class="分 ${f.類}">${f.類}</span><button class="鈕 險" data-刪頻="${i}">刪除</button></div>`).join('') || '<div class="行 小">還沒有。在上面的警報標「是測速／是干擾」，或貼上車友的清單</div>'}</div><div class="排" style="margin-top:14px"><button class="鈕" data-做="貼頻率">貼上頻率清單</button></div>`;
   },
 };
+const 機圖 = '<img class="機" src="R8機.svg" alt="" width="1450" height="1050">'; // 照實機外觀自己畫的，不是原廠照片
+const 準星 = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.500"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.800" fill="currentColor"/></svg>';
 const 圖示 = { 警報: '<path d="M12 20v-6M5 13a7 7 0 0 1 14 0M2 13a10 10 0 0 1 20 0M9 20h6"/>', 設定: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>', 靜音: '<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>', 語音: '<path d="M4 9v6h4l5 4V5L8 9zM17 8a6 6 0 0 1 0 8M19.500 5a10 10 0 0 1 0 14"/>', 地點: '<path d="M12 21s7-6.500 7-12a7 7 0 0 0-14 0c0 5.500 7 12 7 12z"/><circle cx="12" cy="9" r="2.500"/>', 紀錄: '<path d="M5 6h14M5 12h14M5 18h9"/>' };
 // 下面的選單平常收成一顆鈕，點開才列出來
 let 選開 = false;
 function 畫列() {
-  $('#列').innerHTML = `<div class="選面" id="選面" ${選開 ? '' : 'hidden'}>${Object.keys(圖示).map(k => `<button data-頁="${k}" ${k === 在 ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${圖示[k]}</svg>${k === '設定' ? 'R8 設定' : k}</button>`).join('')}<button class="寬" data-做="換版">${E.偏好.地圖 ? '警報頁換成大字版' : '警報頁換成地圖版'}</button><small>地圖 © OpenFreeMap © OpenMapTiles © OpenStreetMap</small></div>
+  $('#列').innerHTML = `<div class="選面" id="選面" ${選開 ? '' : 'hidden'}>${Object.keys(圖示).map(k => `<button data-頁="${k}" ${k === 在 ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${圖示[k]}</svg>${k === '設定' ? 'R8 設定' : k}</button>`).join('')}<button class="寬" data-做="換版">${E.偏好.地圖 ? '警報頁換成大字版' : '警報頁換成地圖版'}</button><small>網頁版本 ${網頁版}</small><small>地圖 © OpenFreeMap © OpenMapTiles © OpenStreetMap</small></div>
    <div class="選排">${在 === '警報' ? '' : '<button class="選鈕" data-頁="警報">回警報</button>'}<button class="選鈕" data-做="選單" aria-expanded="${選開}" aria-controls="選面"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${選開 ? 'M6 6l12 12M18 6 6 18' : 'M4 7h16M4 12h16M4 17h16'}"/></svg>${選開 ? '關閉' : '選單'}</button></div>`;
 }
 // 地圖版警報頁後面的地圖：第一次用到才載，切到別頁只是蓋住
@@ -527,7 +533,7 @@ async function 看新版() {
   try {
     const 新 = (await (await fetch('版本.json', { cache: 'no-store' })).json()).版;
     if (!新 || 新 === 網頁版 || sessionStorage.getItem('r8.試過') === 新) return;
-    const r = await Promise.all(['./', '樣式.css', '程式.js', '核心.js', '連線.js', '設定表.js', '測速點.js', '執法點.js', '車友點.js', '點圖.js', '頻率表.js', '區間表.js', '語音隊.js', '雲備份.js', '景.js', '車標.webp', '地圖/maplibre-gl.css'].map(f => fetch(f, { cache: 'reload' })));
+    const r = await Promise.all(['./', '樣式.css', '程式.js', '核心.js', '連線.js', '設定表.js', '測速點.js', '執法點.js', '車友點.js', '點圖.js', '頻率表.js', '區間表.js', '語音隊.js', '雲備份.js', '景.js', '車標.webp', 'R8機.svg', '地圖/maplibre-gl.css'].map(f => fetch(f, { cache: 'reload' })));
     if (!r.every(x => x.ok)) return;
     await Promise.all(r.map(x => x.arrayBuffer()));
     if (連) return 說('有新版，下次打開會更新');

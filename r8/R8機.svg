@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 50 1450 1050" font-family="Arial,Helvetica,sans-serif">
+<defs>
+<linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#31353a"/><stop offset="1" stop-color="#1d2024"/></linearGradient>
+<linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#23272b"/><stop offset="1" stop-color="#111417"/></linearGradient>
+<linearGradient id="c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4b4f54"/><stop offset=".62" stop-color="#3a3e42"/><stop offset=".66" stop-color="#2c3034"/><stop offset="1" stop-color="#34383c"/></linearGradient>
+<linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#15191c"/><stop offset="1" stop-color="#0a0c0e"/></linearGradient>
+<linearGradient id="e" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a3e42"/><stop offset="1" stop-color="#16191c"/></linearGradient>
+<linearGradient id="k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#33373b"/><stop offset="1" stop-color="#1b1e21"/></linearGradient>
+<linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#8d9298"/><stop offset="1" stop-color="#f4f5f6"/></linearGradient>
+<radialGradient id="g" cx=".3" cy=".5" r=".8"><stop offset="0" stop-color="#3a0508"/><stop offset=".6" stop-color="#120203"/><stop offset="1" stop-color="#000"/></radialGradient>
+<pattern id="n" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 0h12v12H0z" fill="#0b0c0e"/><circle cx="6" cy="6" r="3" fill="#43484d"/></pattern>
+<clipPath id="s"><path d="M178 566 965 622V835L182 760z"/></clipPath>
+</defs>
+<!-- 後座與吸盤架 -->
+<path d="M298 108 410 84 668 70 680 100 938 104 940 62 1305 82 1372 370 1438 572 960 545 100 490 180 395 290 365z" fill="url(#a)"/>
+<path d="M940 62 1305 82 1372 370 1438 572 965 545 940 330z" fill="url(#b)"/>
+<path d="M680 100H938L950 290 690 300z" fill="#272b2f"/><path d="M668 70 680 100 684 200M938 104 950 190" fill="none" stroke="#07090a" stroke-width="12"/><path d="M680 100H938" stroke="#0a0c0e" stroke-width="10"/>
+<path d="M298 108 410 84 668 70M940 62 1305 82 1372 370" fill="none" stroke="#565b61" stroke-width="5"/>
+<path d="M290 365 420 318 680 328 975 342 1372 372" fill="none" stroke="#0c0e10" stroke-width="10"/>
+<path d="M684 306 860 290 972 292V338L684 328z" fill="#1a1d20" stroke="#050607" stroke-width="8"/><path d="M690 304 860 291 968 293" stroke="#70757b" stroke-width="4" fill="none"/>
+<path d="M410 138 474 130 480 250 410 254z" fill="url(#n)" stroke="#08090a" stroke-width="7"/><path d="M414 130 470 123" stroke="#8a8f95" stroke-width="7"/>
+<path d="M1142 102 1194 98 1224 244 1166 246z" fill="url(#m)"/><path d="M1158 120 1190 116 1194 140 1178 154 1162 144zM1160 168 1202 164 1214 214 1172 218z" fill="#2a2d31"/><path d="M1168 180 1204 176M1172 200 1210 196" stroke="#9da2a7" stroke-width="5"/>
+<!-- 上排按鍵 -->
+<g fill="url(#k)" stroke="#050607" stroke-width="8"><path d="M328 380 490 386 470 452 310 436z"/><path d="M490 386 638 396 628 464 470 452z"/><path d="M638 396 786 410 782 474 628 464z"/><path d="M786 410 946 422V486L782 474z"/></g>
+<path d="M330 379 490 385 638 395 786 409 946 421" stroke="#777c82" stroke-width="4" fill="none"/>
+<g fill="#e3e6e9" font-weight="700" text-anchor="middle"><text font-size="31" transform="translate(398 420) rotate(4)">MENU</text><text font-size="56" transform="translate(551 440) rotate(4)">−</text><text font-size="56" transform="translate(707 452) rotate(4)">+</text></g>
+<path d="M846 436a17 17 0 1 0 26 2M860 428v20" fill="none" stroke="#e3e6e9" stroke-width="6" stroke-linecap="round"/>
+<!-- 機身斜面、前框 -->
+<path d="M100 480 960 528 1438 568 1462 640 965 618 50 560z" fill="url(#c)"/><path d="M100 480 960 528 1438 568" stroke="#63686e" stroke-width="5" fill="none"/>
+<path d="M50 560 965 618V1040L340 990 72 938 48 780z" fill="#22262a"/><path d="M50 560 178 568 182 768 100 812 72 938 48 780z" fill="url(#e)"/>
+<path d="M965 618 1462 640 1450 1010 985 1040 965 1030z" fill="url(#d)"/><path d="M968 622V1030" stroke="#3b4045" stroke-width="7"/><path d="M1462 640 1450 1000" stroke="#4a4f55" stroke-width="9"/>
+<!-- 螢幕 -->
+<path d="M178 566 965 622V835L182 760z" fill="url(#g)"/>
+<g clip-path="url(#s)"><path d="M200 540 208 715Q212 748 246 752L408 768Q440 770 441 738L436 540" fill="none" stroke="#ff2a30" stroke-width="34" opacity=".28"/><path d="M200 540 208 715Q212 748 246 752L408 768Q440 770 441 738L436 540" fill="#050001" stroke="#f0454b" stroke-width="13"/></g>
+<text font-family="Georgia,Times New Roman,serif" font-weight="700" font-size="66" fill="#fff" text-anchor="middle" transform="translate(315 652) rotate(3)">NE</text>
+<path d="M262 704 322 686V728z" fill="#ff5b52"/><path d="M382 712 322 686V728z" fill="#fff"/>
+<path d="M514 592 556 596 560 690 598 678V714L544 774 480 708V672L520 690z" fill="#ff4a3c"/>
+<g transform="translate(616 656) rotate(4)"><text font-weight="700" font-size="76" fill="#f0353c">K</text></g>
+<g transform="translate(616 744) rotate(4)"><text font-weight="700" font-size="88" fill="#fff" textLength="242" lengthAdjust="spacingAndGlyphs">24.150</text><text x="246" font-weight="700" font-size="34" fill="#fff">GHz</text></g>
+<g><path d="M572 758h32l-10 22h-32z" fill="#4fe08a"/><path d="M616 761h32l-10 22h-32z" fill="#a5e04a"/><path d="M660 764h32l-10 22h-32z" fill="#f2dd3c"/><path d="M704 768h32l-10 22h-32z" fill="#ffc531"/><path d="M748 772h32l-10 22h-32z" fill="#ffa02e"/><path d="M790 776h32l-10 22h-32z" fill="#ff7a30"/><path d="M832 780h32l-10 22h-32z" fill="#ff5430"/><path d="M874 784h32l-10 22h-32z" fill="#f23a33"/></g>
+<path d="M182 760 965 835" stroke="#5c1014" stroke-width="8"/><path d="M182 768 965 842V890L100 808z" fill="#14171a"/>
+<!-- 下排按鍵 -->
+<path d="M100 808 965 890V1000L640 960 90 900z" fill="#1a1d20"/>
+<g stroke="#040506" stroke-width="9"><path d="M118 818 424 850V914L126 866z" fill="url(#k)"/><path d="M424 850 636 872V946L424 914z" fill="#1c1f23"/><path d="M636 872 955 904V990L636 950z" fill="#15181b"/></g>
+<path d="M120 816 424 848 636 870 955 902" stroke="#62676d" stroke-width="4" fill="none"/>
+<g fill="#fff" font-weight="700" font-size="46"><text transform="translate(196 880) rotate(5)" textLength="172" lengthAdjust="spacingAndGlyphs">MUTE/DIM</text><text transform="translate(736 944) rotate(5)" textLength="110" lengthAdjust="spacingAndGlyphs">MARK</text></g>
+<!-- 底邊 -->
+<path d="M84 898 640 962 965 1000 985 1036 1450 1000V1030L985 1082 340 1002 72 942z" fill="#43474b"/><path d="M72 942 340 1002 985 1082 1450 1030" stroke="#0b0d0f" stroke-width="10" fill="none"/>
+<!-- Uniden -->
+<path transform="translate(1040 862) rotate(-1.5) scale(1.1 1)" d="M8-52V-8H42V-52M62 1V-31H94V1M114-39V1M114-58v11M168-58V-8H136V-31H168M224-5H190V-34H222V-19H194M244 1V-31H276V1" fill="none" stroke="#dfe2e5" stroke-width="10.5" stroke-linejoin="round"/>
+</svg>
