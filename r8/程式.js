@@ -9,7 +9,7 @@ import { 車友桿, 車友黑箱, 車友干擾, 車友干段, 車友日期 } fro
 import { 區間表 } from './區間表.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
-const 網頁版 = '1/2-5'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-6'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -277,7 +277,8 @@ const 誤報列 = () => { // 近的排前面
   const 遠近 = k => E.pos || 我 ? 距離(E.pos ?? 我, k) : 0, 列 = E.鎖點.map(k => [k, 遠近(k)]).sort((a, b) => a[1] - b[1]).slice(0, 50);
   return 列.length ? `<div class="卡" style="margin-top:10px">${列.map(([k, d]) => `<div class="行"><span>${安(k.band)} ${(k.mhz / 1000).toFixed(3)}<small>${鎖況(k)}${E.pos || 我 ? `　離你 ${d < 1000 ? Math.round(d / 10) * 10 + ' 公尺' : 程(d)}` : ''}</small></span><button class="鈕 險" data-刪鎖="${安(k.id)}">刪除</button></div>`).join('')}</div>` : '';
 };
-const 色 = { 固定: '#ff9500', 移動: '#ffd60a', 紅燈: '#ff5fa2', 科技: '#4fb4ff', 違停: '#4fb4ff' }, 數類 = 類 => E.執法點.filter(g => g.類 === 類).length;
+const 圖類 = g => g.名 === '區間測速' ? '區間' : g.類; // 提醒開關跟固定測速同一個，只有地圖上分開
+const 色 = { 固定: '#ff9500', 區間: '#00b3a9', 區終: '#00b3a9', 移動: '#ffd60a', 紅燈: '#ff5fa2', 科技: '#4fb4ff', 違停: '#4fb4ff' }, 數類 = 類 => E.執法點.filter(g => g.類 === 類).length;
 const 靜地列 = () => (E.行程?.靜地 ?? []).map((x, i) => { const k = E.鎖點.find(k => k.id === x.id && k.鎖); return `<div class="行 靜地"><span>${安(x.band)} ${(x.mhz / 1000).toFixed(3)}<small>${new Date(x.時).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })}　${x.手動 ? '你按的誤報' : '自動學會'}　最強 ${+x.峰} 格${x.次 > 1 ? `　${+x.次} 次` : ''}</small></span><div class="報"><button class="鈕" data-看="${i}">看地圖</button>${k ? `<button class="鈕 險" data-錯="${安(x.id)}">學錯了，恢復</button>` : '<span class="小">下次會叫</span>'}</div></div>`; }).join('');
 const 日時 = t => new Date(t).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const 雲卡 = () => 雲.鑰 ? `<div class="行"><span>自動備份到雲端<small>${雲.上次 ? '上次備份：' + 日時(雲.上次) : '還沒備份過'}${雲.空 ? '<br>這支手機還沒有資料，先不備份，免得蓋掉雲端的' : ''}${雲.錯 ? `<br><span class="K">剛剛沒成功：${安(雲.錯)}，會自己再試</span>` : ''}</small></span></div><div class="行"><button class="鈕" data-做="雲傳">立刻備份</button><button class="鈕" data-做="雲還原">從雲端還原</button></div>` : '<div class="行"><span>自動備份到雲端<small>還沒開通。用專用連結打開一次就好</small></span><button class="鈕 主" data-做="雲開通">貼上連結</button></div>';
@@ -303,9 +304,9 @@ const 頁面 = {
   },
   地點() {
     const 鎖 = E.鎖點.filter(k => k.鎖).length;
-    return `<div class="圖框"><h1>地點</h1><div id="圖"></div><div class="圖例">${[['固定', '測速'], ['移動', '移動測速'], ['紅燈', '闖紅燈'], ['科技', '科技執法、違停']].map(([k, t]) => `<span>${圖標(k)}${t}</span>`).join('')}<span><i style="background:#ff3b30"></i>我加的</span><span><i style="background:#30b94a"></i>誤報</span>${E.偏好.畫紀錄 ? '<span><i style="background:#bf5af2"></i>抓到過的訊號</span>' : ''}${E.偏好.學習K || E.鎖點.some(k => !k.鎖 && !k.別學) ? '<span><i style="background:#8e8e93"></i>學習中</span>' : ''}</div><button class="找我" data-做="找我" aria-label="回到我的位置"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.500"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.800" fill="currentColor"/></svg></button><button class="往設" data-做="往設">提醒設定 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+    return `<div class="圖框"><h1>地點</h1><div id="圖"></div><div class="圖例">${[['固定', '測速'], ['區間', '區間測速'], ['移動', '移動測速'], ['紅燈', '闖紅燈'], ['科技', '科技執法、違停']].map(([k, t]) => `<span>${圖標(k)}${t}</span>`).join('')}<span><i style="background:#ff3b30"></i>我加的</span><span><i style="background:#30b94a"></i>誤報</span>${E.偏好.畫紀錄 ? '<span><i style="background:#bf5af2"></i>抓到過的訊號</span>' : ''}${E.偏好.學習K || E.鎖點.some(k => !k.鎖 && !k.別學) ? '<span><i style="background:#8e8e93"></i>學習中</span>' : ''}</div><button class="找我" data-做="找我" aria-label="回到我的位置"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.500"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.800" fill="currentColor"/></svg></button><button class="往設" data-做="往設">提醒設定 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
     <div class="卡">${勾('學習K', '自動學習 K 頻誤報地點', '同一個地方響過 5 次、而且分散在 3 天，以後就不叫；有一次經過沒響就扣回去。疑似測速、固定測速點附近不會學；學會後突然變很強也照樣叫')}${勾('畫紀錄', '地圖標出抓到過的訊號', `寫頻率和時間；同一處只畫一點。目前 ${E.紀錄.filter(r => r.lat != null).length} 筆有位置`)}${勾('同步R8', '按「這是誤報」時也存進 R8', 'R8 自己要先定位好')}</div>
-    <h2>測速、闖紅燈、科技執法</h2><div class="卡">${勾('固定', '固定測速提醒', `全國 ${E.固定點.length} 個點，${測速點日期} 的資料；會講有沒有兼拍闖紅燈`)}${勾('移動', '常有移動測速提醒', `警察會輪流去的 ${數類('移動')} 個地方（臺中警察局公布的，加上車友回報的流動黑箱）；不一定每次都在`)}${勾('紅燈', '闖紅燈照相提醒', `${數類('紅燈')} 個路口，不測速`)}${勾('科技', '科技執法提醒', `${數類('科技')} 個點：不停讓行人、違規轉彎這些。關掉還是會畫在地圖上`)}${勾('違停', '違停執法提醒', `${數類('違停')} 個點。關掉還是會畫在地圖上`)}${數('固定距', '幾公尺前提醒', '', '', 100, 1500, 50)}</div>
+    <h2>測速、闖紅燈、科技執法</h2><div class="卡">${勾('固定', '固定測速、區間測速提醒', `全國 ${E.固定點.length} 個點，${測速點日期} 的資料；會講有沒有兼拍闖紅燈`)}${勾('移動', '常有移動測速提醒', `警察會輪流去的 ${數類('移動')} 個地方（臺中警察局公布的，加上車友回報的流動黑箱）；不一定每次都在`)}${勾('紅燈', '闖紅燈照相提醒', `${數類('紅燈')} 個路口，不測速`)}${勾('科技', '科技執法提醒', `${數類('科技')} 個點：不停讓行人、違規轉彎這些。關掉還是會畫在地圖上`)}${勾('違停', '違停執法提醒', `${數類('違停')} 個點。關掉還是會畫在地圖上`)}${數('固定距', '幾公尺前提醒', '', '', 100, 1500, 50)}</div>
     <p class="小">固定桿頻率、流動黑箱、干擾車款：友利電車友站（Patrick Tsai 與車友整理），${車友日期} 的資料</p>
     <h2>我的測速點（${E.地點.length}）</h2><div class="卡">${E.地點.map((g, i) => `<div class="行"><span>${安(g.名)}<small>${g.距離} 公尺前提醒${g.車速 ? `，車速 ${g.車速} 以上才提醒` : ''}</small></span><button class="鈕 險" data-刪地="${i}">刪除</button></div>`).join('') || '<div class="行 小">還沒有，點地圖新增</div>'}</div>
     <h2>誤報地點（鎖定 ${鎖}，學習中 ${E.鎖點.filter(k => !k.鎖 && !k.別學).length}）</h2><button class="鈕 險" data-做="清鎖" ${E.鎖點.length ? '' : 'disabled'}>全部清除</button>${誤報列()}
@@ -343,7 +344,7 @@ const 做圖圈 = () => L.CircleMarker.extend({
   _update() { const z = this._map.getZoom(), o = this.options; this._邊 = !o.圖 || z < 13 ? 0 : z < 15 ? 19 : 25; this._radius = this._邊 ? this._邊 / 2 : o.小; L.CircleMarker.prototype._update.call(this); },
   _updatePath() { const r = this._renderer, n = this._邊; if (!n) return L.CircleMarker.prototype._updatePath.call(this); if (r._drawing && !this._empty()) r._ctx.drawImage(this.options.圖, this._point.x - n / 2, this._point.y - n / 2, n, n); },
 });
-function 景點() { 景?.放點([...E.執法點.filter(g => E.偏好[g.類] || g.類 === '科技' || g.類 === '違停').map(g => ({ lat: g.lat, lng: g.lng, 色: 色[g.類], 圖: g.類, 字: { 移動: '移', 紅燈: '紅', 科技: '科', 違停: '停' }[g.類] })), ...(E.偏好.固定 ? E.固定點.map(g => ({ lat: g.lat, lng: g.lng, 色: '#ff9500', 字: '', 限: g.速限, 圖: '固定' })) : []), ...E.鎖點.filter(k => k.鎖).map(k => ({ lat: k.lat, lng: k.lng, 色: '#30b94a' })), ...E.地點.map(g => ({ lat: g.lat, lng: g.lng, 色: '#ff5a50' }))]); }
+function 景點() { 景?.放點([...E.執法點.filter(g => E.偏好[g.類] || g.類 === '科技' || g.類 === '違停').map(g => ({ lat: g.lat, lng: g.lng, 色: 色[g.類], 圖: g.類, 字: { 移動: '移', 紅燈: '紅', 科技: '科', 違停: '停' }[g.類] })), ...(E.偏好.固定 ? E.固定點.map(g => ({ lat: g.lat, lng: g.lng, 色: '#ff9500', 字: '', 限: g.速限, 圖: 圖類(g) })).concat(E.區終.map(g => ({ lat: g.lat, lng: g.lng, 色: 色.區終, 圖: '區終' }))) : []), ...E.鎖點.filter(k => k.鎖).map(k => ({ lat: k.lat, lng: k.lng, 色: '#30b94a' })), ...E.地點.map(g => ({ lat: g.lat, lng: g.lng, 色: '#ff5a50' }))]); }
 function 景走() { if (景 && 我 && 在 === '警報' && E.偏好.地圖 && !document.hidden) { 景.留白(頁.querySelector('.條')?.getBoundingClientRect()); 景.走(我, GPS && Date.now() - GPS.時 < 6000 ? GPS.向 ?? (連 ? E.course : null) : null, E.speed ?? GPS?.速 ?? 0); } }
 function 畫() {
   畫列(); 開景();
@@ -386,9 +387,10 @@ async function 畫圖() {
   圖 = L.map('圖', { preferCanvas: true, zoomControl: false }).setView([中.lat, 中.lng], 看點 ? 17 : 15); const 看 = 看點; 看點 = null;
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(圖);
   const 點 = (p, c, t, r = 7) => L.circleMarker([p.lat, p.lng], { radius: r, color: '#fff', weight: 1.5, fillColor: c, fillOpacity: 1 }).addTo(圖).bindPopup(t);
-  const 圖點 = (g, t, r) => new (圖圈 ??= 做圖圈())([g.lat, g.lng], { radius: r, 小: r, 圖: 備圖[g.類], color: '#fff', weight: 1.5, fillColor: 色[g.類], fillOpacity: 1 }).addTo(圖).bindPopup(t);
+  const 圖點 = (g, t, r) => new (圖圈 ??= 做圖圈())([g.lat, g.lng], { radius: r, 小: r, 圖: 備圖[圖類(g)], color: '#fff', weight: 1.5, fillColor: 色[圖類(g)], fillOpacity: 1 }).addTo(圖).bindPopup(t);
   for (const g of E.執法點) if (E.偏好[g.類] || g.類 === '科技' || g.類 === '違停') 圖點(g, `${g.名}<br>${安(g.說明)}`, 5);
-  if (E.偏好.固定) for (const g of E.固定點) 圖點(g, `${g.名}${g.速限 ? ` 速限 ${g.速限}` : ''}<br>${安(g.說明)}${g.頻 ? `<br>車友量到 ${g.頻.map(f => [...new Set(f)].map(x => (x / 1000).toFixed(3)).join('～')).join('、')}` : ''}`, 6);
+  if (E.偏好.固定) for (const g of E.區終) 圖點({ ...g, 類: '區終' }, `區間測速終點<br>${安(g.說明)}`, 6);
+  if (E.偏好.固定) for (const g of E.固定點) 圖點(g, `${g.名}${g.端 ? '起點' : ''}${g.速限 ? ` 速限 ${g.速限}` : ''}<br>${安(g.說明)}${g.頻 ? `<br>車友量到 ${g.頻.map(f => [...new Set(f)].map(x => (x / 1000).toFixed(3)).join('～')).join('、')}` : ''}`, 6);
   for (const k of E.鎖點) 點(k, k.鎖 ? '#30b94a' : '#8e8e93', `${k.band} ${(k.mhz / 1000).toFixed(3)}<br>${k.鎖 ? '已鎖定' : 鎖況(k)}<br><button data-刪鎖="${安(k.id)}">刪除</button>`);
   for (const g of E.地點) 點(g, '#ff3b30', 安(g.名), 9);
   if (E.偏好.畫紀錄) 畫訊號(點); L.control.zoom({ position: 'bottomleft' }).addTo(圖);

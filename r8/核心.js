@@ -128,6 +128,7 @@ export class 引擎 {
       const A = { lat: a, lng: b, 向: 向a }, B = { lat: c, lng: d, 向: 向c }, 共 = { 名, 長, 速限: 源[0].速限 };
       for (const [入, 出] of 單 ? [[A, B]] : [[A, B], [B, A]]) { this.區間.push({ ...共, 入, 出 }); 端點.push({ ...入, 速限: 共.速限, 說明: 源[0].說明, 名: '區間測速', 類: '固定', 固定: true, 端: true }); }
     }
+    this.區終 = this.區間.map(z => ({ ...z.出, 說明: z.名 })).filter((g, i, L) => !端點.some(k => 距離(k, g) < 60) && L.findIndex(k => 距離(k, g) < 60) === i); // 只畫在地圖上，不提醒；雙向都抓的兩端都是起點，不另外標
     this.護點 = this.固定點.concat(端點); // 不能自動靜音的地方：警政署原本的點也要算，不能只看換過的兩端
     this.固定點 = this.固定點.filter(g => !換掉.has(g)).concat(端點);
     Object.assign(this, { 偏好: { ...預設, ...偏好 }, 鎖點, 地點, 紀錄 });

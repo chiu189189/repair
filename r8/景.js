@@ -47,7 +47,7 @@ export class 景 {
     if (k === this.白 || !this.圖) return; this.白 = k; if (this.跟 && this.位) this.圖.jumpTo({ center: this.位, padding: v }); else this.圖.setPadding(v);
   }
   加圖(k, c) { this.圖.addImage(k, c.getContext('2d').getImageData(0, 0, 96, 96), { pixelRatio: 4 }); }
-  放點(L) { this.點料 = L; if (!this.好) return; for (const n of new Set(L.map(p => p.限).filter(Boolean))) if (!this.有圖['限' + n]) this.加圖('限' + n, this.有圖['限' + n] = 限速圖(n)); this.圖.getSource('點').setData({ type: 'FeatureCollection', features: L.map(p => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { 色: p.色, 字: p.字 ?? '', ...(p.限 ? { 圖: '限' + p.限 } : this.有圖[p.圖] ? { 圖: p.圖 } : {}) } })) }); }
+  放點(L) { this.點料 = L; if (!this.好) return; const 限名 = p => (p.圖 === '區間' ? '區' : '限') + p.限; for (const p of L) if (p.限 && !this.有圖[限名(p)]) this.加圖(限名(p), this.有圖[限名(p)] = 限速圖(p.限, p.圖 === '區間')); this.圖.getSource('點').setData({ type: 'FeatureCollection', features: L.map(p => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { 色: p.色, 字: p.字 ?? '', ...(p.限 ? { 圖: 限名(p) } : this.有圖[p.圖] ? { 圖: p.圖 } : {}) } })) }); }
   走(p, 向, 速) { // 每次定位叫一次；停著不動就不重畫，省電
     if (!this.圖) return; const 到 = [p.lng, p.lat], 舊 = this.位; if (向 != null) this.向 = 向;
     if (!舊) this.車.setLngLat(到).addTo(this.圖); this.位 = 到; this.車.setLngLat(到); this.轉車();

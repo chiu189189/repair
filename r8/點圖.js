@@ -7,9 +7,11 @@ const 形 = {
   科技: `<path d="${架}" stroke="#fff" stroke-width="4.500"/><path d="${架}" stroke="#555" stroke-width="2.200"/><g transform="rotate(14 12 9)"><rect x="3" y="4.500" width="18" height="9" rx="3" fill="#4db2ff" stroke="#fff" stroke-width="1.500"/><circle cx="16.500" cy="9" r="2.300" fill="#1c1c1e"/></g>`,
 };
 形.違停 = 形.科技;
+const 牌 = (字, 底, 色) => `<path d="M12 15v8" stroke="#fff" stroke-width="4.500"/><path d="M12 15v8" stroke="#555" stroke-width="2.200"/><rect x=".8" y="2.500" width="22.400" height="13.500" rx="2.500" fill="${底}" stroke="#fff" stroke-width="1.500"/><text x="12" y="12.900" text-anchor="middle" font-family="-apple-system,PingFang TC,sans-serif" font-size="9.500" font-weight="800" fill="${色}">${字}</text>`;
+形.區間 = 牌('區間', '#008f88', '#fff'); 形.區終 = 牌('終點', '#fff', '#00655f');
 export const 圖標 = 類 => `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">${形[類]}</svg>`;
 // 限速牌：白底紅圈黑字，跟路上的一樣
-export const 限速圖 = n => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'), 圓 = (r, f) => { x.fillStyle = f; x.beginPath(); x.arc(48, 48, r, 0, 7); x.fill(); }; 圓(47, '#fff'); 圓(44, '#d5141c'); 圓(33, '#fff'); x.fillStyle = '#111'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = `800 ${String(n).length > 2 ? 33 : 43}px -apple-system, Helvetica, Arial, sans-serif`; const m = x.measureText(n); x.fillText(n, 48, 48 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); return c; };
+export const 限速圖 = (n, 區間) => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'), 圓 = (r, f) => { x.fillStyle = f; x.beginPath(); x.arc(48, 48, r, 0, 7); x.fill(); }; 圓(47, '#fff'); 圓(44, '#d5141c'); 圓(33, '#fff'); x.fillStyle = '#111'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = `800 ${String(n).length > 2 ? 33 : 43}px -apple-system, Helvetica, Arial, sans-serif`; const m = x.measureText(n); x.fillText(n, 48, 48 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); if (區間) { x.fillStyle = '#fff'; x.fillRect(8, 64, 80, 32); x.fillStyle = '#008f88'; x.fillRect(11, 67, 74, 27); x.fillStyle = '#fff'; x.font = '800 24px -apple-system, "PingFang TC", sans-serif'; x.fillText('區間', 48, 89); } return c; };
 let 備;
 // 畫地圖用的點陣圖 { 類: canvas }；先照 96px 畫好，縮小才不糊。有一張載不到就整個放棄，呼叫的人改畫圓點
 export const 載圖 = () => 備 ??= Promise.all(Object.keys(形).map(k => new Promise((好, 壞) => {
