@@ -3,7 +3,7 @@ import { 引擎, 預設, 解警報, 解狀態, 讀設定, 設定指令, 還原�
 import { 設定表 } from './設定表.js';
 import { 藍牙, 示範 } from './連線.js';
 import { 測速點, 測速點日期 } from './測速點.js';
-const 網頁版 = '1/1-10'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/1-11'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -85,15 +85,17 @@ function 車速來源() {
   const 速 = 新?.速 ?? 機;
   事件(E.移動(新?.p ?? null, 速, 新?.向 ?? null, Date.now()));
 }
-let 已開GPS = false;
+let 已開GPS = false, 表 = null, 我 = null, 拒 = false; // 我＝地圖上的藍點，位置不太準也先畫出來
 function 開GPS() {
   if (已開GPS || !navigator.geolocation) return; 已開GPS = true;
-  navigator.geolocation.watchPosition(x => {
-    const c = x.coords; if (c.accuracy > 100) return;
+  表 = navigator.geolocation.watchPosition(x => {
+    const c = x.coords; 拒 = false; 我 = { lat: c.latitude, lng: c.longitude, 準: c.accuracy, 時: Date.now() }; 標我();
+    if (c.accuracy > 100) return;
     GPS = { p: { lat: c.latitude, lng: c.longitude }, 速: c.speed != null && c.speed >= 0 ? c.speed * 3.6 : null, 向: c.heading != null && c.heading >= 0 && c.speed > 2 ? c.heading : null, 高: c.altitude, 準: c.accuracy, 時: Date.now() };
-    車速來源();
-  }, e => { 已開GPS = e.code !== 1 && 已開GPS; console.log('定位', e.message); if (e.code === 1) 說('沒開定位：不能記誤報地點'); }, { enableHighAccuracy: true, maximumAge: 1000 });
+    if (連) 車速來源(); // 只是看地圖、沒連 R8 時不唸提醒
+  }, e => { 已開GPS = e.code !== 1 && 已開GPS; console.log('定位', e.message); if (e.code === 1) { 拒 = true; 說('沒開定位：地圖找不到你，也不能記誤報地點'); } }, { enableHighAccuracy: true, maximumAge: 1000 });
 }
+function 關GPS() { if (表 != null) navigator.geolocation.clearWatch(表); 表 = null; 已開GPS = false; }
 let 亮鎖 = null, 亮 = '';
 async function 醒著() { // 螢幕一暗網頁就停，所以兩種方法都用；Bluefy 的 false＝不准變暗
   let 好 = false; 
@@ -229,7 +231,7 @@ const 頁面 = {
   },
   地點() {
     const 鎖 = E.鎖點.filter(k => k.鎖).length;
-    return `<div class="圖框"><h1>地點</h1><div id="圖"></div><div class="圖例"><span><i style="background:#ff9500"></i>固定測速</span><span><i style="background:#ff3b30"></i>我加的</span><span><i style="background:#30b94a"></i>誤報</span>${E.偏好.學習K || E.鎖點.some(k => !k.鎖) ? '<span><i style="background:#8e8e93"></i>學習中</span>' : ''}</div></div>
+    return `<div class="圖框"><h1>地點</h1><div id="圖"></div><div class="圖例"><span><i style="background:#ff9500"></i>固定測速</span><span><i style="background:#ff3b30"></i>我加的</span><span><i style="background:#30b94a"></i>誤報</span>${E.偏好.學習K || E.鎖點.some(k => !k.鎖) ? '<span><i style="background:#8e8e93"></i>學習中</span>' : ''}</div><button class="找我" data-做="找我" aria-label="回到我的位置"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.500"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.800" fill="currentColor"/></svg></button></div>
     <div class="卡">${勾('學習K', '自動學習 K 頻誤報地點', '同一個地方、不同時間響過 3 次就靜音；固定測速點和疑似測速不會學。建議關著，自己按「這是誤報」比較準')}${勾('同步R8', '按「這是誤報」時也存進 R8', 'R8 自己要先定位好')}</div>
     <h2>固定測速點</h2><div class="卡">${勾('固定', '接近時提醒', `警政署公布的全國 ${測速點.length} 個點，${測速點日期} 的資料；流動測速不在裡面`)}${數('固定距', '幾公尺前提醒', '', '', 100, 1500, 50)}</div>
     <h2>我的測速點（${E.地點.length}）</h2><div class="卡">${E.地點.map((g, i) => `<div class="行"><span>${安(g.名)}<small>${g.距離} 公尺前提醒${g.車速 ? `，車速 ${g.車速} 以上才提醒` : ''}</small></span><button class="鈕 險" data-刪地="${i}">刪除</button></div>`).join('') || '<div class="行 小">還沒有，點地圖新增</div>'}</div>
@@ -246,21 +248,28 @@ const 頁面 = {
 const 圖示 = { 警報: '<path d="M12 20v-6M5 13a7 7 0 0 1 14 0M2 13a10 10 0 0 1 20 0M9 20h6"/>', 設定: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>', 靜音: '<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>', 語音: '<path d="M4 9v6h4l5 4V5L8 9zM17 8a6 6 0 0 1 0 8M19.500 5a10 10 0 0 1 0 14"/>', 地點: '<path d="M12 21s7-6.500 7-12a7 7 0 0 0-14 0c0 5.500 7 12 7 12z"/><circle cx="12" cy="9" r="2.500"/>', 紀錄: '<path d="M5 6h14M5 12h14M5 18h9"/>' };
 function 畫() {
   $('#列').innerHTML = Object.keys(圖示).map(k => `<button data-頁="${k}" ${k === 在 ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${圖示[k]}</svg>${k === '設定' ? 'R8 設定' : k}</button>`).join('');
-  頁.classList.remove('閃'); 頁.classList.toggle('滿', 在 === '地點'); if (圖) { 圖.remove(); 圖 = null; }
+  頁.classList.remove('閃'); 頁.classList.toggle('滿', 在 === '地點'); if (圖) { 圖.remove(); 圖 = 我點 = 我圈 = null; }
+  if (在 === '地點') 開GPS(); else if (!連) 關GPS(); // 沒連 R8 就只在看地圖時定位，省電
   if (在 === '警報') { if (!頁.querySelector('.警')) 頁.innerHTML = ''; 畫警報(); return; }
   頁.innerHTML = 頁面[在](); if (在 === '設定' && $('#設區')) 更新設定頁(); if (在 === '地點') 畫圖();
 }
-let 圖 = null, L;
+let 圖 = null, L, 我點 = null, 我圈 = null, 跟 = true;
+function 標我() { // 藍點跟著走；手指拖過地圖就不再拉回來，按右上的鈕才回來
+  if (!圖 || !我) return; const p = [我.lat, 我.lng];
+  if (我點) { 我點.setLatLng(p); 我圈.setLatLng(p).setRadius(我.準); }
+  else { 我圈 = L.circle(p, { radius: 我.準, stroke: false, fillColor: '#3b9dff', fillOpacity: .15, interactive: false }).addTo(圖); 我點 = L.circleMarker(p, { radius: 8, color: '#fff', weight: 2.5, fillColor: '#0a84ff', fillOpacity: 1 }).addTo(圖).bindPopup('你在這裡'); }
+  if (跟) 圖.setView(p, 圖.getZoom());
+}
 async function 畫圖() {
   L ??= await import('./leaflet/leaflet-src.esm.js'); if (在 !== '地點' || 圖) return;
-  const 中 = E.pos ?? E.地點[0] ?? E.鎖點[0] ?? { lat: 24.2, lng: 120.55 };
+  跟 = true; const 中 = 我 ?? E.pos ?? E.地點[0] ?? E.鎖點[0] ?? { lat: 24.2, lng: 120.55 };
   圖 = L.map('圖', { preferCanvas: true }).setView([中.lat, 中.lng], 15);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(圖);
   const 點 = (p, c, t, r = 7) => L.circleMarker([p.lat, p.lng], { radius: r, color: '#fff', weight: 1.5, fillColor: c, fillOpacity: 1 }).addTo(圖).bindPopup(t);
   if (E.偏好.固定) for (const g of E.固定點) 點(g, '#ff9500', `${g.名}${g.速限 ? ` 速限 ${g.速限}` : ''}<br>${安(g.說明)}`, 6);
   for (const k of E.鎖點) 點(k, k.鎖 ? '#30b94a' : '#8e8e93', `${k.band} ${(k.mhz / 1000).toFixed(3)}<br>${k.鎖 ? '已鎖定' : `學習中（${k.次}/3）`}<br><button data-刪鎖="${安(k.id)}">刪除</button>`);
   for (const g of E.地點) 點(g, '#ff3b30', 安(g.名), 9);
-  if (E.pos) 點(E.pos, '#3b9dff', '你在這裡', 8);
+  圖.on('dragstart', () => { 跟 = false; }); 標我();
   圖.on('click', e => 新地點(e.latlng));
 }
 async function 新地點(p) {
@@ -286,6 +295,12 @@ const 做 = {
   試音() { 解鎖聲音(); 唸(E.台詞({ t: '新', s: { band: 'Ka', mhz: 34700, dir: 'F', bars: 7 } }) || '語音測試', true); },
   語音重設() { for (const k of Object.keys(預設)) if (/^(語|說|詞|延遲|提示音|超速)/.test(k)) E.偏好[k] = 預設[k]; 存偏好(); 畫(); 說('已恢復預設'); },
   async 清紀錄() { if (await 問('清除全部紀錄？', '<p>清掉就救不回來。</p>', [['取消', '', ''], ['清除', '險', '是']]) === '是') { E.紀錄 = []; 存.寫('紀錄', []); 畫(); } },
+  找我() {
+    跟 = true; 開GPS();
+    if (拒) return 問('手機沒有讓 Bluefy 定位', '<p>到 iPhone「設定 → 隱私權與安全性 → 定位服務 → Bluefy」，選「使用 App 期間」，並打開「精確位置」，再回來按一次。</p>', [['知道了', '主', '']]);
+    if (!我) return 說('正在找你的位置，等幾秒');
+    圖?.setView([我.lat, 我.lng], Math.max(圖.getZoom(), 15)); if (我.準 > 100) 說(`位置誤差約 ${Math.round(我.準)} 公尺，請打開 Bluefy 的「精確位置」`);
+  },
   async 貼頻率() {
     if (await 問('貼上頻率清單', '<p class="小">一行一個，例如：<br>K 24.137 測速<br>24.198 ±0.5 干擾</p><textarea id="頻文" rows="7" aria-label="頻率清單"></textarea>', [['取消', '', ''], ['加入', '主', '是']]) !== '是') return;
     const { 出, 壞 } = 解頻率表($('#頻文').value); let n = 0;
@@ -359,4 +374,4 @@ async function 看新版() {
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 畫();
 if (new URLSearchParams(location.search).has('demo')) 開始(示範);
-window.__r8 = { E, 收, 藍牙, get blob() { return blob; } }; // 測試用
+window.__r8 = { E, 收, 藍牙, get 圖() { return 圖; }, get 我點() { return 我點; }, get blob() { return blob; } }; // 測試用
