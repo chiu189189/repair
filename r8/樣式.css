@@ -73,3 +73,7 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 8px;font-size:20px}dialog
  .主區 .頻{font-size:50px}.主區 svg.箭{width:48px;height:48px}.主區 .赫{font-size:30px}.主區 .因{min-height:0;font-size:16px;margin:0}.走{display:none}.強{height:30px;margin-top:2px}.頭 .數{font-size:32px}.次{min-height:52px}.操 .鈕{min-height:48px}.滑{min-height:34px}
  nav button{min-height:40px;padding:4px 0}nav button svg{display:none}
 }
+
+.分{font-weight:700;color:#ffb00a}.分.干擾{color:#8e8e93}.主區 .分{font-size:20px;margin-top:4px}.主區 .分 small{display:block;font-size:13px;font-weight:400;color:#aeaeb2}
+.行:has(.報){flex-wrap:wrap}.報{flex-basis:100%;display:flex;gap:10px}.報 .鈕{flex:1;min-height:44px;padding:8px}.報 .選{background:#ffb00a;color:#241700}
+#頻文{width:100%;box-sizing:border-box;background:#1c1c1e;color:#fff;border:1px solid #48484a;border-radius:10px;padding:10px;font:16px/1.5 inherit;font-family:inherit}

@@ -63,20 +63,35 @@ export const 方位角 = (a, b) => (Math.atan2((b.lng - a.lng) * Math.cos(a.lat 
 export const 角差 = (a, b) => Math.abs((a - b + 540) % 360 - 180);
 
 export const 預設 = {
-  Ka秒: 12, Ka秒開: false, 固定: true, 固定距: 500, K秒: 8, K秒開: true, X秒: 5, X秒開: true, 變強: 6, 變強開: true,
-  低速: 30, 低速開: true, 低速含Ka: false, 弱訊號: false, 跟車: true, 後K: false, 後X: true,
-  自動學習: true, 同步R8: false, 過去提醒: true,
+  Ka秒: 12, Ka秒開: false, 固定: true, 固定距: 500, K秒: 8, K秒開: false, X秒: 5, X秒開: true, 變強: 6, 變強開: true,
+  低速: 30, 低速開: true, 低速含K: false, 低速含Ka: false, 弱訊號: false, 跟車: false, 後K: false, 後X: true,
+  自動學習: true, 學習K: false, 同步R8: false, 過去提醒: true,
   強度條: true, 細強度: true, 走勢: true, 閃爍: true, 公制: true,
-  語音: true, 語音量: 100, 語速: 110, 語音Ka: true, 語音K: true, 語音X: true, 說頻率: false, 說方向: true, 說強度: true, 說多個: true, 說連線: true, 說解除: false, 說地點: true,
+  語音: true, 語音量: 100, 語速: 110, 語音Ka: true, 語音K: true, 語音X: true, 說頻率: false, 說方向: true, 說分類: true, 說強度: true, 說多個: true, 說連線: true, 說解除: false, 說地點: true,
   延遲: 0, 提示音: false, 超速: 110, 超速開: false,
   詞338: 'K A 三三八', 詞347: 'K A 三四七', 詞355: 'K A 三五五', 詞Ka: 'K A 頻', 詞雷射: '雷射！雷射！', 詞K: 'K 頻', 詞X: 'X 頻',
 };
 const 可學 = b => b === 'K' || b === 'X';
+// 貼進來的頻率清單，一行一個：「K 24.137 測速」「24.198 ±0.5 干擾」。頻率可寫 GHz 或 MHz，誤差用 MHz
+const 波段 = m => m >= 23900 && m <= 24250 ? 'K' : m >= 33400 && m <= 36000 ? 'Ka' : m >= 10475 && m <= 10575 ? 'X' : '';
+export function 解頻率表(文) {
+  const 出 = []; let 壞 = 0;
+  for (const 行 of 文.split(/\r?\n/)) {
+    if (!行.trim()) continue;
+    const n = 行.match(/\d+(?:\.\d+)?/), 類 = /干擾/.test(行) ? (/測速/.test(行) ? '' : '干擾') : /測速/.test(行) ? '測速' : '', 差 = 行.match(/(?:±|\+-|\+\/-)\s*(\d+(?:\.\d+)?)/);
+    const mhz = n ? Math.round((+n[0] < 100 ? +n[0] * 1000 : +n[0]) * 2) / 2 : 0, band = 波段(mhz), 誤差 = 差 ? +差[1] : 1;
+    if (!類 || !band || 誤差 > 20) { 壞++; continue; }
+    if (!出.some(x => x.mhz === mhz && x.類 === 類)) 出.push({ band, mhz, 誤差, 類, 次: 1, 源: '匯入' });
+  }
+  return { 出, 壞 };
+}
 const 同訊號 = (a, b) => a.band === b.band && (a.雷射 || Math.abs(a.mhz - b.mhz) <= 5);
 
 // 引擎：餵進警報／位置，吐出事件；自己不播音、不送藍牙
 export class 引擎 {
-  constructor({ 偏好 = {}, 鎖點 = [], 地點 = [], 紀錄 = [], 固定點 = [] } = {}) {
+  constructor({ 偏好 = {}, 鎖點 = [], 地點 = [], 紀錄 = [], 固定點 = [], 頻率 = [], 頻率表 = [] } = {}) {
+    this.頻率表 = 頻率表;
+    this.頻率 = 頻率;
     this.固定點 = 固定點.map(([lat, lng, 速限, 向, 區間, 說明]) => ({ lat, lng, 速限, 向, 說明, 名: 區間 ? '區間測速' : '測速照相', 固定: true }));
     Object.assign(this, { 偏好: { ...預設, ...偏好 }, 鎖點, 地點, 紀錄 });
     this.訊號 = []; this.pos = null; this.speed = null; this.course = null;
@@ -142,13 +157,33 @@ export class 引擎 {
     if (!this.pos || s.雷射 || !s.mhz) return null;
     return this.鎖點.find(k => k.band === s.band && Math.abs(k.mhz - s.mhz) <= 5 && (含學習 || k.鎖) && 距離(this.pos, k) < 300) ?? null;
   }
+  // 這個訊號像測速還是干擾？只是「疑似」：干擾只標示、不會因此靜音；兩種都中就當測速
+  分類(s) {
+    if (s.雷射 || !s.mhz) return null;
+    const 中 = this.頻率.filter(f => f.band === s.band && Math.abs(f.mhz - s.mhz) <= f.誤差), 測 = 中.find(f => f.類 === '測速');
+    if (測) return { 類: '測速', 由: 測.源 === '我' ? '你回報過這個頻率' : '頻率清單' };
+    if (可學(s.band) || s.band === 'Ka') if (this.近固定(this.pos)) return { 類: '測速', 由: '附近有固定測速點' };
+    const 表 = this.頻率表.filter(f => Math.abs(f[0] - s.mhz) <= f[3]), 測次 = 表.reduce((n, f) => n + f[1], 0), 擾次 = 表.reduce((n, f) => n + f[2], 0);
+    if (測次) return { 類: '測速', 由: `車友回報測速 ${測次} 次${擾次 ? `、干擾 ${擾次} 次` : ''}` };
+    if (!中.length && 擾次) return { 類: '干擾', 由: `車友回報干擾 ${擾次} 次` };
+    return 中.length ? { 類: '干擾', 由: 中[0].源 === '我' ? '你回報過這個頻率' : '頻率清單' } : null;
+  }
+  近固定(p, 距 = 600) { return !!p && this.固定點.some(g => Math.abs(g.lat - p.lat) < .01 && Math.abs(g.lng - p.lng) < .01 && 距離(p, g) < 距); }
+  回報(r, 類) { // 對一筆紀錄標「測速／干擾」，再按一次取消
+    const 改 = (類, n) => { let f = this.頻率.find(f => f.源 === '我' && f.band === r.band && f.mhz === r.mhz && f.類 === 類); if (!f && n > 0) this.頻率.push(f = { band: r.band, mhz: r.mhz, 誤差: 1, 類, 次: 0, 源: '我' }); if (f) { f.次 += n; if (f.次 <= 0) this.頻率 = this.頻率.filter(x => x !== f); } };
+    const 舊 = r.報; if (舊) 改(舊, -1);
+    if (舊 === 類) delete r.報; else { r.報 = 類; 改(類, 1); if (類 === '測速') this.鎖點 = this.鎖點.filter(k => k.手動 || k.band !== r.band || Math.abs(k.mhz - r.mhz) > 1); }
+    this.改過 = true;
+  }
   // 該不該靜音、為什麼。回傳 null＝要叫
   原因(s, now) {
     const o = this.偏好, KX = 可學(s.band);
     if (s.雷射) return null;
-    if (this.找鎖點(s)) return '誤報地點';
+    const k = this.找鎖點(s), 像 = this.分類(s)?.類 === '測速';
+    if (k && (k.手動 || !像)) return '誤報地點';
+    if (像) return null; // 像真的測速就一律照叫
     if (s.dir === 'R' && ((s.band === 'K' && o.後K) || (s.band === 'X' && o.後X))) return '後方靜音';
-    if (o.低速開 && this.speed != null && this.speed < o.低速 && (KX || (s.band === 'Ka' && o.低速含Ka))) return '低速靜音';
+    if (o.低速開 && this.speed != null && this.speed < o.低速 && (s.band === 'X' || (s.band === 'K' && o.低速含K) || (s.band === 'Ka' && o.低速含Ka))) return '低速靜音';
     if (o.變強開 && s.bars >= o.變強) return null;
     if (o.跟車 && s.band === 'K' && s.走 > 800) return '跟車誤報';
     if (o.弱訊號 && KX && s.bars <= 1) return '弱訊號';
@@ -207,7 +242,7 @@ export class 引擎 {
     this.紀錄.unshift({ 時: s.起, 秒: Math.max(1, Math.round((s.在 - s.起) / 1000)), band: s.band, mhz: s.mhz, 槍: s.槍, 峰: s.峰, dir: s.起方向, 速: this.speed == null ? null : Math.round(this.speed), 因: s.曾因 || 靜音名稱[s.mute] || '', lat: p?.lat ?? null, lng: p?.lng ?? null });
     if (this.紀錄.length > 1000) this.紀錄.length = 1000;
     this.改過 = true;
-    if (!this.偏好.自動學習 || !可學(s.band) || !p || !s.mhz || s.走 > 800 || !(this.speed > 10)) return; // 走太遠＝跟著車跑，不是固定誤報
+    if (!this.偏好.自動學習 || !可學(s.band) || (s.band === 'K' && !this.偏好.學習K) || this.近固定(p) || this.分類(s)?.類 === '測速' || !p || !s.mhz || s.走 > 800 || !(this.speed > 10)) return; // 走太遠＝跟著車跑，不是固定誤報
     const k = this.鎖點.find(k => k.band === s.band && Math.abs(k.mhz - s.mhz) <= 5 && 距離(k, p) < 200);
     if (!k) this.鎖點.push({ id: now + '-' + s.mhz, band: s.band, mhz: s.mhz, lat: p.lat, lng: p.lng, 次: 1, 鎖: false, 時: now });
     else if (now - k.時 > 3600e3) { k.次++; k.時 = now; k.空 = 0; if (k.次 >= 3) k.鎖 = true; } // 一小時內重複經過只算一次
@@ -230,6 +265,7 @@ export class 引擎 {
     const 詞 = s.雷射 ? o.詞雷射 : s.band === 'Ka' ? (Math.abs(s.mhz - 33800) < 150 ? o.詞338 : Math.abs(s.mhz - 34700) < 200 ? o.詞347 : Math.abs(s.mhz - 35500) < 150 ? o.詞355 : o.詞Ka) : s.band === 'K' ? o.詞K : s.band === 'X' ? o.詞X : `${s.band} 照相雷達`;
     if (e.t === '變強') return `注意，${詞}變強`;
     const p = [(o.說方向 && 方向名稱[s.dir] || '') + 詞];
+    const c = o.說分類 && this.分類(s); if (c) p.push(`疑似${c.類}`);
     if (o.說頻率 && s.mhz) p.push((s.mhz / 1000).toFixed(2));
     if (o.說強度 && !s.雷射) p.push(s.bars >= 6 ? '很強' : s.bars >= 3 ? '中等' : '微弱');
     const n = this.訊號.filter(x => !x.沒了).length;
