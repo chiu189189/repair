@@ -490,7 +490,7 @@ $("#foot").innerHTML=`<div class="f-name">CHIU189 手機維修中心</div>
   <div class="f-row"><span class="f-k">營業時間</span><span class="f-v"></span></div>
   <a class="f-row" id="fLine" href="#"><span class="f-k">LINE</span><span class="f-v"></span></a>`;
 const fv=[...document.querySelectorAll("#foot .f-v")];
-fv[0].textContent=CONFIG.ADDRESS; fv[1].textContent=CONFIG.PHONE; fv[2].textContent=CONFIG.HOURS.replace(/^營業時間\s*/,""); fv[3].textContent=CONFIG.LINE_OA_ID+"（點我加好友）";
+fv[0].textContent=CONFIG.ADDRESS; fv[1].textContent=CONFIG.PHONE; fv[2].textContent=CONFIG.HOURS.replace(/^營業時間\s*/,""); fv[3].textContent="@chiu189"+"（點我加好友）";
 $("#fLine").onclick=e=>{ e.preventDefault(); location.href="https://line.me/R/ti/p/"+encodeURIComponent(CONFIG.LINE_OA_ID); };
 $("#fMap").href=CONFIG.MAP_URL;
 $("#fTel").href="tel:"+CONFIG.PHONE.replace(/[^\d+]/g,"");

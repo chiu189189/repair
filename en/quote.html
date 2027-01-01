@@ -531,7 +531,7 @@ $("#foot").innerHTML=`<div class="f-name">CHIU189 Phone Repair Center</div>
   <div class="f-row"><span class="f-k">Hours</span><span class="f-v"></span></div>
   <a class="f-row" id="fLine" href="#"><span class="f-k">LINE</span><span class="f-v"></span></a>`;
 const fv=[...document.querySelectorAll("#foot .f-v")];
-fv[0].textContent=CONFIG.ADDRESS; fv[1].textContent=CONFIG.PHONE; fv[2].textContent=CONFIG.HOURS; fv[3].textContent=CONFIG.LINE_OA_ID+" (tap to add us)";
+fv[0].textContent=CONFIG.ADDRESS; fv[1].textContent=CONFIG.PHONE; fv[2].textContent=CONFIG.HOURS; fv[3].textContent="@chiu189"+" (tap to add us)";
 $("#fLine").onclick=e=>{ e.preventDefault(); location.href="https://line.me/R/ti/p/"+encodeURIComponent(CONFIG.LINE_OA_ID); };
 $("#fMap").href=CONFIG.MAP_URL;
 $("#fTel").href="tel:"+CONFIG.PHONE_INTL;
