@@ -287,7 +287,7 @@ html{background:#f6f5f2}:root body{background:transparent!important}
 :root .blk .tile,:root .blk.b2 .flow li,:root .blk.b3 .trust>*,:root .blk.b4 .visit{background:#fff!important;box-shadow:0 14px 36px rgba(70,52,24,.17)}
 :root .blk:not(.b1) .sec,:root .blk:not(.b1) .bi>.muted{text-shadow:0 0 5px #f6f5f2,0 0 5px #f6f5f2,0 0 10px #f6f5f2}
 
-html:root.dk{background:#1c1817}@media(max-width:899px){.hero>.tf{position:absolute;left:0;right:0;top:0;height:90px;z-index:0;pointer-events:none;background:linear-gradient(#1c1817,rgba(28,24,23,0))}}@media(min-width:900px){.hero>.tf{display:none}}
+html:root.dk{background:#1c1817}html.tp #fl::after{content:"";position:absolute;left:0;right:0;top:0;height:360px;background:#1c1817}@media(max-width:899px){.hero>.tf{position:absolute;left:0;right:0;top:0;height:90px;z-index:0;pointer-events:none;background:linear-gradient(#1c1817,rgba(28,24,23,0))}}@media(min-width:900px){.hero>.tf{display:none}}
 }</style>
 <!--背景零件樣式 結束-->
 </head>
@@ -531,7 +531,7 @@ const k=b.t.querySelector(":scope>a,:scope>.visit,:scope>.pro,:scope>.flow,:scop
 b.bs.forEach((o,j)=>{const s=(m?b.bm:b.bd)[j];if(!s){o.style.cssText="display:none";return}o.firstChild.setAttribute("src",o.firstChild.getAttribute("src").replace(/bit\d/,s[0]));put(o,X(s[1]),s[3],s[2],s[4])})}};
 
 let bh=0,tm=0;const rs=()=>{const a=document.documentElement.clientWidth,H=document.body.offsetHeight-b0.offsetTop;if(a===w&&Math.abs(H-bh)<3)return;const sm=a===w&&Math.abs(H-bh)<60;w=a;h=innerHeight;big();if(sm)return;bh=H;lay()};rs();
-new ResizeObserver(()=>{clearTimeout(tm);tm=setTimeout(rs,250)}).observe(document.body);const hb=document.querySelector(".band"),tf=document.createElement("div");tf.className="tf";hb.querySelector(".hero").append(tf);new IntersectionObserver(n=>document.documentElement.classList.toggle("dk",n[n.length-1].isIntersecting),{rootMargin:"0px 0px -99% 0px"}).observe(hb);}catch(e){console.warn("bg",e)}};
+new ResizeObserver(()=>{clearTimeout(tm);tm=setTimeout(rs,250)}).observe(document.body);const hb=document.querySelector(".band"),tf=document.createElement("div");tf.className="tf";hb.querySelector(".hero").append(tf);new IntersectionObserver(n=>document.documentElement.classList.toggle("dk",n[n.length-1].isIntersecting),{rootMargin:"0px 0px -99% 0px"}).observe(hb);new IntersectionObserver(n=>document.documentElement.classList.toggle("tp",n[n.length-1].isIntersecting)).observe(tf);}catch(e){console.warn("bg",e)}};
 if(document.readyState==="complete")go();else addEventListener("load",go);q.addEventListener&&q.addEventListener("change",go)})()</script>
 <!--背景零件程式 結束-->
 </body>
