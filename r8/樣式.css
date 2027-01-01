@@ -92,3 +92,8 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 8px;font-size:20px}dialog
 /* Bluefy 滿版時 dvh 少算最底 34 點，--高 由 程式.js 補上真正的高度；按鈕壓到底部橫條上方就好 */
 .內縮 body{height:var(--高,100dvh);overflow:visible;overscroll-behavior:none}
 @media (orientation:portrait){.內縮 nav{padding-bottom:min(14px,env(safe-area-inset-bottom))}.內縮 #訊息{bottom:88px}}
+/* 頭頂淡出：往下捲多少就淡多少（--淡 0～1 由 程式.js 算），停在最上面時不淡、不吃字 */
+main{--頂:env(safe-area-inset-top,0px);-webkit-mask-image:linear-gradient(transparent calc(var(--頂)*var(--淡,0)),#000 calc((var(--頂) + 36px)*var(--淡,0)));mask-image:linear-gradient(transparent calc(var(--頂)*var(--淡,0)),#000 calc((var(--頂) + 36px)*var(--淡,0)))}
+/* 地圖一直貼著頭頂，所以固定淡進底色；圖例和放大鈕在它上面，照樣看得清楚 */
+#圖::before{content:"";position:absolute;z-index:900;inset:0 0 auto;height:calc(env(safe-area-inset-top,0px) + 64px);background:linear-gradient(#000,transparent);pointer-events:none}
+.內縮 #圖::before{background:linear-gradient(#1a1a1a,#1a1a1a00)}

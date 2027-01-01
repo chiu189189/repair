@@ -3,7 +3,7 @@ import { 引擎, 預設, 解警報, 解狀態, 讀設定, 設定指令, 還原�
 import { 設定表 } from './設定表.js';
 import { 藍牙, 示範 } from './連線.js';
 import { 測速點, 測速點日期 } from './測速點.js';
-const 網頁版 = '1/1-7'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/1-8'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -340,6 +340,7 @@ function 看內縮() {
   if (少 > 0 && 少 <= 40) 根.style.setProperty('--高', innerHeight + 'px'); else 根.style.removeProperty('--高'); // 差太多可能是網址列，不要蓋過去
 }
 addEventListener('resize', 看內縮); 看內縮();
+頁.addEventListener('scroll', () => 頁.style.setProperty('--淡', Math.min(1, Math.max(0, 頁.scrollTop / 36))), { passive: true }); // 頭頂淡出
 
 // ---- 自動更新 ----
 // 網站讓手機把舊檔留 10 分鐘，所以自己問版本；不同就把每個檔重抓再重開。同一版只試一次，開車連線中不重開
