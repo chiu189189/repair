@@ -85,3 +85,8 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 8px;font-size:20px}dialog
 .分{font-weight:700;color:#ffb00a}.分.干擾{color:#8e8e93}.主區 .分{font-size:20px;margin-top:4px}.主區 .分 small{display:block;font-size:13px;font-weight:400;color:#aeaeb2}
 .行:has(.報){flex-wrap:wrap}.報{flex-basis:100%;display:flex;gap:10px}.報 .鈕{flex:1;min-height:44px;padding:8px}.報 .選{background:#ffb00a;color:#241700}
 #頻文{width:100%;box-sizing:border-box;background:#1c1c1e;color:#fff;border:1px solid #48484a;border-radius:10px;padding:10px;font:16px/1.5 inherit;font-family:inherit}
+/* Bluefy 上下各留一塊深灰（時間、底部橫條），網頁伸不進去：底色調成一樣就看不出接縫，底部也不用再留一次 */
+.內縮{--底:#29292c;--線:#434347}.內縮,.內縮 body,.內縮 nav{background:#1a1a1a}
+.內縮 .鈕:not(.主,.險,.選),.內縮 .態:not(.好,.斷,.靜),.內縮 select,.內縮 input:not([type=checkbox]){background-color:#38383b}.內縮 .強 i{background:#38383b}.內縮 .細{background:#333}
+.內縮 .卡 input:not([type=checkbox]),.內縮 .卡 select,.內縮 .卡 .鈕:not(.主,.險,.選){background-color:#3d3d41}.內縮 .次>div{background:#0e0e0f}
+@media (orientation:portrait){.內縮 nav{padding-bottom:0}.內縮 #訊息{bottom:74px}}
