@@ -91,9 +91,17 @@ const 同訊號 = (a, b) => a.band === b.band && (a.雷射 || Math.abs(a.mhz - b
 
 // 紀錄存起來時只留值、不重複寫欄名，省一半空間。展紀錄 也看得懂以前的存法。欄只能往後加，不能換順序
 export const 紀錄上限 = 10000, 學會次 = 5, 學會天 = 3; // 響過 5 次、分散在 3 天才當誤報：固定地點抓超速的警察比較不會被學進去
-const 欄 = ['時', '秒', 'band', 'mhz', '槍', '峰', 'dir', '速', '因', 'lat', 'lng', '報', '走', '始'], 六 = v => typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : null;
+const 欄 = ['時', '秒', 'band', 'mhz', '槍', '峰', 'dir', '速', '因', 'lat', 'lng', '報', '走', '始', '段'], 六 = v => typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : null;
 export const 縮紀錄 = L => L.map(r => { const a = 欄.map(k => k === 'lat' || k === 'lng' ? 六(r[k]) : r[k] ?? null); while (a.length > 11 && a.at(-1) == null) a.pop(); return a; });
-export const 展紀錄 = L => (Array.isArray(L) ? L : []).filter(r => r && typeof r === 'object').map(r => { if (!Array.isArray(r)) return r; const o = {}; 欄.forEach((k, i) => { if ((k !== '報' && k !== '走' && k !== '始') || r[i]) o[k] = r[i] ?? (k === '槍' || k === 'dir' || k === '因' ? '' : null); }); return o; });
+export const 展紀錄 = L => (Array.isArray(L) ? L : []).filter(r => r && typeof r === 'object').map(r => { if (!Array.isArray(r)) return r; const o = {}; 欄.forEach((k, i) => { if ((k !== '報' && k !== '走' && k !== '始' && k !== '段') || r[i]) o[k] = r[i] ?? (k === '槍' || k === 'dir' || k === '因' ? '' : null); }); return o; });
+
+// 同一個訊號斷斷續續：同頻率、隔不到 1 分鐘、差不到 500 公尺就併成一筆，一筆最長 10 分鐘（停在自動門旁邊才不會併成好幾小時）。標過的以標的為準，兩筆標得不一樣就不併。舊＝先響的
+const 可併 = (舊, 新) => 舊.band === 新.band && 舊.band !== '雷射' && Math.abs(舊.mhz - 新.mhz) <= 3 && 新.時 >= 舊.時 && 新.時 - 舊.時 < 600e3 && 新.時 - (舊.時 + 舊.秒 * 1000) < 60e3 && !(舊.報 && 新.報) && (舊.lat == null) === (新.lat == null) && (舊.lat == null || 距離(舊, 新) < 500);
+const 併 = (舊, 新) => {
+  const 強 = 新.峰 > 舊.峰 ? 新 : 舊, r = { ...舊, mhz: 舊.報 ? 舊.mhz : 新.報 ? 新.mhz : 強.mhz, 秒: Math.max(舊.秒, Math.round((新.時 - 舊.時) / 1000) + 新.秒), 峰: 強.峰, 速: 強.速, lat: 強.lat, lng: 強.lng, 因: 舊.因 && 新.因 ? 舊.因 : '', 段: (舊.段 ?? 1) + (新.段 ?? 1) };
+  const 報 = 舊.報 ?? 新.報, 走 = (舊.走 ?? 0) + (新.走 ?? 0), 始 = 舊.始 ?? 新.始; if (報) r.報 = 報; if (走) r.走 = 走; if (始) r.始 = 始; return r;
+};
+export const 合紀錄 = L => { const 出 = []; for (const r of [...L].reverse()) { let i = -1; for (let j = 出.length - 1; j >= Math.max(0, 出.length - 8); j--) if (可併(出[j], r)) { i = j; break; } if (i < 0) 出.push(r); else 出.push(併(出.splice(i, 1)[0], r)); } return 出.reverse(); }; // 新的在前
 
 // 產生執法點.py 的種類 → [唸的名稱, 哪個開關管]
 const 執法種 = { S: ['測速照相', '固定'], SR: ['測速兼闖紅燈照相', '固定'], R: ['闖紅燈照相', '紅燈'], C: ['違規照相', '紅燈'], M: ['常有移動測速', '移動'], T: ['科技執法', '科技'], P: ['違規停車科技執法', '違停'] };
@@ -383,6 +391,7 @@ export class 引擎 {
   結束(s, now) {
     const p = s.峰點;
     this.紀錄.unshift({ 時: s.起, 秒: Math.max(1, Math.round((s.在 - s.起) / 1000)), band: s.band, mhz: s.mhz, 槍: s.槍, 峰: s.峰, dir: s.起方向, 速: s.峰速 == null ? null : Math.round(s.峰速), 因: s.曾因 || 靜音名稱[s.mute] || '', lat: p?.lat ?? null, lng: p?.lng ?? null, ...(s.走 > 1500 && { 走: Math.round(s.走) }), ...(s.起點 && this.近固定(p) && { 始: [六(s.起點.lat), 六(s.起點.lng), s.首] }) });
+    { const 新 = this.紀錄[0], i = this.紀錄.findIndex((r, i) => i > 0 && i < 9 && 可併(r, 新)); if (i > 0) { const 舊 = this.紀錄.splice(i, 1)[0]; this.紀錄[0] = 併(舊, 新); const 格 = ['Ka', 'K', 'X'].includes(s.band) ? s.band : '其他'; if (this.行程 && 舊.時 >= this.行程.起 && this.行程[格] > 1) this.行程[格]--; } } // 這趟的次數也算一個
     if (this.紀錄.length > 紀錄上限) this.紀錄.length = 紀錄上限;
     this.改過 = true;
     if (s.band !== 'K' || this.近固定(p) || this.近移動(p) || this.對桿(s, p) || this.頻率.some(f => f.類 === '測速' && f.band === s.band && Math.abs(f.mhz - s.mhz) <= f.誤差) || !p || !s.mhz || s.走 > 800 || s.太強 || !(this.speed > 10 || s.走 > 30)) return null; // 走太遠＝跟著車跑，不是固定誤報

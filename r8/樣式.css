@@ -144,3 +144,4 @@ main.地圖版.閃{animation:none;background:none}
 .leaflet-tooltip.訊字{background:#1b1b1fe0;color:#fff;border:0;border-radius:8px;padding:3px 7px;font-size:12px;line-height:1.35;text-align:center;box-shadow:0 1px 4px #0006}.leaflet-tooltip.訊字::before{display:none}
 /* 紀錄頁的程式判斷：像測速用橘色，其他灰色 */
 .行 small.分{color:#aeaeb2;font-weight:600}.行 small.分.測速{color:#ffb00a}
+[data-做="只疑"].選{background:#0a84ff;color:#fff}
