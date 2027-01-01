@@ -18,7 +18,7 @@ window.PQ=(()=>{
   }
   function open(k){
     return ready=timed(API+"/api/shop",{method:"POST",body:k}).then(r=>{
-      if(r.ok){ shop=k; store("pq_shop",k); say(store("pq_shop")===k?"店裡專用：這台查價不限台數":"這次不限台數，但這個瀏覽器記不住（可能是無痕模式）"); }
+      if(r.ok){ shop=k; window["ga-disable-G-KX7S54506Z"]=true; store("pq_shop",k); say(store("pq_shop")===k?"店裡專用：這台查價不限台數":"這次不限台數，但這個瀏覽器記不住（可能是無痕模式）"); }
       else say(r.status===403?"這個專用連結已經失效":"沒有開通成功，請再開一次連結");
     }).catch(()=>say("連不上，請再開一次專用連結"));
   }
@@ -34,6 +34,7 @@ window.PQ=(()=>{
   }
   if(navigator.standalone===true) addEventListener("DOMContentLoaded",()=>new MutationObserver(addOpen).observe(document.body,{childList:true,subtree:true}));
   unlock(); addEventListener("hashchange",unlock);   // 頁面已經開著時再點連結也有用
+  if(shop) window["ga-disable-G-KX7S54506Z"]=true;   // 店裡自己查的不算進網站統計（quote.html 的 hit 也會看 staff）
   // 清單：上次記住的先畫，後台來的不一樣才換；都沒有就 cb(null)
   function list(kind,cb){
     const key="pq_list_"+kind; let shown=store(key), ok=false;
@@ -59,5 +60,5 @@ window.PQ=(()=>{
 .pq-stop input{box-sizing:border-box;width:100%;margin-top:8px;padding:12px;font-size:16px;border:1px solid var(--line);border-radius:10px}
 .pq-stop .pq-again{background:none;color:var(--muted);font-weight:400;font-size:14px;padding:8px;margin-top:4px;text-decoration:underline}`;
   document.head.append(st);
-  return {list,price};
+  return {list,price,staff:()=>!!(shop||store("pq_shop"))};
 })();
