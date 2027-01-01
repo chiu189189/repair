@@ -5,7 +5,7 @@ import { 藍牙, 示範 } from './連線.js';
 import { 測速點, 測速點日期 } from './測速點.js';
 import { 區間表 } from './區間表.js';
 import { 語音隊 } from './語音隊.js';
-const 網頁版 = '1/1-14'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/1-15'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -92,9 +92,9 @@ function 開GPS() {
   if (已開GPS || !navigator.geolocation) return; 已開GPS = true;
   表 = navigator.geolocation.watchPosition(x => {
     const c = x.coords; 拒 = false; 我 = { lat: c.latitude, lng: c.longitude, 準: c.accuracy, 時: Date.now() }; 標我();
-    if (c.accuracy > 100) return;
+    景走(); if (c.accuracy > 100) return;
     GPS = { p: { lat: c.latitude, lng: c.longitude }, 速: c.speed != null && c.speed >= 0 ? c.speed * 3.6 : null, 向: c.heading != null && c.heading >= 0 && c.speed > 2 ? c.heading : null, 高: c.altitude, 準: c.accuracy, 時: Date.now() };
-    if (連) 車速來源(); // 只是看地圖、沒連 R8 時不唸提醒
+    景走(); if (連) 車速來源(); // 只是看地圖、沒連 R8 時不唸提醒
   }, e => { 已開GPS = e.code !== 1 && 已開GPS; console.log('定位', e.message); if (e.code === 1) { 拒 = true; 說('沒開定位：地圖找不到你，也不能記誤報地點'); } }, { enableHighAccuracy: true, maximumAge: 1000 });
 }
 // 定位停了，固定測速和區間就不會提醒：要講。停車時手機本來就比較少更新，要車在動才算
@@ -172,11 +172,17 @@ function 問(題, 內, 鈕) { // 鈕: [文字, 類, 值]
 // ---- 警報頁 ----
 function 畫警報() {
   const L = E.主訊號(), s = L[0], n = L.length, 過 = E.過去威脅(), o = E.偏好;
-  const 靜 = !中斷 && L.some(x => x.mute === 2), 高 = GPS?.高 != null ? GPS.高 : 狀?.alt != null ? (blob?.[68] === 1 ? 狀.alt : 狀.alt * .3048) : null;
+  const 圖版 = o.地圖, 靜 = !中斷 && L.some(x => x.mute === 2), 高 = GPS?.高 != null ? GPS.高 : 狀?.alt != null ? (blob?.[68] === 1 ? 狀.alt : 狀.alt * .3048) : null;
   const 向 = 狀?.heading ? 方位中[狀.heading] : GPS?.向 != null ? 八方(GPS.向) : '--';
+  const 舊 = 頁.querySelector('.警'); if (舊 && 舊.classList.contains('圖警') !== 圖版) 舊.remove();
+  if (圖版 && !頁.querySelector('.警')) 頁.innerHTML = '<div class="警 圖警"><div class="頭"></div><div class="橫們"></div><div class="空"></div><div class="操"></div><div class="條"><div class="速"></div><div class="主區"></div><div class="次"></div></div><div class="尾"></div></div>';
   if (!頁.querySelector('.警')) 頁.innerHTML = `<div class="警"><div class="頭"></div><div class="橫們"></div><div class="主區"></div><div class="下"><div class="次"></div><div class="操"></div><div class="尾"></div></div></div>`;
   const 放 = (q, h) => { const e = 頁.querySelector(q); if (e._h !== h) { e._h = h; e.innerHTML = h; } }; // 沒變就不動，按鈕才不會按不到
-  放('.頭', `<div><div class="數 ${n && !中斷 ? 'K' : 'grey'}">${中斷 ? '--' : n}</div><div class="小">訊號</div></div>
+  const 機速 = E.speed ?? (!連 && GPS && Date.now() - GPS.時 < 6000 ? GPS.速 : null);
+  if (圖版) {
+    放('.頭', `<button class="態 ${已連() ? 中斷 ? '斷' : 靜 ? '靜' : '好' : ''}" data-做="連線選單">${中斷 ? '資料中斷' : 靜 ? '靜音中' : 況}</button><span class="資">${向 === '--' ? '' : `<span>${向}</span>`}${狀?.volt ? `<span>${狀.volt.toFixed(1)} V</span>` : ''}</span><button class="態 換" data-做="換版">大字版</button>`);
+    放('.速', `<div class="數 ${超過 ? 'Ka' : ''}">${速字(機速)}</div><div class="小">${公() ? '公里/時' : 'mph'}</div>`);
+  } else 放('.頭', `<div><div class="數 ${n && !中斷 ? 'K' : 'grey'}">${中斷 ? '--' : n}</div><div class="小">訊號</div></div>
    <div class="中"><button class="態 ${已連() ? 中斷 ? '斷' : 靜 ? '靜' : '好' : ''}" data-做="連線選單">${中斷 ? '資料中斷' : 靜 ? '靜音中' : 況}</button><div class="資"><span>${向}</span><span>${狀?.volt ? 狀.volt.toFixed(1) + ' V' : '-- V'}</span><span>${高 != null ? Math.round(公() ? 高 : 高 / .3048) + (公() ? ' 公尺' : ' 呎') : '--'}</span></div></div>
    <div class="右"><div class="數 ${超過 ? 'Ka' : '綠'}">${速字(E.speed)}</div><div class="小">${公() ? '公里/時' : 'mph'}</div></div>`);
   let 橫 = '';
@@ -195,6 +201,9 @@ function 畫警報() {
   if (!已連()) 放('.主區', `<div class="待" style="color:#fff">${況 === '未連線' ? '連接你的 R8' : 況}</div>${況 === '配對中' ? '<p class="小">iPhone 有跳出配對視窗的話請按「配對」，最多等 45 秒</p>' : ''}
    ${況 === '未連線' ? `<p class="小" style="max-width:300px">第一次要先配對：R8 按 MENU，找到 BT Pairing，再按 MENU 啟動。<br>原本的 R8 Companion 要先完全關掉，R8 一次只能連一個 APP。</p><div class="排" style="width:min(300px,100%)"><button class="鈕 主" data-做="連">連接 R8</button><button class="鈕" data-做="示範">看示範</button></div><p class="小">網頁版本 ${網頁版}</p>` : '<button class="鈕" data-做="斷" style="margin-top:16px">取消</button>'}`);
   else if (中斷) 放('.主區', `<div class="待 斷了">R8 資料中斷</div><div style="margin-top:8px">現在看不出有沒有測速，請自己注意</div><div class="小" style="margin-top:8px">正在自動重新連線；一直沒好就把 R8 關掉再開</div>`);
+  else if (圖版 && !s) 放('.主區', '<div class="待">目前沒有訊號</div>');
+  else if (圖版) 放('.主區', `<div class="${類(s)}"><div class="一"><span class="頻">${頻名(s)}</span><span class="赫">${赫(s).replace(' GHz', '')}</span>${箭(s.dir, '箭')}</div>${o.強度條 && !s.雷射 ? `<div class="強" role="img" aria-label="強度 ${s.bars} 格">${[...Array(8)].map((_, i) => `<i${i < s.bars ? ' class="亮"' : ''} style="height:${40 + i * 8.5}%"></i>`).join('')}</div>` : ''}</div>
+     <div class="因">${[(c => c ? `<b class="分 ${c.類}">疑似${c.類}</b>` : '')(E.分類(s)), s.因 || 靜音名稱[s.mute] || 方向名稱[s.dir], s.雷射 ? '' : s.bars + ' 格'].filter(Boolean).join('，')}</div>`);
   else if (!s) 放('.主區', `<div class="待">目前沒有訊號</div><div class="小" style="margin-top:8px">附近 1 公里有 ${E.附近誤報()} 個誤報地點</div>`);
   else {
     const 色 = ['#35e04a', '#35e04a', '#9be035', '#ffd60a', '#ffb00a', '#ff7a0a', '#ff3b30', '#ff3b30'];
@@ -205,9 +214,10 @@ function 畫警報() {
   }
   放('.次', (中斷 ? [] : L).slice(1, 4).map(x => `<div class="${類(x)}">${箭(x.dir)} <b>${頻名(x)}</b> ${x.bars}格<br>${赫(x).replace(' GHz', '')}</div>`).join(''));
   const 鎖 = s && E.找鎖點(s);
-  放('.操', 已連() ? `<button class="鈕" data-做="靜音" ${s && !中斷 ? '' : 'disabled'}>${靜 ? '恢復聲音' : '靜音'}</button><button class="鈕" data-做="鎖" ${s && !中斷 && !s.雷射 ? '' : 'disabled'}>${鎖 ? '解除誤報' : '這是誤報'}</button>` : '');
+  if (圖版) 放('.操', `${景況 === '拖開' ? '<button class="鈕" data-做="跟回">回到我</button>' : ''}${已連() && s && !中斷 ? `${s.雷射 ? '' : `<button class="鈕" data-做="鎖">${鎖 ? '解除誤報' : '這是誤報'}</button>`}<button class="鈕" data-做="靜音">${靜 ? '恢復聲音' : '靜音'}</button>` : ''}`);
+  else 放('.操', 已連() ? `<button class="鈕" data-做="靜音" ${s && !中斷 ? '' : 'disabled'}>${靜 ? '恢復聲音' : '靜音'}</button><button class="鈕" data-做="鎖" ${s && !中斷 && !s.雷射 ? '' : 'disabled'}>${鎖 ? '解除誤報' : '這是誤報'}</button>` : '');
   // 平常不佔位子，有事才寫
-  放('.尾', 已連() ? [!GPS && '手機還沒定位', 狀 && !狀.定位 && 'R8 GPS 定位中', /可能/.test(亮) && 亮].filter(Boolean).join('<br>') : '');
+  放('.尾', (圖版 && 景況 === '壞' ? '地圖載不到，警報照常' + (已連() ? '<br>' : '') : '') + (已連() ? [!GPS && '手機還沒定位', 狀 && !狀.定位 && 'R8 GPS 定位中', /可能/.test(亮) && 亮].filter(Boolean).join('<br>') : ''));
 }
 
 // ---- 表單頁 ----
@@ -243,7 +253,7 @@ const 頁面 = {
     return `<h1>靜音規則</h1><p class="小">${o.雷射 ? '雷射、' : ''}疑似測速的訊號，永遠不會被自動靜音。你自己按的靜音，程式不會改掉。</p>
     <h2>響一段時間後靜音（秒）</h2><div class="卡">${數('Ka秒', 'Ka 頻', 'Ka秒開', '建議關著', 1, 120)}${數('K秒', 'K 頻', 'K秒開', '建議關著：台灣的測速多在 K 頻', 1, 120)}${數('X秒', 'X 頻', 'X秒開', '', 1, 120)}${數('變強', '變強就恢復聲音', '變強開', '強度到幾格（1～8）', 1, 8)}</div>
     <h2>自動過濾</h2><div class="卡">${數('低速', '低速時 X 靜音', '低速開', '低於幾' + u + '；抓不到車速就照常叫', 1, 200)}${勾('低速含K', '低速時 K 也靜音')}${勾('低速含Ka', '低速時 Ka 也靜音')}${勾('弱訊號', '微弱的 X、K 靜音', '只有 1 格時不叫')}${勾('跟車', '跟車誤報過濾', '同一個 K 訊號跟著你超過 800 公尺，多半是旁邊的車；有可能蓋掉真的測速，建議關著')}${勾('後K', '後方 K 靜音')}${勾('後X', '後方 X 靜音')}</div>
-    <h2>畫面</h2><div class="卡">${勾('雷射', '雷射警報', '關著＝不顯示、不唸、不記錄')}${勾('強度條', '強度格')}${勾('細強度', '細部強度條')}${勾('過去提醒', `過去遇過 Ka${o.雷射 ? '／雷射' : ''}的地方提醒`, '只看你自己的紀錄')}${勾('閃爍', '重要警報背景閃紅', `K 頻疑似測速或 6 格以上、Ka${o.雷射 ? '、雷射' : ''}`)}${勾('公制', '用公里')}</div>`;
+    <h2>畫面</h2><div class="卡">${勾('地圖', '警報頁用地圖', '關著＝大字版')}${勾('雷射', '雷射警報', '關著＝不顯示、不唸、不記錄')}${勾('強度條', '強度格')}${勾('細強度', '細部強度條')}${勾('過去提醒', `過去遇過 Ka${o.雷射 ? '／雷射' : ''}的地方提醒`, '只看你自己的紀錄')}${勾('閃爍', '重要警報背景閃紅', `K 頻疑似測速或 6 格以上、Ka${o.雷射 ? '、雷射' : ''}`)}${勾('公制', '用公里')}</div>`;
   },
   語音() {
     return `<h1>語音</h1><div class="卡">${勾('語音', '語音播報')}${勾('提示音', '手機也發出嗶聲', '訊號越強越快')}${數('語音量', '音量（%）', '', '', 0, 100)}${數('語速', '語速（100＝正常）', '', '', 50, 200)}${數('延遲', '警報後幾秒才唸', '', '', 0, 10, .5)}${數('超速', '超速提醒（公里/時）', '超速開', '', 20, 200)}</div>
@@ -268,10 +278,29 @@ const 頁面 = {
   },
 };
 const 圖示 = { 警報: '<path d="M12 20v-6M5 13a7 7 0 0 1 14 0M2 13a10 10 0 0 1 20 0M9 20h6"/>', 設定: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>', 靜音: '<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>', 語音: '<path d="M4 9v6h4l5 4V5L8 9zM17 8a6 6 0 0 1 0 8M19.500 5a10 10 0 0 1 0 14"/>', 地點: '<path d="M12 21s7-6.500 7-12a7 7 0 0 0-14 0c0 5.500 7 12 7 12z"/><circle cx="12" cy="9" r="2.500"/>', 紀錄: '<path d="M5 6h14M5 12h14M5 18h9"/>' };
+// 下面的選單平常收成一顆鈕，點開才列出來
+let 選開 = false;
+function 畫列() {
+  $('#列').innerHTML = `<div class="選面" id="選面" ${選開 ? '' : 'hidden'}>${Object.keys(圖示).map(k => `<button data-頁="${k}" ${k === 在 ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${圖示[k]}</svg>${k === '設定' ? 'R8 設定' : k}</button>`).join('')}<button class="寬" data-做="換版">${E.偏好.地圖 ? '警報頁換成大字版' : '警報頁換成地圖版'}</button><small>地圖 © OpenFreeMap © OpenMapTiles © OpenStreetMap</small></div>
+   <div class="選排">${在 === '警報' ? '' : '<button class="選鈕" data-頁="警報">回警報</button>'}<button class="選鈕" data-做="選單" aria-expanded="${選開}" aria-controls="選面"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${選開 ? 'M6 6l12 12M18 6 6 18' : 'M4 7h16M4 12h16M4 17h16'}"/></svg>${選開 ? '關閉' : '選單'}</button></div>`;
+}
+// 地圖版警報頁後面的地圖：第一次用到才載，切到別頁只是蓋住
+let 景 = null, 景況 = '';
+async function 開景() {
+  const 用 = 在 === '警報' && E.偏好.地圖; document.body.classList.toggle('有景', 用); 頁.classList.toggle('地圖版', 用); if (!用) return;
+  開GPS(); if (景) { 景點(); 景走(); return; }
+  if (景況 === '載') return; 景況 = '載';
+  try {
+    const { 景: C } = await import('./景.js'), c = new C($('#景圖'), { 拖: () => { 景況 = c.跟 ? '' : '拖開'; if (在 === '警報') 畫警報(); }, 壞: (是 = true) => { if (是) 景況 = '壞'; else if (景況 === '壞') 景況 = ''; } });
+    await c.開(我 ?? { lat: 24.2, lng: 120.55 }); 景 = c; 景況 = ''; 景點(); 景走();
+  } catch (e) { console.log('地圖載不到', e); 景況 = '壞'; setTimeout(() => { if (景況 === '壞' && !景) 開景(); }, 20000); } // 沒網路：過一會再試
+}
+function 景點() { 景?.放點([...(E.偏好.固定 ? E.固定點.map(g => ({ lat: g.lat, lng: g.lng, 色: '#ff9500', 字: g.速限 ? String(g.速限) : '' })) : []), ...E.鎖點.filter(k => k.鎖).map(k => ({ lat: k.lat, lng: k.lng, 色: '#30b94a' })), ...E.地點.map(g => ({ lat: g.lat, lng: g.lng, 色: '#ff5a50' }))]); }
+function 景走() { if (景 && 我 && 在 === '警報' && E.偏好.地圖 && !document.hidden) { 景.留白(頁.querySelector('.條')?.getBoundingClientRect()); 景.走(我, GPS && Date.now() - GPS.時 < 6000 ? GPS.向 ?? (連 ? E.course : null) : null, E.speed ?? GPS?.速 ?? 0); } }
 function 畫() {
-  $('#列').innerHTML = Object.keys(圖示).map(k => `<button data-頁="${k}" ${k === 在 ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${圖示[k]}</svg>${k === '設定' ? 'R8 設定' : k}</button>`).join('');
+  畫列(); 開景();
   頁.classList.remove('閃'); 頁.classList.toggle('滿', 在 === '地點'); if (圖) { 圖.remove(); 圖 = 我點 = 我圈 = null; }
-  if (在 === '地點') 開GPS(); else if (!連) 關GPS(); // 沒連 R8 就只在看地圖時定位，省電
+  if (在 === '地點' || (在 === '警報' && E.偏好.地圖)) 開GPS(); else if (!連) 關GPS(); // 沒連 R8 就只在看地圖時定位，省電
   if (在 === '警報') { if (!頁.querySelector('.警')) 頁.innerHTML = ''; 畫警報(); return; }
   頁.innerHTML = 頁面[在](); if (在 === '設定' && $('#設區')) 更新設定頁(); if (在 === '地點') 畫圖();
 }
@@ -307,6 +336,9 @@ const 做 = {
   連() { if (!藍牙.可用()) return 問('這個瀏覽器不能連藍牙', '<p>iPhone 的 Safari 和 Chrome 都不支援。請到 App Store 裝免費的「Bluefy」，用它開這個網址。</p>', [['知道了', '主', '']]); 開始(藍牙); },
   示範() { 開始(示範); },
   斷() { const 假 = 連?.示範; 連?.斷(); if (假) { E.頻率 = 存.讀('頻率', []); E.鎖點 = 存.讀('鎖點', []); E.紀錄 = 存.讀('紀錄', []); E.改過 = false; } },
+  選單() { 選開 = !選開; 畫列(); },
+  換版() { E.偏好.地圖 = !E.偏好.地圖; 存偏好(); 在 = '警報'; 頁.innerHTML = ''; 頁.scrollTop = 0; 畫(); },
+  跟回() { 景?.回(); },
   async 連線選單() { if (況 === '未連線') return 做.連(); if (await 問(況, `<p class="小">${安(版本) || 'R8'}</p>`, [['關閉', '', ''], ['中斷連線', '險', '斷']]) === '斷') 做.斷(); },
   靜音() { 送(E.按靜音(Date.now())); },
   鎖() {
@@ -344,7 +376,8 @@ const 做 = {
   },
 };
 document.addEventListener('click', async e => {
-  const b = e.target.closest('button'); if (!b || b.closest('dialog')) return;
+  const b = e.target.closest('button'); if (選開 && b?.dataset.做 !== '選單') { 選開 = false; if (!b?.closest('#選面') && !b?.dataset.頁) 畫列(); }
+  if (!b || b.closest('dialog')) return;
   const d = b.dataset;
   if (d.頁) { 在 = d.頁; 頁.innerHTML = ''; 畫(); 頁.scrollTop = 0; }
   else if (d.做) 做[d.做]();
@@ -385,7 +418,7 @@ async function 看新版() {
   try {
     const 新 = (await (await fetch('版本.json', { cache: 'no-store' })).json()).版;
     if (!新 || 新 === 網頁版 || sessionStorage.getItem('r8.試過') === 新) return;
-    const r = await Promise.all(['./', '樣式.css', '程式.js', '核心.js', '連線.js', '設定表.js', '測速點.js', '頻率表.js'].map(f => fetch(f, { cache: 'reload' })));
+    const r = await Promise.all(['./', '樣式.css', '程式.js', '核心.js', '連線.js', '設定表.js', '測速點.js', '頻率表.js', '區間表.js', '語音隊.js', '景.js', '地圖/maplibre-gl.css'].map(f => fetch(f, { cache: 'reload' })));
     if (!r.every(x => x.ok)) return;
     await Promise.all(r.map(x => x.arrayBuffer()));
     if (連) return 說('有新版，下次打開會更新');
@@ -396,4 +429,4 @@ async function 看新版() {
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 畫();
 if (new URLSearchParams(location.search).has('demo')) 開始(示範);
-window.__r8 = { E, 收, 藍牙, get 圖() { return 圖; }, get 我點() { return 我點; }, get blob() { return blob; } }; // 測試用
+window.__r8 = { E, 收, 藍牙, get 圖() { return 圖; }, get 我點() { return 我點; }, get 景() { return 景; }, 景走, get blob() { return blob; } }; // 測試用
