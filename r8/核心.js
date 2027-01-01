@@ -106,7 +106,7 @@ export class 引擎 {
     Object.assign(this, { 偏好: { ...預設, ...偏好 }, 鎖點, 地點, 紀錄 });
     this.訊號 = []; this.pos = null; this.speed = null; this.course = null;
     this.我靜音 = false; this.手動靜音 = false; this.上次指令 = -1e9;
-    this.行程 = null; this.改過 = false;
+    this.行程 = null; this.改過 = false; this.在聽 = true; // R8 有在送資料；沒有的話開過去沒響不算數
   }
   開始行程(now) { this.行程 = { 起: now, 距離: 0, Ka: 0, K: 0, X: 0, 雷射: 0, 其他: 0, 靜音: 0 }; }
 
@@ -123,10 +123,14 @@ export class 引擎 {
     if (course != null || !this.錨) this.錨 = p; // 手機沒給方向時，用走過的路自己算
     else if (距離(this.錨, p) > 40) { if ((speed ?? 99) > 5) this.course = 方位角(this.錨, p); this.錨 = p; }
     for (const k of this.鎖點) { // 路過鎖點卻沒訊號 → 記一次落空，3 次就忘掉
-      if (k.手動) continue;
+      if (k.手動 || k.別學) continue;
       const d = 距離(p, k);
       if (d < 80) k._近 = k._近 || { 有: false };
-      else if (d > 250 && k._近) { if (!k._近.有) { k.空 = (k.空 || 0) + 1; } else k.空 = 0; delete k._近; this.改過 = true; }
+      if (d < 250 && k._近 && !this.在聽) k._近.聾 = true;
+      else if (d > 250 && k._近) {
+        if (k._近.有) k.空 = 0; else if (!k._近.聾) { if (k.鎖) k.空 = (k.空 || 0) + 1; else if (--k.次 < 1) k.空 = 3; } // 還在學的：沒響就扣一次。警察不會每次都在，自動門會
+        delete k._近; this.改過 = true;
+      }
     }
     const 剩 = this.鎖點.filter(k => !(k.空 >= 3)); if (剩.length !== this.鎖點.length) this.鎖點 = 剩;
     for (const g of this.地點) {
@@ -191,7 +195,7 @@ export class 引擎 {
   }
   找鎖點(s, 含學習 = false) {
     if (!this.pos || s.雷射 || !s.mhz) return null;
-    return this.鎖點.find(k => k.band === s.band && Math.abs(k.mhz - s.mhz) <= 5 && (含學習 || k.鎖) && 距離(this.pos, k) < 300) ?? null;
+    return this.鎖點.find(k => k.band === s.band && Math.abs(k.mhz - s.mhz) <= 5 && (含學習 || k.鎖) && 距離(this.pos, k) < (k.遠 ?? 300)) ?? null;
   }
   // 這個訊號像測速還是干擾？只是「疑似」：干擾只標示、不會因此靜音；兩種都中就當測速
   分類(s) {
@@ -216,7 +220,8 @@ export class 引擎 {
     const o = this.偏好, KX = 可學(s.band);
     if (s.雷射) return null;
     const k = this.找鎖點(s), 像 = this.分類(s)?.類 === '測速';
-    if (k && (k.手動 || !像)) return '誤報地點';
+    if (k && !k.手動 && s.bars > (k.峰 ?? 8) + 2) s.太強 = true; // 比學到的強很多，可能是真的測速：這次照叫到底
+    if (k && (k.手動 || (!像 && !s.太強))) return '誤報地點';
     if (像) return null; // 像真的測速就一律照叫
     if (s.dir === 'R' && ((s.band === 'K' && o.後K) || (s.band === 'X' && o.後X))) return '後方靜音';
     if (o.低速開 && this.speed != null && this.speed < o.低速 && (s.band === 'X' || (s.band === 'K' && o.低速含K) || (s.band === 'Ka' && o.低速含Ka))) return '低速靜音';
@@ -235,7 +240,7 @@ export class 引擎 {
       for (const a of list) {
         let s = this.訊號.find(x => !配過.has(x) && 同訊號(x, a));
         if (!s) {
-          s = { ...a, 起: now, 峰: 0, 走: 0, 走勢: [], 新: true, 起方向: a.dir };
+          s = { ...a, 起: now, 起點: this.pos, 峰: 0, 走: 0, 走勢: [], 新: true, 起方向: a.dir };
           this.訊號.push(s);
           if (this.行程) this.行程[['Ka', 'K', 'X', '雷射'].includes(a.band) ? a.band : '其他']++;
         }
@@ -246,7 +251,7 @@ export class 引擎 {
       }
       for (const s of this.訊號) if (!配過.has(s)) s.沒了 = true;
     }
-    for (const s of this.訊號.filter(s => s.沒了 && now - s.在 > 2000)) { this.結束(s, now); this.訊號.splice(this.訊號.indexOf(s), 1); }
+    for (const s of this.訊號.filter(s => s.沒了 && now - s.在 > 2000)) { const 學 = this.結束(s, now); if (學) ev.push({ t: '學會', k: 學 }); this.訊號.splice(this.訊號.indexOf(s), 1); }
     const 活 = this.訊號.filter(s => !s.沒了);
     if (!this.訊號.length && this.有過) { this.有過 = false; this.我靜音 = this.手動靜音 = false; ev.push({ t: '解除' }); }
     if (活.length) this.有過 = true;
@@ -279,15 +284,27 @@ export class 引擎 {
     this.紀錄.unshift({ 時: s.起, 秒: Math.max(1, Math.round((s.在 - s.起) / 1000)), band: s.band, mhz: s.mhz, 槍: s.槍, 峰: s.峰, dir: s.起方向, 速: this.speed == null ? null : Math.round(this.speed), 因: s.曾因 || 靜音名稱[s.mute] || '', lat: p?.lat ?? null, lng: p?.lng ?? null });
     if (this.紀錄.length > 1000) this.紀錄.length = 1000;
     this.改過 = true;
-    if (!this.偏好.學習K || s.band !== 'K' || this.近固定(p) || this.分類(s)?.類 === '測速' || !p || !s.mhz || s.走 > 800 || !(this.speed > 10)) return; // 走太遠＝跟著車跑，不是固定誤報
+    if (!this.偏好.學習K || s.band !== 'K' || this.近固定(p) || this.分類(s)?.類 === '測速' || !p || !s.mhz || s.走 > 800 || s.太強 || !(this.speed > 10 || s.走 > 30)) return null; // 走太遠＝跟著車跑，不是固定誤報
     const k = this.鎖點.find(k => k.band === s.band && Math.abs(k.mhz - s.mhz) <= 5 && 距離(k, p) < 200);
-    if (!k) this.鎖點.push({ id: now + '-' + s.mhz, band: s.band, mhz: s.mhz, lat: p.lat, lng: p.lng, 次: 1, 鎖: false, 時: now });
-    else if (now - k.時 > 3600e3) { k.次++; k.時 = now; k.空 = 0; if (k.次 >= 3) k.鎖 = true; } // 一小時內重複經過只算一次
+    const 日 = new Date(now).toDateString(), 遠 = Math.min(600, Math.max(200, (s.起點 ? 距離(s.起點, p) : 0) + 80)); // 從哪裡開始響，就從哪裡開始靜音
+    if (!k) { // 只響過一次、兩個月沒再響的順便清掉
+      this.鎖點 = this.鎖點.filter(x => x.鎖 || x.手動 || x.別學 || now - x.時 < 60 * 864e5); this.鎖點.push({ id: now + '-' + s.mhz, band: s.band, mhz: s.mhz, lat: p.lat, lng: p.lng, 次: 1, 鎖: false, 時: now, 日: [日], 峰: s.峰, 遠 }); return null;
+    }
+    if (k.手動 || k.別學) return null;
+    k.日 ??= [new Date(k.時).toDateString()]; k.空 = 0; k.峰 = Math.max(k.峰 ?? 0, s.峰); k.遠 = Math.max(k.遠 ?? 0, 遠);
+    if (now - k.時 > 3600e3) { // 一小時內重複經過只算一次
+      k.次++; k.時 = now; if (!k.日.includes(日) && k.日.length < 3) k.日.push(日);
+      const n = Math.min(k.次, 5); k.lat += (p.lat - k.lat) / n; k.lng += (p.lng - k.lng) / n; k.mhz = Math.round(k.mhz + (s.mhz - k.mhz) / n); // 位置和頻率取平均，越學越準
+      if (!k.鎖 && k.次 >= 3 && k.日.length >= 2) { k.鎖 = true; return k; } // 同一天內響幾次都不算數，可能是當天擺攤的警察
+    }
+    return null;
   }
   手動鎖(s, now) { // 回傳 {鎖:true/false, 指令}
     const mhz = s.mhz + (s.band === 'MRCD' ? 5000 : 0), k = this.找鎖點(s);
     this.改過 = true;
-    if (k) { this.鎖點 = this.鎖點.filter(x => x !== k); return { 鎖: false, 指令: `BTreqMMEM:0,${mhz}` }; }
+    if (k && !k.手動) { k.鎖 = false; k.別學 = true; } // 自動學的被你解除：記住，以後不再學這裡
+    else if (k) this.鎖點 = this.鎖點.filter(x => x !== k);
+    if (k) { return { 鎖: false, 指令: `BTreqMMEM:0,${mhz}` }; }
     if (!this.pos || s.雷射 || !s.mhz) return null;
     this.鎖點 = this.鎖點.filter(x => x !== this.找鎖點(s, true));
     this.鎖點.push({ id: now + '-' + s.mhz, band: s.band, mhz: s.mhz, lat: this.pos.lat, lng: this.pos.lng, 次: 1, 鎖: true, 手動: true, 時: now });
