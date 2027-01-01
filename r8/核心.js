@@ -63,7 +63,7 @@ export const 方位角 = (a, b) => (Math.atan2((b.lng - a.lng) * Math.cos(a.lat 
 export const 角差 = (a, b) => Math.abs((a - b + 540) % 360 - 180);
 
 export const 預設 = {
-  Ka秒: 12, Ka秒開: true, K秒: 8, K秒開: true, X秒: 5, X秒開: true, 變強: 6, 變強開: true,
+  Ka秒: 12, Ka秒開: false, 固定: true, 固定距: 500, K秒: 8, K秒開: true, X秒: 5, X秒開: true, 變強: 6, 變強開: true,
   低速: 30, 低速開: true, 低速含Ka: false, 弱訊號: false, 跟車: true, 後K: false, 後X: true,
   自動學習: true, 同步R8: false, 過去提醒: true,
   強度條: true, 細強度: true, 走勢: true, 閃爍: true, 公制: true,
@@ -76,7 +76,8 @@ const 同訊號 = (a, b) => a.band === b.band && (a.雷射 || Math.abs(a.mhz - b
 
 // 引擎：餵進警報／位置，吐出事件；自己不播音、不送藍牙
 export class 引擎 {
-  constructor({ 偏好 = {}, 鎖點 = [], 地點 = [], 紀錄 = [] } = {}) {
+  constructor({ 偏好 = {}, 鎖點 = [], 地點 = [], 紀錄 = [], 固定點 = [] } = {}) {
+    this.固定點 = 固定點.map(([lat, lng, 速限, 向, 區間, 說明]) => ({ lat, lng, 速限, 向, 說明, 名: 區間 ? '區間測速' : '測速照相', 固定: true }));
     Object.assign(this, { 偏好: { ...預設, ...偏好 }, 鎖點, 地點, 紀錄 });
     this.訊號 = []; this.pos = null; this.speed = null; this.course = null;
     this.我靜音 = false; this.手動靜音 = false; this.上次指令 = -1e9;
@@ -94,6 +95,8 @@ export class 引擎 {
     if (p) this.pos = p;
     this.speed = speed; if (course != null) this.course = course;
     if (!p) return ev;
+    if (course != null || !this.錨) this.錨 = p; // 手機沒給方向時，用走過的路自己算
+    else if (距離(this.錨, p) > 40) { if ((speed ?? 99) > 5) this.course = 方位角(this.錨, p); this.錨 = p; }
     for (const k of this.鎖點) { // 路過鎖點卻沒訊號 → 記一次落空，3 次就忘掉
       if (k.手動) continue;
       const d = 距離(p, k);
@@ -106,7 +109,29 @@ export class 引擎 {
       if (!g._響 && d < g.距離 && (speed ?? 0) >= (g.車速 || 0) && (this.course == null || d < 60 || 角差(this.course, 方位角(p, g)) < 60)) { g._響 = true; ev.push({ t: '地點', g, d }); }
       else if (g._響 && d > g.距離 + 300) g._響 = false;
     }
+    if (this.偏好.固定) ev.push(...this.找固定(p));
     return ev;
+  }
+  // 政府公布的固定測速點。停著不動、還不知道往哪開就先不唸
+  找固定(p) {
+    const 距 = this.偏好.固定距, 近 = [];
+    for (const g of this.固定點) {
+      if (Math.abs(g.lat - p.lat) > .03 || Math.abs(g.lng - p.lng) > .03) { if (g._響) g._響 = false; continue; }
+      const d = 距離(p, g);
+      if (g._響) { if (d > 距 + 300) g._響 = false; continue; }
+      if (d >= 距 || this.course == null || !((this.speed ?? 99) > 5) || 角差(this.course, 方位角(p, g)) >= 60) continue;
+      近.push({ g, d, 對向: g.向 >= 0 && 角差(this.course, g.向) > 120 });
+    }
+    近.sort((a, b) => a.對向 - b.對向 || a.d - b.d);
+    const 出 = [];
+    for (let { g, d, 對向 } of 近) { // 同一處常有好幾筆（雙向各一支），只唸一次，而且挑跟你同方向的那支
+      const 伴 = 對向 && this.固定點.find(x => x !== g && !x._響 && !(x.向 >= 0 && 角差(this.course, x.向) > 120) && 距離(x, g) < 100);
+      if (伴) { g._響 = '略'; g._對向 = true; g = 伴; d = 距離(p, g); 對向 = false; }
+      const 唸過 = this.地點.some(x => x._響 && 距離(x, g) < 100) || this.固定點.some(x => x._響 === '唸' && (!x._對向 || 對向) && 距離(x, g) < 100);
+      g._響 = 唸過 ? '略' : '唸'; g._對向 = 對向;
+      if (!唸過) 出.push({ t: '地點', g, d, 對向 });
+    }
+    return 出;
   }
   附近誤報() { return this.pos ? this.鎖點.filter(k => 距離(this.pos, k) < 1000).length : 0; }
   過去威脅() { // 自己的紀錄裡，前方 600 公尺內出現過幾次 Ka／雷射
@@ -199,7 +224,7 @@ export class 引擎 {
   台詞(e) {
     const o = this.偏好;
     if (e.t === '解除') return o.說解除 ? '警報解除' : '';
-    if (e.t === '地點') return o.說地點 ? `前方 ${Math.round(e.d / 50) * 50 || 50} 公尺，${e.g.名}` : '';
+    if (e.t === '地點') return o.說地點 ? `前方 ${Math.round(e.d / 50) * 50 || 50} 公尺，${e.g.名}${e.g.速限 ? `，速限 ${e.g.速限}` : ''}${e.對向 ? '，可能是對向' : ''}` : '';
     const s = e.s; if (!s) return '';
     if ((s.band === 'Ka' && !o.語音Ka) || (s.band === 'K' && !o.語音K) || (s.band === 'X' && !o.語音X)) return '';
     const 詞 = s.雷射 ? o.詞雷射 : s.band === 'Ka' ? (Math.abs(s.mhz - 33800) < 150 ? o.詞338 : Math.abs(s.mhz - 34700) < 200 ? o.詞347 : Math.abs(s.mhz - 35500) < 150 ? o.詞355 : o.詞Ka) : s.band === 'K' ? o.詞K : s.band === 'X' ? o.詞X : `${s.band} 照相雷達`;

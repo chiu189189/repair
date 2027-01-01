@@ -1,11 +1,13 @@
-import { 引擎, 預設, 解警報, 解狀態, 讀設定, 設定指令, 還原順序, 方向名稱, 靜音名稱 } from './核心.js';
+import { 引擎, 預設, 解警報, 解狀態, 讀設定, 設定指令, 還原順序, 方向名稱, 靜音名稱, 距離, 方位角, 角差 } from './核心.js';
 import { 設定表 } from './設定表.js';
 import { 藍牙, 示範 } from './連線.js';
+import { 測速點, 測速點日期 } from './測速點.js';
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const 存 = { 讀(k, d) { try { return JSON.parse(localStorage.getItem('r8.' + k)) ?? d; } catch { return d; } }, 寫(k, v) { try { localStorage.setItem('r8.' + k, JSON.stringify(v)); } catch { 說('手機空間不足，沒有存到'); } } };
-const E = new 引擎({ 偏好: 存.讀('偏好', {}), 鎖點: 存.讀('鎖點', []), 地點: 存.讀('地點', []), 紀錄: 存.讀('紀錄', []) });
+const E = new 引擎({ 偏好: 存.讀('偏好', {}), 鎖點: 存.讀('鎖點', []), 地點: 存.讀('地點', []), 紀錄: 存.讀('紀錄', []), 固定點: 測速點 });
+if (存.讀('偏好版', 1) < 2) { if (存.讀('偏好', null)) { E.偏好.Ka秒開 = false; 存.寫('偏好', E.偏好); } 存.寫('偏好版', 2); } // 2027-01-01 起 Ka 預設不自動靜音，舊的存檔也跟著關一次
 let 連 = null, 況 = '未連線', 版本 = '', blob = null, 狀 = null, 在 = '警報', 搜 = '', 開著 = new Set(), GPS = null;
 let 訊計; const 說 = t => { $('#訊息').innerHTML = `<span>${安(t)}</span>`; clearTimeout(訊計); 訊計 = setTimeout(() => $('#訊息').innerHTML = '', 3200); };
 const 已連 = () => 況 === '已連線' || 況 === '示範模式';
@@ -14,7 +16,18 @@ const 存資料 = () => { E.改過 = false; 存.寫('地點', E.地點.map(({ _�
 
 // ---- 連線與資料 ----
 const 解文 = b => new TextDecoder().decode(b);
+// R8 只有偵測有變化才送警報，但狀態每 1～2 秒一次（沒送會自己去讀）；全部都停了才算中斷
+let 心跳 = 0, 中斷 = false, 上拍 = Date.now();
+const 中斷秒 = 8;
+function 看心跳() {
+  const now = Date.now(); if (now - 上拍 > 3000) 心跳 = now; 上拍 = now; // 剛從背景回來，先給它時間
+  if (!已連()) { 中斷 = false; return; }
+  const 停 = now - 心跳;
+  if (停 > 中斷秒 * 1000 && !中斷) { 中斷 = true; 狀 = null; E.更新([], now); 唸('注意，R8 資料中斷', true); }
+  if (中斷 && 停 > 中斷秒 * 2000) 連.重來?.();
+}
 function 收(種, b) {
+  心跳 = Date.now(); if (中斷) { 中斷 = false; if (E.偏好.說連線) 唸('R8 資料恢復'); }
   if (種 === '警報') 事件(E.更新(解警報(解文(b)), Date.now()));
   else if (種 === '狀態') { const s = 解狀態(解文(b)); if (s) { 狀 = s; 車速來源(); } }
   else if (種 === '設定') {
@@ -31,8 +44,8 @@ function 收(種, b) {
 const 等設定 = new Set();
 function 狀況(s, v) {
   const 前 = 已連(); 況 = s; if (v !== undefined) 版本 = v;
-  if (已連() && !前) { E.開始行程(Date.now()); if (E.偏好.說連線) 唸('R8 已連線'); }
-  if (!已連() && 前) { 事件(E.更新([], Date.now())); if (E.偏好.說連線) 唸('R8 已斷線'); 狀 = null; }
+  if (已連() && !前) { 心跳 = Date.now(); E.開始行程(Date.now()); if (E.偏好.說連線) 唸('R8 已連線'); }
+  if (!已連() && 前) { 中斷 = false; 事件(E.更新([], Date.now())); if (E.偏好.說連線) 唸('R8 已斷線'); 狀 = null; }
   畫();
 }
 async function 開始(C) {
@@ -97,11 +110,11 @@ let 超過 = false, 提示 = null;
 function 事件(ev) {
   for (const e of ev) {
     if (e.t === '送') 送(e.指令); else 唸(E.台詞(e), e.t === '新' || e.t === '變強');
-    if (e.t === '地點') 提示 = { 名: e.g.名, g: e.g, 到: Date.now() + 15000 };
+    if (e.t === '地點') 提示 = { 名: e.g.名 + (e.對向 ? '（可能是對向）' : ''), g: e.g, 到: Date.now() + 60000 };
   }
   const o = E.偏好; if (o.超速開 && E.speed != null) { if (E.speed > o.超速 && !超過) { 超過 = true; 唸('超速了'); } else if (E.speed < o.超速 - 3) 超過 = false; } else 超過 = false;
 }
-setInterval(() => { if (已連()) 事件(E.更新(null, Date.now())); if (E.改過) 存資料(); if (在 === '警報') 畫警報(); }, 500);
+setInterval(() => { 看心跳(); if (已連()) { const ev = E.更新(null, Date.now()); if (!中斷) 事件(ev); } if (E.改過) 存資料(); if (在 === '警報') 畫警報(); }, 500);
 
 // ---- 共用 ----
 const 箭 = (d, c = '') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${d === 'S' ? '<path d="M1 12 7 5v4h10V5l6 7-6 7v-4H7v4z"/>' : d ? `<path d="M12 1 22 12h-6v11H8V12H2z"${d === 'R' ? ' transform="rotate(180 12 12)"' : ''}/>` : '<circle cx="12" cy="12" r="7"/>'}</svg>`;
@@ -121,21 +134,25 @@ function 問(題, 內, 鈕) { // 鈕: [文字, 類, 值]
 // ---- 警報頁 ----
 function 畫警報() {
   const L = E.主訊號(), s = L[0], n = L.length, 過 = E.過去威脅(), o = E.偏好;
-  const 靜 = L.some(x => x.mute === 2), 高 = GPS?.高 != null ? GPS.高 : 狀?.alt != null ? (blob?.[68] === 1 ? 狀.alt : 狀.alt * .3048) : null;
+  const 靜 = !中斷 && L.some(x => x.mute === 2), 高 = GPS?.高 != null ? GPS.高 : 狀?.alt != null ? (blob?.[68] === 1 ? 狀.alt : 狀.alt * .3048) : null;
   const 向 = 狀?.heading ? 方位中[狀.heading] : GPS?.向 != null ? 八方(GPS.向) : '--';
   if (!頁.querySelector('.警')) 頁.innerHTML = `<div class="警"><div class="頭"></div><div class="橫們"></div><div class="主區"></div><div class="下"><div class="次"></div><div class="操"></div><div class="滑們"></div><div class="尾"></div></div></div>`;
   const 放 = (q, h) => { const e = 頁.querySelector(q); if (e._h !== h) { e._h = h; e.innerHTML = h; } }; // 沒變就不動，按鈕才不會按不到
-  放('.頭', `<div><div class="數 ${n ? 'K' : 'grey'}">${n}</div><div class="小">訊號</div></div>
-   <div class="中"><button class="態 ${已連() ? 靜 ? '靜' : '好' : ''}" data-做="連線選單">${靜 ? '靜音中' : 況}</button><div class="資"><span>${向}</span><span>${狀?.volt ? 狀.volt.toFixed(1) + ' V' : '-- V'}</span><span>${高 != null ? Math.round(公() ? 高 : 高 / .3048) + (公() ? ' 公尺' : ' 呎') : '--'}</span></div></div>
+  放('.頭', `<div><div class="數 ${n && !中斷 ? 'K' : 'grey'}">${中斷 ? '--' : n}</div><div class="小">訊號</div></div>
+   <div class="中"><button class="態 ${已連() ? 中斷 ? '斷' : 靜 ? '靜' : '好' : ''}" data-做="連線選單">${中斷 ? '資料中斷' : 靜 ? '靜音中' : 況}</button><div class="資"><span>${向}</span><span>${狀?.volt ? 狀.volt.toFixed(1) + ' V' : '-- V'}</span><span>${高 != null ? Math.round(公() ? 高 : 高 / .3048) + (公() ? ' 公尺' : ' 呎') : '--'}</span></div></div>
    <div class="右"><div class="數 ${超過 ? 'Ka' : '綠'}">${速字(E.speed)}</div><div class="小">${公() ? '公里/時' : 'mph'}</div></div>`);
   let 橫 = '';
   if (狀?.相機) 橫 += `<div class="橫 藍">${/RED/i.test(狀.相機.種類) ? '闖紅燈照相' : '測速照相'} 剩 ${狀.相機.距離}${blob?.[68] === 1 ? ' 公尺' : ' 呎'}${狀.相機.限速 ? `，限速 ${狀.相機.限速}` : ''}</div>`;
-  if (提示 && Date.now() < 提示.到) 橫 += `<div class="橫 藍">接近：${安(提示.名)}</div>`;
+  if (提示 && E.pos) { // 距離跟著變；開過去就收掉
+    const d = 距離(E.pos, 提示.g); if (Date.now() > 提示.到 || d > 2300 || (d > 60 && E.course != null && 角差(E.course, 方位角(E.pos, 提示.g)) > 90)) 提示 = null;
+    else 橫 += `<div class="橫 藍">${安(提示.名)} 剩 ${Math.round(d / 10) * 10} 公尺${提示.g.速限 ? `，速限 ${提示.g.速限}` : ''}</div>`;
+  }
   if (過) 橫 += `<div class="橫">這附近你遇過 ${過} 次 Ka／雷射</div>`;
   放('.橫們', 橫);
-  const 警 = s && !s.因 && s.mute === 1; 頁.classList.toggle('閃', !!(警 && o.閃爍 && (s.雷射 || s.band === 'Ka')));
+  const 警 = !中斷 && s && !s.因 && s.mute === 1; 頁.classList.toggle('閃', !!(警 && o.閃爍 && (s.雷射 || s.band === 'Ka')));
   if (!已連()) 放('.主區', `<div class="待" style="color:#fff">${況 === '未連線' ? '連接你的 R8' : 況}</div>${況 === '配對中' ? '<p class="小">iPhone 有跳出配對視窗的話請按「配對」，最多等 45 秒</p>' : ''}
    ${況 === '未連線' ? `<p class="小" style="max-width:300px">第一次要先配對：R8 按 MENU，找到 BT Pairing，再按 MENU 啟動。<br>原本的 R8 Companion 要先完全關掉，R8 一次只能連一個 APP。</p><div class="排" style="width:min(300px,100%)"><button class="鈕 主" data-做="連">連接 R8</button><button class="鈕" data-做="示範">看示範</button></div>` : '<button class="鈕" data-做="斷" style="margin-top:16px">取消</button>'}`);
+  else if (中斷) 放('.主區', `<div class="待 斷了">R8 資料中斷</div><div style="margin-top:8px">現在看不出有沒有測速，請自己注意</div><div class="小" style="margin-top:8px">正在自動重新連線；一直沒好就把 R8 關掉再開</div>`);
   else if (!s) 放('.主區', `<div class="待">目前沒有訊號</div><div class="小" style="margin-top:8px">附近 1 公里有 ${E.附近誤報()} 個誤報地點</div>`);
   else {
     const 色 = ['#35e04a', '#35e04a', '#9be035', '#ffd60a', '#ffb00a', '#ff7a0a', '#ff3b30', '#ff3b30'], w = s.走勢, m = Math.max(60, ...w.map(x => x[1]));
@@ -145,9 +162,9 @@ function 畫警報() {
      ${o.強度條 && !s.雷射 ? `<div class="強" role="img" aria-label="強度 ${s.bars} 格">${色.map((c, i) => `<i style="height:${30 + i * 10}%;${i < s.bars ? `background:${類(s) === '靜了' ? '#8e8e93' : c}` : ''}"></i>`).join('')}</div>` : ''}
      ${o.走勢 && !s.雷射 && w.length > 2 ? `<svg class="走 ${類(s)}" viewBox="0 0 59 40" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" points="${w.map((x, i) => `${i},${39 - x[1] / m * 36}`).join(' ')}"/></svg>` : ''}`);
   }
-  放('.次', L.slice(1, 4).map(x => `<div class="${類(x)}">${箭(x.dir)} <b>${頻名(x)}</b> ${x.bars}格<br>${赫(x).replace(' GHz', '')}</div>`).join(''));
+  放('.次', (中斷 ? [] : L).slice(1, 4).map(x => `<div class="${類(x)}">${箭(x.dir)} <b>${頻名(x)}</b> ${x.bars}格<br>${赫(x).replace(' GHz', '')}</div>`).join(''));
   const 鎖 = s && E.找鎖點(s);
-  放('.操', 已連() ? `<button class="鈕" data-做="靜音" ${s ? '' : 'disabled'}>${靜 ? '恢復聲音' : '靜音'}</button><button class="鈕" data-做="鎖" ${s && !s.雷射 ? '' : 'disabled'}>${鎖 ? '解除誤報' : '這是誤報'}</button>` : '');
+  放('.操', 已連() ? `<button class="鈕" data-做="靜音" ${s && !中斷 ? '' : 'disabled'}>${靜 ? '恢復聲音' : '靜音'}</button><button class="鈕" data-做="鎖" ${s && !中斷 && !s.雷射 ? '' : 'disabled'}>${鎖 ? '解除誤報' : '這是誤報'}</button>` : '');
   const 滑 = (w, 名) => { const d = 設定表.find(d => d.w === w), v = blob && 讀設定(blob, d); return v == null ? '' : `<label class="滑"><span>${名}</span><input type="range" min="0" max="${d.o.length - 1}" value="${v}" data-設="${w}"><span>${v}</span></label>`; };
   if (!頁.querySelector('.滑們 input:active')) 放('.滑們', 已連() ? 滑(101, 'R8 主音量') + 滑(78, '自動靜音音量') : '');
   放('.尾', 已連() ? `R8 GPS ${狀?.定位 ? '已定位' : '定位中'}　手機 GPS ${GPS ? `誤差 ${Math.round(GPS.準)} 公尺` : '沒有'}${版本 ? `<br>${安(版本.split('/').slice(0, 2).join(' 韌體 '))}` : ''}${E.行程 ? `　本趟 ${程(E.行程.距離)}` : ''}` : '');
@@ -184,7 +201,7 @@ const 頁面 = {
   靜音() {
     const o = E.偏好, u = '公里/時';
     return `<h1>靜音規則</h1><p class="小">雷射永遠不會被自動靜音。你自己按的靜音，程式不會改掉。</p>
-    <h2>響一段時間後靜音（秒）</h2><div class="卡">${數('Ka秒', 'Ka 頻', 'Ka秒開', '', 1, 120)}${數('K秒', 'K 頻', 'K秒開', '', 1, 120)}${數('X秒', 'X 頻', 'X秒開', '', 1, 120)}${數('變強', '變強就恢復聲音', '變強開', '強度到幾格（1～8）', 1, 8)}</div>
+    <h2>響一段時間後靜音（秒）</h2><div class="卡">${數('Ka秒', 'Ka 頻', 'Ka秒開', '建議關著：Ka 多半是真的測速', 1, 120)}${數('K秒', 'K 頻', 'K秒開', '', 1, 120)}${數('X秒', 'X 頻', 'X秒開', '', 1, 120)}${數('變強', '變強就恢復聲音', '變強開', '強度到幾格（1～8）', 1, 8)}</div>
     <h2>自動過濾</h2><div class="卡">${數('低速', '低速時 X、K 靜音', '低速開', '低於幾' + u + '；抓不到車速就照常叫', 1, 200)}${勾('低速含Ka', '低速時 Ka 也靜音')}${勾('弱訊號', '微弱的 X、K 靜音', '只有 1 格時不叫')}${勾('跟車', '跟車誤報過濾', '同一個 K 訊號跟著你超過 800 公尺，多半是旁邊的車')}${勾('後K', '後方 K 靜音')}${勾('後X', '後方 X 靜音')}</div>
     <h2>畫面</h2><div class="卡">${勾('強度條', '強度格')}${勾('細強度', '細部強度條')}${勾('走勢', '訊號走勢圖')}${勾('過去提醒', '過去遇過 Ka／雷射的地方提醒', '只看你自己的紀錄')}${勾('閃爍', 'Ka／雷射時背景閃紅')}${勾('公制', '用公里')}</div>`;
   },
@@ -196,8 +213,9 @@ const 頁面 = {
   },
   地點() {
     const 鎖 = E.鎖點.filter(k => k.鎖).length;
-    return `<h1>地點</h1><p class="小">點地圖可以新增測速點。綠色是已鎖定的誤報，灰色還在學習（不同時間經過 3 次才鎖）。</p><div id="圖"></div>
+    return `<h1>地點</h1><p class="小">點地圖可以新增測速點。橘色是政府公布的固定測速，紅色是你加的，綠色是已鎖定的誤報，灰色還在學習（不同時間經過 3 次才鎖）。</p><div id="圖"></div>
     <div class="卡">${勾('自動學習', '自動學習誤報地點', '只學 X、K；Ka 和雷射不會自動鎖')}${勾('同步R8', '按「這是誤報」時也存進 R8', 'R8 自己要先定位好')}</div>
+    <h2>固定測速點</h2><div class="卡">${勾('固定', '接近時提醒', `警政署公布的全國 ${測速點.length} 個點，${測速點日期} 的資料；流動測速不在裡面`)}${數('固定距', '幾公尺前提醒', '', '', 100, 1500, 50)}</div>
     <h2>我的測速點（${E.地點.length}）</h2><div class="卡">${E.地點.map((g, i) => `<div class="行"><span>${安(g.名)}<small>${g.距離} 公尺前提醒${g.車速 ? `，車速 ${g.車速} 以上才提醒` : ''}</small></span><button class="鈕 險" data-刪地="${i}">刪除</button></div>`).join('') || '<div class="行 小">還沒有，點地圖新增</div>'}</div>
     <h2>誤報地點（鎖定 ${鎖}，學習中 ${E.鎖點.length - 鎖}）</h2><div class="排"><button class="鈕" data-做="備份">備份到檔案</button><button class="鈕" data-做="匯入">從備份還原</button><button class="鈕 險" data-做="清鎖" ${E.鎖點.length ? '' : 'disabled'}>全部清除</button></div>`;
   },
@@ -219,9 +237,10 @@ let 圖 = null, L;
 async function 畫圖() {
   L ??= await import('./leaflet/leaflet-src.esm.js'); if (在 !== '地點' || 圖) return;
   const 中 = E.pos ?? E.地點[0] ?? E.鎖點[0] ?? { lat: 24.2, lng: 120.55 };
-  圖 = L.map('圖').setView([中.lat, 中.lng], 15);
+  圖 = L.map('圖', { preferCanvas: true }).setView([中.lat, 中.lng], 15);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(圖);
   const 點 = (p, c, t, r = 7) => L.circleMarker([p.lat, p.lng], { radius: r, color: '#fff', weight: 1.5, fillColor: c, fillOpacity: 1 }).addTo(圖).bindPopup(t);
+  if (E.偏好.固定) for (const g of E.固定點) 點(g, '#ff9500', `${g.名}${g.速限 ? ` 速限 ${g.速限}` : ''}<br>${安(g.說明)}`, 6);
   for (const k of E.鎖點) 點(k, k.鎖 ? '#30b94a' : '#8e8e93', `${k.band} ${(k.mhz / 1000).toFixed(3)}<br>${k.鎖 ? '已鎖定' : `學習中（${k.次}/3）`}<br><button data-刪鎖="${安(k.id)}">刪除</button>`);
   for (const g of E.地點) 點(g, '#ff3b30', 安(g.名), 9);
   if (E.pos) 點(E.pos, '#3b9dff', '你在這裡', 8);
@@ -251,10 +270,10 @@ const 做 = {
   語音重設() { for (const k of Object.keys(預設)) if (/^(語|說|詞|延遲|提示音|超速)/.test(k)) E.偏好[k] = 預設[k]; 存偏好(); 畫(); 說('已恢復預設'); },
   async 清紀錄() { if (await 問('清除全部紀錄？', '<p>清掉就救不回來。</p>', [['取消', '', ''], ['清除', '險', '是']]) === '是') { E.紀錄 = []; 存.寫('紀錄', []); 畫(); } },
   async 清鎖() { if (await 問('清除全部誤報地點？', '<p>只清這支手機裡的，R8 裡的不會動。</p>', [['取消', '', ''], ['清除', '險', '是']]) === '是') { E.鎖點 = []; 存資料(); 畫(); } },
-  備份() { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([JSON.stringify({ 版: 1, 鎖點: E.鎖點.map(({ _近, ...k }) => k), 地點: E.地點.map(({ _響, ...k }) => k), 偏好: E.偏好 })], { type: 'application/json' })); a.href = u; a.download = 'R8中文版備份.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); },
+  備份() { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([JSON.stringify({ 版: 2, 鎖點: E.鎖點.map(({ _近, ...k }) => k), 地點: E.地點.map(({ _響, ...k }) => k), 偏好: E.偏好 })], { type: 'application/json' })); a.href = u; a.download = 'R8中文版備份.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); },
   匯入() {
     const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
-    i.onchange = async () => { try { const d = JSON.parse(await i.files[0].text()), 好 = x => Number.isFinite(x?.lat) && Number.isFinite(x?.lng); if (!Array.isArray(d.鎖點) || !Array.isArray(d.地點)) throw 0; E.鎖點 = d.鎖點.filter(k => 好(k) && Number.isFinite(k.mhz)); E.地點 = d.地點.filter(好); for (const k in 預設) if (typeof d.偏好?.[k] === typeof 預設[k]) E.偏好[k] = d.偏好[k]; 存偏好(); 存資料(); 畫(); 說('已還原'); } catch { 說('這不是 R8 中文版的備份檔'); } };
+    i.onchange = async () => { try { const d = JSON.parse(await i.files[0].text()), 好 = x => Number.isFinite(x?.lat) && Number.isFinite(x?.lng); if (!Array.isArray(d.鎖點) || !Array.isArray(d.地點)) throw 0; E.鎖點 = d.鎖點.filter(k => 好(k) && Number.isFinite(k.mhz)); E.地點 = d.地點.filter(好); for (const k in 預設) if (!(k === 'Ka秒開' && !(d.版 >= 2)) && typeof d.偏好?.[k] === typeof 預設[k]) E.偏好[k] = d.偏好[k]; 存偏好(); 存資料(); 畫(); 說('已還原'); } catch { 說('這不是 R8 中文版的備份檔'); } };
     i.click();
   },
   async 還原() {

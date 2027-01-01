@@ -22,7 +22,7 @@ h1{font-size:26px;margin:14px 0 8px}h2{font-size:15px;color:var(--黃);margin:22
 .頭 .中{text-align:center}.頭 .右{text-align:right}
 .頭 .綠{color:var(--綠)}
 .態{display:inline-block;border-radius:8px;padding:3px 12px;font-weight:700;font-size:15px;background:#2c2c2e;color:#ddd;border:0}
-.態.好{background:var(--綠);color:#00220a}.態.靜{background:var(--黃);color:#2a2200}
+.態.好{background:var(--綠);color:#00220a}.態.斷{background:#ff3b30;color:#fff}.主區 .待.斷了{color:#ff6b61}.態.靜{background:var(--黃);color:#2a2200}
 .資{display:flex;justify-content:center;gap:16px;margin-top:8px;font-size:15px;color:#c7c7cc;font-variant-numeric:tabular-nums}
 .橫{border-radius:10px;padding:9px 12px;margin-top:8px;background:#3a1512;color:#ffb3ad;font-weight:600}
 .橫.藍{background:#0d2a47;color:#a8d4ff}

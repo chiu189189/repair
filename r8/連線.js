@@ -6,7 +6,8 @@ const 文 = s => new TextEncoder().encode(s);
 export class 藍牙 {
   constructor(收, 狀況) { this.收 = 收; this.狀況 = 狀況; this.隊 = Promise.resolve(); this.要連 = false; }
   static 可用() { return !!navigator.bluetooth?.requestDevice; }
-  排(f) { const p = this.隊.then(f); this.隊 = p.catch(() => {}); return p; } // 藍牙一次只能做一件事
+  排(f) { const p = this.隊.then(() => { let t; return Promise.race([f(), new Promise((_, x) => t = setTimeout(() => x(new Error('等太久沒回應')), 8000))]).finally(() => clearTimeout(t)); }); // 一件卡死不能拖住後面的
+    this.隊 = p.catch(() => {}); return p; } // 藍牙一次只能做一件事
   async 選() {
     this.dev = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'R8' }], optionalServices: [UUID.data, UUID.cmd, '0000180a-0000-1000-8000-00805f9b34fb'] });
     this.dev.addEventListener('gattserverdisconnected', () => this.斷了());
@@ -54,10 +55,12 @@ export class 藍牙 {
     this.輪 = setInterval(() => { if (Date.now() - this.狀態時 > 3000) this.排(() => this.狀態ch.readValue()).catch(() => {}); }, 1500); // 有些 R8 不主動送狀態
   }
   async 斷了() {
-    clearInterval(this.輪); if (this.連中) return;
+    clearInterval(this.輪); if (this.連中 || this.重連中) return; this.重連中 = true;
     this.狀況(this.要連 ? '重新連線中' : '未連線');
-    while (this.要連 && !this.dev.gatt.connected) { await 等(3000); if (!this.要連) break; try { await this.連(); } catch { this.狀況('重新連線中'); } }
+    try { while (this.要連 && !this.dev.gatt.connected) { await 等(3000); if (!this.要連) break; try { await this.連(); } catch { this.狀況('重新連線中'); } } }
+    finally { this.重連中 = false; }
   }
+  重來() { if (!this.要連 || this.連中 || this.重連中) return; try { this.dev.gatt.disconnect(); } catch {} this.斷了(); } // 藍牙說還連著、但資料早就停了
   讀設定() { return this.排(() => this.設定ch.readValue()); } // 讀到的值也會觸發 characteristicvaluechanged
   送(s) { const b = 文(s), c = this.指令ch; return this.排(() => c.writeValueWithoutResponse ? c.writeValueWithoutResponse(b) : c.writeValue(b)); }
   斷() { this.要連 = false; try { this.dev?.gatt.disconnect(); } catch {} this.狀況('未連線'); }
