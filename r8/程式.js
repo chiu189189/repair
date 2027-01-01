@@ -54,7 +54,7 @@ function 狀況(s, v) {
   const 前 = 已連(); 況 = s; if (v !== undefined) 版本 = v;
   if (已連() && !前) { 心跳 = Date.now(); E.開始行程(Date.now()); if (E.偏好.說連線) 唸('R8 已連線'); }
   if (!已連() && 前) { 中斷 = false; 事件(E.更新([], Date.now())); if (E.偏好.說連線) 唸('R8 已斷線'); 狀 = null; }
-  if (s === '未連線') { 退全螢幕(); 可睡(); }
+  if (s === '未連線') 可睡();
   畫();
 }
 async function 開始(C) {
@@ -103,16 +103,6 @@ async function 醒著() { // 螢幕一暗網頁就停，所以兩種方法都用
 function 可睡() { try { 亮鎖?.release(); } catch {} 亮鎖 = null; 亮 = ''; try { navigator.bluetooth?.setScreenDimEnabled?.(true); } catch {} }
 setInterval(() => { if (已連() && !document.hidden && navigator.wakeLock && (!亮鎖 || 亮鎖.released)) 醒著(); }, 15000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && 已連()) 醒著(); });
-
-// ---- 全螢幕 ----
-// 瀏覽器規定要手指點過才能全螢幕：連上後第一次點畫面時順便進去。連線前不進，免得蓋住選 R8 的視窗；自己退出就不再吵
-let 進過全螢幕 = false;
-document.addEventListener('click', () => {
-  const r = document.documentElement, f = r.requestFullscreen || r.webkitRequestFullscreen;
-  if (進過全螢幕 || !f || !已連() || document.fullscreenElement || document.webkitFullscreenElement || innerHeight >= Math.max(screen.height, screen.width) - 10) return;
-  進過全螢幕 = true; try { Promise.resolve(f.call(r)).catch(e => console.log('不能全螢幕', e)); } catch (e) { console.log('不能全螢幕', e); }
-});
-const 退全螢幕 = () => { try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (document.webkitFullscreenElement) document.webkitExitFullscreen(); } catch {} 進過全螢幕 = false; };
 
 // ---- 聲音 ----
 let 音;
