@@ -6,7 +6,7 @@ import { 測速點, 測速點日期 } from './測速點.js';
 import { 區間表 } from './區間表.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
-const 網頁版 = '1/1-34'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/1-35'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

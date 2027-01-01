@@ -55,7 +55,7 @@ export class 景 {
     if (舊) this.圖.easeTo({ ...看, duration: 1000, easing: t => t }); else this.圖.jumpTo(看);
   }
   轉車() { const n = ((Math.round((this.向 - this.圖.getBearing()) / 5) % 72) + 72) % 72; if (n !== this.格) { this.格 = n; this.車圖.style.backgroundPosition = `${n % 12 / 11 * 100}% ${Math.floor(n / 12) / 5 * 100}%`; } } // 車頭方向減掉地圖轉的角度，挑對應那一格
-  縮車() { const k = Math.max(.3, Math.min(1, 2 ** (this.圖.getZoom() - 15.3))).toFixed(3); if (k !== this.倍) { this.倍 = k; this.車圖.style.transform = `scale(${k})`; } } // 開車視角（15.3 以上）原大小，地圖拉遠車跟著變小，最小三成才看得到
+  縮車() { const k = Math.max(.5, Math.min(1, 2 ** (this.圖.getZoom() - 15.3))).toFixed(3); if (k !== this.倍) { this.倍 = k; this.車圖.style.transform = `scale(${k})`; } } // 開車視角（15.3 以上）原大小，地圖拉遠車跟著變小，最小一半才看得到
   回() { this.跟 = true; this.拖(); if (this.位) this.圖?.easeTo({ center: this.位, bearing: this.向, zoom: Math.max(16, this.圖.getZoom()), duration: 500 }); }
   關() { this.圖?.remove(); this.圖 = null; }
 }
