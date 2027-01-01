@@ -102,6 +102,7 @@ export class 引擎 {
       const A = { lat: a, lng: b, 向: 向a }, B = { lat: c, lng: d, 向: 向c }, 共 = { 名, 長, 速限: 源[0].速限 };
       for (const [入, 出] of 單 ? [[A, B]] : [[A, B], [B, A]]) { this.區間.push({ ...共, 入, 出 }); 端點.push({ ...入, 速限: 共.速限, 說明: 源[0].說明, 名: '區間測速', 固定: true, 端: true }); }
     }
+    this.護點 = this.固定點.concat(端點); // 不能自動靜音的地方：警政署原本的點也要算，不能只看換過的兩端
     this.固定點 = this.固定點.filter(g => !換掉.has(g)).concat(端點);
     Object.assign(this, { 偏好: { ...預設, ...偏好 }, 鎖點, 地點, 紀錄 });
     this.訊號 = []; this.pos = null; this.speed = null; this.course = null;
@@ -208,7 +209,7 @@ export class 引擎 {
     if (!中.length && 擾次) return { 類: '干擾', 由: `車友回報干擾 ${擾次} 次` };
     return 中.length ? { 類: '干擾', 由: 中[0].源 === '我' ? '你回報過這個頻率' : '頻率清單' } : null;
   }
-  近固定(p, 距 = 600) { return !!p && this.固定點.some(g => Math.abs(g.lat - p.lat) < .01 && Math.abs(g.lng - p.lng) < .01 && 距離(p, g) < 距); }
+  近固定(p, 距 = 600) { return !!p && [this.護點, this.地點].some(L => L.some(g => Math.abs(g.lat - p.lat) < .01 && Math.abs(g.lng - p.lng) < .01 && 距離(p, g) < 距)); }
   回報(r, 類) { // 對一筆紀錄標「測速／干擾」，再按一次取消
     const 改 = (類, n) => { let f = this.頻率.find(f => f.源 === '我' && f.band === r.band && f.mhz === r.mhz && f.類 === 類); if (!f && n > 0) this.頻率.push(f = { band: r.band, mhz: r.mhz, 誤差: 1, 類, 次: 0, 源: '我' }); if (f) { f.次 += n; if (f.次 <= 0) this.頻率 = this.頻率.filter(x => x !== f); } };
     const 舊 = r.報; if (舊) 改(舊, -1);
@@ -244,7 +245,7 @@ export class 引擎 {
           this.訊號.push(s);
           if (this.行程) this.行程[['Ka', 'K', 'X', '雷射'].includes(a.band) ? a.band : '其他']++;
         }
-        配過.add(s); Object.assign(s, a, { 在: now, 沒了: false });
+        配過.add(s); Object.assign(s, a, { 在: now, 沒了: false, 末點: this.pos });
         if (a.bars > s.峰) { s.峰 = a.bars; s.峰點 = this.pos; }
         s.走勢.push([now, a.raw]); if (s.走勢.length > 60) s.走勢.shift();
         const k = this.找鎖點(s, true); if (k) { if (k._近) k._近.有 = true; else k._近 = { 有: true }; }
@@ -286,7 +287,7 @@ export class 引擎 {
     this.改過 = true;
     if (!this.偏好.學習K || s.band !== 'K' || this.近固定(p) || this.分類(s)?.類 === '測速' || !p || !s.mhz || s.走 > 800 || s.太強 || !(this.speed > 10 || s.走 > 30)) return null; // 走太遠＝跟著車跑，不是固定誤報
     const k = this.鎖點.find(k => k.band === s.band && Math.abs(k.mhz - s.mhz) <= 5 && 距離(k, p) < 200);
-    const 日 = new Date(now).toDateString(), 遠 = Math.min(600, Math.max(200, (s.起點 ? 距離(s.起點, p) : 0) + 80)); // 從哪裡開始響，就從哪裡開始靜音
+    const 日 = new Date(now).toDateString(), 遠 = Math.min(600, Math.max(200, Math.max(...[s.起點, s.末點].map(q => q ? 距離(q, p) : 0)) + 80)); // 從開始響到結束都要蓋到
     if (!k) { // 只響過一次、兩個月沒再響的順便清掉
       this.鎖點 = this.鎖點.filter(x => x.鎖 || x.手動 || x.別學 || now - x.時 < 60 * 864e5); this.鎖點.push({ id: now + '-' + s.mhz, band: s.band, mhz: s.mhz, lat: p.lat, lng: p.lng, 次: 1, 鎖: false, 時: now, 日: [日], 峰: s.峰, 遠 }); return null;
     }
