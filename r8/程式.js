@@ -14,7 +14,7 @@ import { 來路, 層 } from './來路.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
 import { 通行證, 找碼, 擋因 } from './通行.js';
-const 網頁版 = '1/2-55'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-56'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -88,7 +88,7 @@ const 等設定 = new Set();
 function 狀況(s, v) {
   const 前 = 已連(); 況 = s; if (v !== undefined) 版本 = v;
   if (已連() && !前) { 心跳 = Date.now(); E.開始行程(Date.now()); if (斷於 && !連?.示範) { E.行程.停 = (E.行程.停 || 0) + Date.now() - 斷於; 斷於 = 0; E.改過 = true; } if (E.偏好.說連線) 唸('R8 已連線'); }
-  if (!已連() && 前) { 中斷 = false; 事件(E.更新([], Date.now())); if (E.偏好.說連線) 唸('R8 已斷線'); 狀 = null; if (!連?.示範) { 存.寫('連著', 0); 存資料(); 雲.傳(true); } }
+  if (!已連() && 前) { 中斷 = false; E.speed = null; /* 斷線或示範結束，舊車速不能留在畫面上 */ 事件(E.更新([], Date.now())); if (E.偏好.說連線) 唸('R8 已斷線'); 狀 = null; if (!連?.示範) { 存.寫('連著', 0); 存資料(); 雲.傳(true); } }
   if (s === '未連線') 可睡();
   畫();
 }
@@ -249,9 +249,9 @@ function 畫警報() {
   const 桿 = E.pos && E.追.filter(t => !t.過頭).sort((a, b) => 距離(E.pos, a.g) - 距離(E.pos, b.g))[0]; // 追著的桿子：塞車開超過一分鐘也不會消失，兩支很近時先顯示前面那支
   if (桿 && (!提示 || 提示.g === 桿.g || 提示.g.類 !== '固定' || 距離(E.pos, 提示.g) > 距離(E.pos, 桿.g))) {
     const 超 = o.桿超 && E.桿超速(桿.速限);
-    橫 += 點條(E.全名(桿.g, false), [桿.速限 && `速限 ${桿.速限}`, 超 && '超速了', 桿.g.層 === '?' && '高架或平面不確定'], 十(桿.g), '公尺', 超);
+    橫 += 點條(E.全名(桿.g, false), [桿.速限 && `速限 ${桿.速限}`, 桿.g.慢 && `慢車道 ${桿.g.慢}`, 超 && '超速了', 桿.g.層 === '?' && '高架或平面不確定'], 十(桿.g), '公尺', 超);
   } else if (提示 && E.pos) { // 距離跟著變；開過去就收掉
-    橫 += 點條(E.全名(提示.g, false), [提示.g.速限 && `速限 ${提示.g.速限}`, 提示.對向 && '可能是對向', 提示.g.層 === '?' && '高架或平面不確定'], 十(提示.g));
+    橫 += 點條(E.全名(提示.g, false), [提示.g.速限 && `速限 ${提示.g.速限}`, 提示.g.慢 && `慢車道 ${提示.g.慢}`, 提示.對向 && '可能是對向', 提示.g.層 === '?' && '高架或平面不確定'], 十(提示.g));
   }
   const 停 = 已連() && !連?.示範 ? 定位停() : 0, z = o.固定 && E.區;
   if (z) 橫 += 停 ? '<div class="橫 藍">區間測速中，收不到定位，出隧道再算平均</div>' : `<div class="橫 ${z.均 > z.速限 + 寬 && z.速限 ? '' : '藍'}">區間平均 ${z.均 ?? '--'}${z.速限 ? `，速限 ${z.速限}` : ''}，剩 ${(Math.max(0, z.長 - z.走) / 1000).toFixed(1)} 公里</div>`;
@@ -408,6 +408,7 @@ async function 開景() {
 // 直接畫在畫布上的圖示：三千多點各放一個網頁元件手機會卡。縮到看整個城市時改回圓點，不然全疊在一起
 let 圖圈;
 const 做圖圈 = () => L.CircleMarker.extend({
+  _project() { L.CircleMarker.prototype._project.call(this); const z = this._map.getZoom(); if (this.options.旁 && z >= 13) { this._point.x += z < 15 ? 19 : 25; this._updateBounds(); } }, // 慢車道那支畫在快車道那支旁邊
   _update() { const z = this._map.getZoom(), o = this.options; this._邊 = !o.圖 || z < 13 ? 0 : z < 15 ? 19 : 25; this._radius = this._邊 ? this._邊 / 2 : o.小; L.CircleMarker.prototype._update.call(this); },
   _updatePath() { const r = this._renderer, n = this._邊; if (!n) return L.CircleMarker.prototype._updatePath.call(this); if (r._drawing && !this._empty()) r._ctx.drawImage(this.options.圖, this._point.x - n / 2, this._point.y - n / 2, n, n); },
 });
@@ -415,7 +416,7 @@ const 做圖圈 = () => L.CircleMarker.extend({
 const 噪縣 = new Set(噪音點.map(x => x[3]).concat(噪音路.map(x => x[0])).map(x => x.slice(0, 3))).size;
 const 路標們 = E.路段.flatMap(z => z.點.reduce((有, g) => (有.some(x => 距離(x, g) < 600) || 有.push(g), 有), []).map(g => ({ lat: g.lat, lng: g.lng, 類: z.類, 名: z.類 === '噪音' ? '噪音偵測重點路段' : '常有移動測速的路', 說明: z.名 + '（位置不固定）' })));
 const 路段標 = () => 路標們.filter(g => E.偏好[g.類]);
-function 景點() { 景?.放點([...路段標().map(g => ({ lat: g.lat, lng: g.lng, 色: 色[g.類], 圖: g.類, 字: g.類 === '噪音' ? '噪' : '移' })), ...E.執法點.filter(g => E.偏好[g.類] || g.類 === '科技' || g.類 === '違停').map(g => ({ lat: g.lat, lng: g.lng, 色: 色[g.類], 圖: g.類, 字: { 移動: '移', 紅燈: '紅', 科技: '科', 違停: '停', 噪音: '噪' }[g.類] })), ...(E.偏好.固定 ? E.固定點.map(g => ({ lat: g.lat, lng: g.lng, 色: '#ff9500', 字: '', 限: g.速限, 圖: 圖類(g) })).concat(E.區終.map(g => ({ lat: g.lat, lng: g.lng, 色: 色.區終, 圖: '區終' }))) : []), ...E.鎖點.filter(k => k.鎖).map(k => ({ lat: k.lat, lng: k.lng, 色: '#30b94a' })), ...E.地點.map(g => ({ lat: g.lat, lng: g.lng, 色: '#ff5a50' }))]); }
+function 景點() { 景?.放點([...路段標().map(g => ({ lat: g.lat, lng: g.lng, 色: 色[g.類], 圖: g.類, 字: g.類 === '噪音' ? '噪' : '移' })), ...E.執法點.filter(g => E.偏好[g.類] || g.類 === '科技' || g.類 === '違停').map(g => ({ lat: g.lat, lng: g.lng, 色: 色[g.類], 圖: g.類, 字: { 移動: '移', 紅燈: '紅', 科技: '科', 違停: '停', 噪音: '噪' }[g.類] })), ...(E.偏好.固定 ? E.固定點.map(g => ({ lat: (g.併 ?? g).lat, lng: (g.併 ?? g).lng, 色: '#ff9500', 字: '', 圖: 圖類(g), 旁: g.併 })).concat(E.區終.map(g => ({ lat: g.lat, lng: g.lng, 色: 色.區終, 圖: '區終' }))) : []), ...E.鎖點.filter(k => k.鎖).map(k => ({ lat: k.lat, lng: k.lng, 色: '#30b94a' })), ...E.地點.map(g => ({ lat: g.lat, lng: g.lng, 色: '#ff5a50' }))]); }
 function 景走() { if (景 && 我 && 在 === '警報' && E.偏好.地圖 && !document.hidden) { 景.留白(頁.querySelector('.條')?.getBoundingClientRect()); 景.走(我, GPS && Date.now() - GPS.時 < 6000 ? GPS.向 ?? (連 ? E.course : null) : null, E.speed ?? GPS?.速 ?? 0); } }
 function 畫() {
   畫列(); 開景();
@@ -460,11 +461,11 @@ async function 畫圖() {
   const 這圖 = 圖, 片圖 = () => { if (圖 === 這圖) L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(圖); }; 圖.attributionControl.setPrefix(false).addAttribution('OpenFreeMap © OpenMapTiles © OpenStreetMap');
   import('./景.js').then(m => { if (圖 === 這圖) return m.底圖(圖, $('#圖'), 淺色, 片圖); }).catch(片圖); // 向量地圖才銳利；載不到退回圖片地圖
   const 點 = (p, c, t, r = 7) => L.circleMarker([p.lat, p.lng], { radius: r, color: '#fff', weight: 1.5, fillColor: c, fillOpacity: 1 }).addTo(圖).bindPopup(t);
-  const 圖點 = (g, t, r) => new (圖圈 ??= 做圖圈())([g.lat, g.lng], { radius: r, 小: r, 圖: 備圖[圖類(g)], color: '#fff', weight: 1.5, fillColor: 色[圖類(g)], fillOpacity: 1 }).addTo(圖).bindPopup(t);
+  const 圖點 = (g, t, r) => new (圖圈 ??= 做圖圈())([(g.併 ?? g).lat, (g.併 ?? g).lng], { radius: r, 小: r, 圖: 備圖[圖類(g)], 旁: !!g.併, color: '#fff', weight: 1.5, fillColor: 色[圖類(g)], fillOpacity: 1 }).addTo(圖).bindPopup(t);
   for (const g of E.執法點) if (E.偏好[g.類] || g.類 === '科技' || g.類 === '違停') 圖點(g, `${E.全名(g)}<br>${安(g.說明)}`, 5);
   for (const g of 路段標()) 圖點(g, `${g.名}<br>${安(g.說明)}`, 5);
   if (E.偏好.固定) for (const g of E.區終) 圖點({ ...g, 類: '區終' }, `區間測速終點<br>${安(g.說明)}`, 6);
-  if (E.偏好.固定) for (const g of E.固定點) 圖點(g, `${E.全名(g)}${g.端 ? '起點' : ''}${g.速限 ? ` 速限 ${g.速限}` : ''}<br>${安(g.說明)}${g.頻 ? `<br>車友量到 ${g.頻.map(f => [...new Set(f)].map(x => (x / 1000).toFixed(3)).join('～')).join('、')}` : ''}`, 6);
+  if (E.偏好.固定) for (const g of E.固定點) 圖點(g, `${g.慢 ? g.名 : E.全名(g)}${g.端 ? '起點' : ''}${g.速限 ? ` 速限 ${g.速限}` : ''}<br>${安(g.說明)}${g.頻 ? `<br>車友量到 ${g.頻.map(f => [...new Set(f)].map(x => (x / 1000).toFixed(3)).join('～')).join('、')}` : ''}`, 6);
   for (const k of E.鎖點) 點(k, k.鎖 ? '#30b94a' : '#8e8e93', `${k.band} ${(k.mhz / 1000).toFixed(3)}<br>${k.鎖 ? '已鎖定' : 鎖況(k)}<br><button data-刪鎖="${安(k.id)}">刪除</button>`);
   for (const g of E.地點) 點(g, '#ff3b30', 安(g.名), 9);
   if (E.偏好.畫紀錄) 畫訊號(點); L.control.zoom({ position: 'bottomleft' }).addTo(圖);

@@ -19,8 +19,6 @@ const 店形 = {
   灰: 圓牌('#c9ced6', '<circle cx="12" cy="12" r="2.400" fill="#1d2638"/>'),
 };
 export const 圖標 = 類 => `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">${形[類] ?? 店形[類]}</svg>`;
-// 限速牌：白底紅圈黑字，跟路上的一樣
-export const 限速圖 = (n, 區間) => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'), 圓 = (r, f) => { x.fillStyle = f; x.beginPath(); x.arc(48, 48, r, 0, 7); x.fill(); }; 圓(47, '#fff'); 圓(44, '#d5141c'); 圓(33, '#fff'); x.fillStyle = '#111'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = `800 ${String(n).length > 2 ? 33 : 43}px -apple-system, Helvetica, Arial, sans-serif`; const m = x.measureText(n); x.fillText(n, 48, 48 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); if (區間) { x.fillStyle = '#fff'; x.fillRect(8, 64, 80, 32); x.fillStyle = '#008f88'; x.fillRect(11, 67, 74, 27); x.fillStyle = '#fff'; x.font = '800 24px -apple-system, "PingFang TC", sans-serif'; x.fillText('區間', 48, 89); } return c; };
 let 備;
 // 畫地圖用的點陣圖 { 類: canvas }；先照 96px 畫好，縮小才不糊。有一張載不到就整個放棄，呼叫的人改畫圓點
 export const 載圖 = () => 備 ??= Promise.all(Object.keys({ ...形, ...店形 }).map(k => new Promise((好, 壞) => {

@@ -113,6 +113,8 @@ export class 引擎 {
       const g = { lat, lng, 速限: 種 === 'R' || 種 === 'C' ? 0 : 速限, 向, 說明: 地 + (他 ? `，也抓${他}` : ''), 名: 種 === 'T' && 他 ? `${名}，${他.split('、').slice(0, 2).join('、')}` : 名, 類, 固定: true };
       (類 === '固定' ? this.固定點 : this.執法點).push(g);
     }
+    // 同一個地方快車道、慢車道各一支（臺灣大道四段近東大路，2027-01-02 用戶）：分不出車子在哪個車道，合起來講一次，兩個速限都講
+    for (const 慢 of this.固定點) if (/慢車道/.test(慢.說明) && !/慢車道速限|快、慢/.test(慢.說明)) { const 快 = this.固定點.find(g => g !== 慢 && !/慢車道/.test(g.說明) && g.速限 > 慢.速限 && g.名 !== '區間測速' && Math.abs(g.lat - 慢.lat) < .001 && 距離(g, 慢) < 60 && (g.向 < 0 || 慢.向 < 0 || 角差(g.向, 慢.向) < 60)); if (快) { 快.慢 = 慢.速限; 慢.併 = 快; } }
     for (const g of this.固定點) if (g.名 === '測速照相' && 兼.has(g.lat + ',' + g.lng)) g.名 = 執法種.SR[0];
     // 車友量過的固定桿頻率：只在那支桿子附近才算數，因為同一個頻率在別處常是車子的盲點偵測。官方名單沒有的桿子補進來
     this.桿 = (車友.桿 ?? []).map(([lat, lng, 頻, 地, 日]) => ({ lat, lng, 頻, 地, 日 }));
@@ -266,7 +268,7 @@ export class 引擎 {
     return ev;
   }
   // 定位分不出車子在上層還是下層，所以直接講這個點在哪一層（2027-01-02 用戶）
-  全名(g, 註 = true) { return g.層 === '?' ? g.名 + (註 ? '，高架或平面不確定' : '') : g.層 ? `${g.層 === '高' ? '高架' : '平面'}${g.名.startsWith('常有') ? '道路' : ''}${g.名}` : g.名; }
+  全名(g, 註 = true) { return g.慢 ? '快慢車道都有測速' : g.層 === '?' ? g.名 + (註 ? '，高架或平面不確定' : '') : g.層 ? `${g.層 === '高' ? '高架' : '平面'}${g.名.startsWith('常有') ? '道路' : ''}${g.名}` : g.名; }
   // 車子是不是在「會開到這個點」的路上、而且往它開（2027-01-02 用戶：旁邊另一條路、巷子裡的不要通知）。沒有道路資料的點回 undefined，照舊用前方角度判斷
   路對(g, p = this.pos) {
     const L = g._路 ??= (this.來路[g.lat + ',' + g.lng] ?? null)?.map(a => { const o = []; for (let i = 0; i < a.length; i += 2) o.push([a[i], a[i + 1]]); return o; }) ?? 0; if (!L) return undefined;
@@ -290,6 +292,7 @@ export class 引擎 {
   找固定(p, now) {
     const 距 = this.偏好.固定距, 近 = [], 再 = [], 全 = (this.偏好.固定 ? this.固定點 : []).concat(this.執法點.filter(g => this.偏好[g.類]));
     for (const g of 全) {
+      if (g.併) continue; // 慢車道那支跟快車道那支一起講
       if (Math.abs(g.lat - p.lat) > .03 || Math.abs(g.lng - p.lng) > .03) { if (g._響) g._響 = false; continue; }
       const d = 距離(p, g);
       if (g.端 && this.course != null && 角差(this.course, g.向) > 120) continue; // 從這端開出來，不是要進去
@@ -502,7 +505,7 @@ export class 引擎 {
   台詞(e) {
     const o = this.偏好;
     if (e.t === '解除') return o.說解除 ? '警報解除' : '';
-    if (e.t === '地點') return o.說地點 ? `前方 ${Math.round(e.d / 50) * 50 || 50} 公尺，${this.全名(e.g)}${e.g.速限 ? `，速限 ${e.g.速限}` : ''}${e.對向 ? '，可能是對向' : o.桿超 && e.g.類 === '固定' && e.g.名 !== '區間測速' && this.桿超速(e.g.速限) ? `，現在 ${Math.round(this.speed)}` : ''}` : '';
+    if (e.t === '地點') return o.說地點 ? `前方 ${Math.round(e.d / 50) * 50 || 50} 公尺，${this.全名(e.g)}${e.g.速限 ? `，速限 ${e.g.速限}${e.g.慢 ? `，慢車道 ${e.g.慢}` : ''}` : ''}${e.對向 ? '，可能是對向' : o.桿超 && e.g.類 === '固定' && e.g.名 !== '區間測速' && this.桿超速(e.g.速限) ? `，現在 ${Math.round(this.speed)}` : ''}` : '';
     if (e.t === '桿超') return o.說地點 && this.追.includes(e.追) && this.桿超速(e.速限) ? `超速了，現在 ${Math.round(this.speed)}，速限 ${e.速限}` : ''; // 輪到唸時已經開過去或降下來就不唸
     if (e.t === '路段') return o.說地點 ? (e.類 === '噪音' ? '這段路常抓噪音車' : '這段路常有移動測速') : '';
     if (e.t === '桿過') return o.說地點 ? '已通過' : '';

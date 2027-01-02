@@ -1,7 +1,7 @@
 // 警報頁後面的導航地圖：斜視角、車頭朝前、車在畫面下半。只管畫，載不到也不影響警報
 // 地圖資料 OpenFreeMap © OpenMapTiles © OpenStreetMap contributors；元件 MapLibre GL 6.23.1（BSD-3）
 import * as M from './地圖/maplibre-gl.js';
-import { 載圖, 限速圖 } from './點圖.js';
+import { 載圖 } from './點圖.js';
 M.setWorkerUrl(new URL('./地圖/maplibre-gl-worker.js', import.meta.url).href);
 // 鏡頭和顏色照 R8 Companion 的截圖量的（2027-01-02 用戶要一樣；用 9 個路口反推）：斜 53 度、視野 30 度（855px 高的畫面）、停著時 16.77 級
 const 斜 = 53, 視距 = 1600, 級 = [16.77, 16.17, 15.47];
@@ -38,7 +38,8 @@ async function 樣式(淺) {
   s.sources.點 = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } };
   s.layers.push({ id: '點', type: 'circle', source: '點', minzoom: 11, filter: ['!', ['has', '圖']], paint: { 'circle-color': ['get', '色'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 5, 16, 15], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } },
     { id: '點字', type: 'symbol', source: '點', minzoom: 14.5, layout: { 'text-field': ['get', '字'], 'text-font': 字型, 'text-size': 14, 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': '#1a1000' } },
-    { id: '點圖', type: 'symbol', source: '點', minzoom: 11, filter: ['has', '圖'], layout: { 'icon-image': ['get', '圖'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 12, .5, 16, 1.5], 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
+    { id: '點圖', type: 'symbol', source: '點', minzoom: 11, filter: ['has', '圖'], layout: { 'icon-image': ['get', '圖'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 12, .5, 16, 1.5], 'icon-offset': ['case', ['has', '旁'], ['literal', [24, 0]], ['literal', [0, 0]]], // 慢車道那支畫在快車道那支旁邊，不然疊在一起看起來只有一支
+       'icon-allow-overlap': true, 'icon-ignore-placement': true } });
   return s;
 }
 const 刷色 = (m, s) => { for (const l of s.layers) if (m.getLayer(l.id)) for (const k in l.paint) if (/color/.test(k)) m.setPaintProperty(l.id, k, l.paint[k]); };
@@ -121,7 +122,7 @@ export class 景 {
     return { center: new M.MercatorCoordinate(c.x + Math.sin(b) * 遠, c.y - Math.cos(b) * 遠).toLngLat(), bearing: this.向, pitch: 斜, zoom };
   }
   加圖(k, c) { this.圖.addImage(k, c.getContext('2d').getImageData(0, 0, 96, 96), { pixelRatio: 4 }); }
-  放點(L) { this.點料 = L; if (!this.好) return; const 限名 = p => (p.圖 === '區間' ? '區' : '限') + p.限; for (const p of L) if (p.限 && !this.有圖[限名(p)]) this.加圖(限名(p), this.有圖[限名(p)] = 限速圖(p.限, p.圖 === '區間')); this.圖.getSource('點').setData({ type: 'FeatureCollection', features: L.map(p => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { 色: p.色, 字: p.字 ?? '', ...(p.限 ? { 圖: 限名(p) } : this.有圖[p.圖] ? { 圖: p.圖 } : {}) } })) }); }
+  放點(L) { this.點料 = L; if (!this.好) return; this.圖.getSource('點').setData({ type: 'FeatureCollection', features: L.map(p => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { 色: p.色, 字: p.字 ?? '', ...(p.旁 ? { 旁: 1 } : {}), ...(this.有圖[p.圖] ? { 圖: p.圖 } : {}) } })) }); }
   走(p, 向, 速) { // 每次定位叫一次；停著不動就不重畫，省電
     if (!this.圖) return; const 到 = [p.lng, p.lat], 舊 = this.位; if (向 != null) this.向 = 向;
     if (!舊) this.車.setLngLat(到).addTo(this.圖); this.位 = 到; this.車.setLngLat(到); this.轉車();
