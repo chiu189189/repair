@@ -29,7 +29,7 @@ h1{font-size:26px;margin:14px 0 8px}h2{font-size:15px;color:var(--黃);margin:22
 .資{display:flex;justify-content:center;gap:16px;margin-top:8px;font-size:15px;color:#c7c7cc;font-variant-numeric:tabular-nums}
 .橫{border-radius:10px;padding:9px 12px;margin-top:8px;background:#3a1512;color:#ffb3ad;font-weight:600}
 button.橫{display:block;width:100%;border:0;font:inherit;font-weight:600;text-align:inherit}
-.橫.藍{background:#0d2a47;color:#a8d4ff}.橫 .段{display:inline-block}
+.橫.藍{background:#0d2a47;color:#a8d4ff}.橫.點{display:flex;align-items:center;justify-content:space-between;gap:12px;text-wrap:balance}.點 .名{font-size:19px;font-weight:700;line-height:1.3}.點 .副{font-size:16px;margin-top:2px;line-height:1.3}.點 .遠{flex:none;font-size:15px;white-space:nowrap}.點 .遠 b{font-size:32px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 .圈{width:58px;height:58px;border-radius:50%;border:4px solid #ffb800;box-shadow:0 0 0 2px #0008,inset 0 0 0 2px #0005;pointer-events:none}
 .主區{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .主區 svg.箭{width:96px;height:96px;fill:currentColor}
@@ -198,3 +198,5 @@ body.有景{--漸:#f2f2f7e6}.內縮 body.有景{--漸:#ebebeb}
 .圖警 .主區 .強 i,.內縮 .圖警 .主區 .強 i{background:#cdd3e0}.圖警 .主區 .因{color:#111}.圖警 .次>div,.內縮 .圖警 .次>div{background:#eef1f7}
 .閃 .圖警 .條{background:#ffffffe0}main.地圖版.閃{--字:#111}main.閃.黃:not(.地圖版) .次>div{background:#fffc}
 }
+/* 橫放：測速提示條跟左邊的訊號卡隔開 */
+@media (orientation:landscape) and (max-height:520px){.圖警 .橫.點{margin-left:10px}}

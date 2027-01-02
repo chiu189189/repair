@@ -10,17 +10,17 @@ import { 區間表 } from './區間表.js';
 import { 不靜區 } from './不靜區.js';
 import { 噪音點, 噪音路 } from './噪音點.js';
 import { 測速路 } from './測速路.js';
-import { 來路 } from './來路.js';
+import { 來路, 層 } from './來路.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
-const 網頁版 = '1/2-34'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-35'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const 備份項 = ['偏好', '鎖點', '地點', '紀錄', '頻率', '原始設定']; let 雲 = null;
 const 存 = { 讀(k, d) { try { return JSON.parse(localStorage.getItem('r8.' + k)) ?? d; } catch { return d; } }, 寫(k, v) { try { const 文 = JSON.stringify(v); if (備份項.includes(k) && 文 !== localStorage.getItem('r8.' + k)) 雲?.髒(); localStorage.setItem('r8.' + k, 文); } catch { 說('手機空間不足，沒有存到'); } } };
 雲 = new 雲備份({ 讀: 存.讀, 寫: 存.寫, 包: () => 打包(), 變: () => { if (在 === '地點') 更新雲卡(); } });
-const E = new 引擎({ 偏好: 存.讀('偏好', {}), 鎖點: 存.讀('鎖點', []), 地點: 存.讀('地點', []), 紀錄: 合紀錄(展紀錄(存.讀('紀錄', []))), 固定點: 測速點, 執法點, 車友: { 桿: 車友桿, 黑箱: 車友黑箱 }, 頻率: 存.讀('頻率', []), 頻率表: 頻率表.concat(車友干擾.filter(m => !頻率表.some(f => Math.abs(f[0] - m) <= f[3])).map(m => [m, 0, 1, .5]), 車友干段.map(([a, b]) => [(a + b) / 2, 0, 1, (b - a) / 2 + .5])), 區間表, 不靜區, 噪音點, 噪音路, 測速路, 來路 });
+const E = new 引擎({ 偏好: 存.讀('偏好', {}), 鎖點: 存.讀('鎖點', []), 地點: 存.讀('地點', []), 紀錄: 合紀錄(展紀錄(存.讀('紀錄', []))), 固定點: 測速點, 執法點, 車友: { 桿: 車友桿, 黑箱: 車友黑箱 }, 頻率: 存.讀('頻率', []), 頻率表: 頻率表.concat(車友干擾.filter(m => !頻率表.some(f => Math.abs(f[0] - m) <= f[3])).map(m => [m, 0, 1, .5]), 車友干段.map(([a, b]) => [(a + b) / 2, 0, 1, (b - a) / 2 + .5])), 區間表, 不靜區, 噪音點, 噪音路, 測速路, 來路, 層 });
 const 新預設 = { 2: ['Ka秒開'], 3: ['K秒開', '跟車'], 4: ['語音Ka'], 5: ['學習K'] }; // 每一版改過預設的項目（5 是改成打開，在下面）；還原舊備份時不拿舊的值
 { // 台灣測速多在 K 頻：舊存檔的自動靜音跟著關一次，以前自動學的 K 誤報也清掉（手動鎖的留著）
   const 版 = 存.讀('偏好版', 1);
@@ -176,6 +176,9 @@ function 叮() { // 快到測速桿：兩聲，跟雷達的嗶聲不一樣
   for (const [i, f] of [[0, 880], [.22, 1175]]) { const o = 音.createOscillator(), g = 音.createGain(), t = 音.currentTime + .05 + i; o.frequency.value = f; g.gain.setValueAtTime(.3 * E.偏好.語音量 / 100, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); o.connect(g).connect(音.destination); o.start(t); o.stop(t + .21); }
 }
 let 超過 = false, 提示 = null, 提示們 = [];
+const 十 = g => Math.round(距離(E.pos, g) / 10) * 10;
+// 測速點提示條：左邊名稱、下面一行速限和補充，右邊放大的距離（2027-01-02 用戶要求重排，字不能斷在中間）
+const 點條 = (名, 副, 遠, 單 = '公尺', 紅 = false) => `<div class="橫 點 ${紅 ? '' : '藍'}"><div><div class="名">${安(名)}</div>${(t => t ? `<div class="副">${t}</div>` : '')(副.filter(Boolean).join('，'))}</div><div class="遠"><b>${遠}</b> ${單}</div></div>`;
 const 目標 = () => (E.pos && E.追.filter(t => !t.過頭).sort((a, b) => 距離(E.pos, a.g) - 距離(E.pos, b.g))[0]?.g) ?? 提示?.g ?? null; // 正在提醒哪個點：地圖要看得到它
 // 唸過、還沒開過去的都留著（停紅燈也不消失），先顯示測速的；同樣是測速就顯示最近的那個
 function 選提示() {
@@ -198,7 +201,7 @@ function 事件(ev) {
     else if (e.t === '桿過') 唸(() => Date.now() - e.時 > 6000 ? '' : E.台詞(e), 0); // 排隊排太久就不講了
     else if (e.s) { const t = E.台詞(e), 級 = E.語音級(e.s); 唸(t && (級 > 1 ? t : () => e.s.沒了 ? '' : t), 級, e.s); } // 普通訊號輪到時已經沒了就不唸
     else 唸(E.台詞(e), e.t === '區超' ? 2.5 : e.z ? 2 : 0); // 超速的先講
-    if (e.t === '地點') { 提示們 = 提示們.filter(x => x.g !== e.g); 提示們.push({ 名: e.g.名 + (e.對向 ? '（可能是對向）' : ''), g: e.g, 到: Date.now() + 300000 }); 提示 = 選提示(); }
+    if (e.t === '地點') { 提示們 = 提示們.filter(x => x.g !== e.g); 提示們.push({ 對向: e.對向, g: e.g, 到: Date.now() + 300000 }); 提示 = 選提示(); }
   }
   const o = E.偏好; if (o.超速開 && E.speed != null) { if (E.speed > o.超速 && !超過) { 超過 = true; 唸('超速了'); } else if (E.speed < o.超速 - 3) 超過 = false; } else 超過 = false;
 }
@@ -237,14 +240,14 @@ function 畫警報() {
    <div class="中"><button class="態 ${已連() ? 中斷 ? '斷' : 靜 ? '靜' : '好' : ''}" data-做="連線選單">${中斷 ? '資料中斷' : 靜 ? '靜音中' : 況}</button><div class="資"><span>${向}</span><span>${狀?.volt ? 狀.volt.toFixed(1) + ' V' : '-- V'}</span><span>${高 != null ? Math.round(公() ? 高 : 高 / .3048) + (公() ? ' 公尺' : ' 呎') : '--'}</span></div></div>
    <div class="右"><div class="數 ${超過 ? '超' : '綠'}">${速字(E.speed)}</div><div class="小">${公() ? '公里/時' : 'mph'}</div></div>`);
   let 橫 = '';
-  if (狀?.相機) 橫 += `<div class="橫 藍">${/RED/i.test(狀.相機.種類) ? '闖紅燈照相' : '測速照相'} 剩 ${狀.相機.距離}${blob?.[68] === 1 ? ' 公尺' : ' 呎'}${狀.相機.限速 ? `，限速 ${狀.相機.限速}` : ''}</div>`;
+  if (狀?.相機) 橫 += 點條(/RED/i.test(狀.相機.種類) ? '闖紅燈照相' : '測速照相', [狀.相機.限速 && `速限 ${狀.相機.限速}`], 狀.相機.距離, blob?.[68] === 1 ? '公尺' : '呎');
   提示 = 選提示();
   const 桿 = E.pos && E.追.filter(t => !t.過頭).sort((a, b) => 距離(E.pos, a.g) - 距離(E.pos, b.g))[0]; // 追著的桿子：塞車開超過一分鐘也不會消失，兩支很近時先顯示前面那支
   if (桿 && (!提示 || 提示.g === 桿.g || 提示.g.類 !== '固定' || 距離(E.pos, 提示.g) > 距離(E.pos, 桿.g))) {
     const 超 = o.桿超 && E.桿超速(桿.速限);
-    橫 += `<div class="橫 ${超 ? '' : '藍'}">${安(桿.g.名)} 剩 ${Math.round(距離(E.pos, 桿.g) / 10) * 10} 公尺${桿.速限 ? `，速限 ${桿.速限}` : ''}${超 ? '，超速了' : ''}</div>`;
+    橫 += 點條(E.全名(桿.g, false), [桿.速限 && `速限 ${桿.速限}`, 超 && '超速了', 桿.g.層 === '?' && '高架或平面不確定'], 十(桿.g), '公尺', 超);
   } else if (提示 && E.pos) { // 距離跟著變；開過去就收掉
-    橫 += `<div class="橫 藍"><span class="段">${安(提示.名)}</span> <span class="段">剩 ${Math.round(距離(E.pos, 提示.g) / 10) * 10} 公尺${提示.g.速限 ? `，速限 ${提示.g.速限}` : ''}</span></div>`;
+    橫 += 點條(E.全名(提示.g, false), [提示.g.速限 && `速限 ${提示.g.速限}`, 提示.對向 && '可能是對向', 提示.g.層 === '?' && '高架或平面不確定'], 十(提示.g));
   }
   const 停 = 已連() && !連?.示範 ? 定位停() : 0, z = o.固定 && E.區;
   if (z) 橫 += 停 ? '<div class="橫 藍">區間測速中，收不到定位，出隧道再算平均</div>' : `<div class="橫 ${z.均 > z.速限 && z.速限 ? '' : '藍'}">區間平均 ${z.均 ?? '--'}${z.速限 ? `，速限 ${z.速限}` : ''}，剩 ${(Math.max(0, z.長 - z.走) / 1000).toFixed(1)} 公里</div>`;
@@ -429,10 +432,10 @@ async function 畫圖() {
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(圖);
   const 點 = (p, c, t, r = 7) => L.circleMarker([p.lat, p.lng], { radius: r, color: '#fff', weight: 1.5, fillColor: c, fillOpacity: 1 }).addTo(圖).bindPopup(t);
   const 圖點 = (g, t, r) => new (圖圈 ??= 做圖圈())([g.lat, g.lng], { radius: r, 小: r, 圖: 備圖[圖類(g)], color: '#fff', weight: 1.5, fillColor: 色[圖類(g)], fillOpacity: 1 }).addTo(圖).bindPopup(t);
-  for (const g of E.執法點) if (E.偏好[g.類] || g.類 === '科技' || g.類 === '違停') 圖點(g, `${g.名}<br>${安(g.說明)}`, 5);
+  for (const g of E.執法點) if (E.偏好[g.類] || g.類 === '科技' || g.類 === '違停') 圖點(g, `${E.全名(g)}<br>${安(g.說明)}`, 5);
   for (const g of 路段標()) 圖點(g, `${g.名}<br>${安(g.說明)}`, 5);
   if (E.偏好.固定) for (const g of E.區終) 圖點({ ...g, 類: '區終' }, `區間測速終點<br>${安(g.說明)}`, 6);
-  if (E.偏好.固定) for (const g of E.固定點) 圖點(g, `${g.名}${g.端 ? '起點' : ''}${g.速限 ? ` 速限 ${g.速限}` : ''}<br>${安(g.說明)}${g.頻 ? `<br>車友量到 ${g.頻.map(f => [...new Set(f)].map(x => (x / 1000).toFixed(3)).join('～')).join('、')}` : ''}`, 6);
+  if (E.偏好.固定) for (const g of E.固定點) 圖點(g, `${E.全名(g)}${g.端 ? '起點' : ''}${g.速限 ? ` 速限 ${g.速限}` : ''}<br>${安(g.說明)}${g.頻 ? `<br>車友量到 ${g.頻.map(f => [...new Set(f)].map(x => (x / 1000).toFixed(3)).join('～')).join('、')}` : ''}`, 6);
   for (const k of E.鎖點) 點(k, k.鎖 ? '#30b94a' : '#8e8e93', `${k.band} ${(k.mhz / 1000).toFixed(3)}<br>${k.鎖 ? '已鎖定' : 鎖況(k)}<br><button data-刪鎖="${安(k.id)}">刪除</button>`);
   for (const g of E.地點) 點(g, '#ff3b30', 安(g.名), 9);
   if (E.偏好.畫紀錄) 畫訊號(點); L.control.zoom({ position: 'bottomleft' }).addTo(圖);
@@ -577,4 +580,4 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 if (new URLSearchParams(location.search).has('demo')) 開始(示範);
 { const 鑰 = 找鑰(location.hash); if (鑰) { history.replaceState(null, '', location.pathname + location.search); if (鑰 !== 雲.鑰) 雲通(鑰); } }
 if (斷於) setTimeout(() => 斷於 && 唸('R8 剛剛斷了，請重新連接', 3), 800);
-window.__r8 = { E, 雲, 打包, 套用, 收, 藍牙, get 圖() { return 圖; }, get 我點() { return 我點; }, get 景() { return 景; }, 景走, get blob() { return blob; } }; // 測試用
+window.__r8 = { E, 提(g, 對向) { 提示們 = [{ g, 對向, 到: Date.now() + 1e6 }]; }, 雲, 打包, 套用, 收, 藍牙, get 圖() { return 圖; }, get 我點() { return 我點; }, get 景() { return 景; }, 景走, get blob() { return blob; } }; // 測試用
