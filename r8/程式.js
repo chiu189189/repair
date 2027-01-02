@@ -14,7 +14,7 @@ import { 來路, 層 } from './來路.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
 import { 通行證, 找碼, 擋因 } from './通行.js';
-const 網頁版 = '1/2-59'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-60'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -34,8 +34,8 @@ const 新預設 = { 2: ['Ka秒開'], 3: ['K秒開', '跟車'], 4: ['語音Ka'], 
 if (存.讀('偏好版', 1) < 5) { if (存.讀('偏好', null)) { E.偏好.學習K = true; 存.寫('偏好', E.偏好); } 存.寫('偏好版', 5); } // 5：用戶 2027-01-02 要機器自己判斷自動門並靜音，判斷錯了自己解開
 let 連 = null, 況 = '未連線', 版本 = '', blob = null, 狀 = null, 在 = '警報', 搜 = '', 開著 = new Set(), GPS = null;
 let 訊計; const 說 = t => { $('#訊息').innerHTML = `<span>${安(t)}</span>`; clearTimeout(訊計); 訊計 = setTimeout(() => $('#訊息').innerHTML = '', 3200); };
-// 機型：連上才知道，記住給下次畫面用；沒連過的手機兩種都寫。R4 的設定跟 R8 分開備份，還原才不會寫錯機器
-const 機名 = () => 連?.示範 ? 'R8' : 連?.型號 || 存.讀('型號', null) || (存.讀('原始設定', null) ? 'R8' : 'R8／R4'), 是R4 = () => /^R4w?$/.test(機名()), 原鍵 = () => 是R4() ? '原始設定R4' : '原始設定';
+// 機型：連上才知道，記住給下次畫面用；沒連過的手機寫 Uniden（連接鈕一律寫 Uniden，用戶 2027-01-02）。R4 的設定跟 R8 分開備份，還原才不會寫錯機器
+const 機名 = () => 連?.示範 ? 'R8' : 連?.型號 || 存.讀('型號', null) || (存.讀('原始設定', null) ? 'R8' : 'Uniden'), 是R4 = () => /^R4w?$/.test(機名()), 原鍵 = () => 是R4() ? '原始設定R4' : '原始設定';
 const 已連 = () => 況 === '已連線' || 況 === '示範模式';
 E.行程 = 存.讀('行程', null); E.靜是我的 = Date.now() - 存.讀('我靜', 0) < 600e3; // 網頁被關掉前剛靜音過：重開後要接著管，不能當成是你按的
 const 存偏好 = () => 存.寫('偏好', E.偏好);
@@ -266,11 +266,11 @@ function 畫警報() {
   if (啞 && o.語音) 橫 = `<button class="橫" data-做="試音">語音沒有聲音，點這裡再試一次</button>${橫}`;
   放('.橫們', 橫);
   const 警 = !中斷 && s && !s.因 && s.mute === 1; 頁.classList.toggle('閃', !!(警 && o.閃爍 && E.要閃(s))); 頁.classList.toggle('黃', s?.band === 'Ka'); // K 閃紅、Ka 閃黃
-  const 未 = 況 === '未連線', 連鈕 = 已連() ? '' : 未 ? `<button class="鈕 主" data-做="連">連接 ${機名()}</button><button class="鈕" data-做="示範">看示範</button>` : '<button class="鈕" data-做="斷">取消</button>';
-  if (圖版) 放('.頂', 已連() ? '' : `<button class="上主" data-做="${未 ? '連' : '斷'}">${機圖}<span><b class="${斷於 && 未 ? '斷了' : ''}">${!未 ? 況 : 斷於 ? '剛剛斷了，請重新連接' : `連接 ${機名()}`}</b><small>${!未 ? `等 ${機名()} 回應，點這裡取消` : 斷於 ? `網頁 ${多久(Math.max(0, Date.now() - 斷於))}前被關掉，之後都沒有提醒` : '開機後點這裡'}</small></span></button>${未 && !斷於 ? '<button class="鈕" data-做="示範">看示範</button>' : ''}`); // 上方一整條像 R8 Companion，車速維持左下、回到我在右下（2027-01-02 用戶）
+  const 未 = 況 === '未連線', 連鈕 = 已連() ? '' : 未 ? `<button class="鈕 主" data-做="連">連接 Uniden</button><button class="鈕" data-做="示範">看示範</button>` : '<button class="鈕" data-做="斷">取消</button>';
+  if (圖版) 放('.頂', 已連() ? '' : `<button class="上主" data-做="${未 ? '連' : '斷'}">${機圖}<span><b class="${斷於 && 未 ? '斷了' : ''}">${!未 ? 況 : 斷於 ? '剛剛斷了，請重新連接' : `連接 Uniden`}</b><small>${!未 ? `等 ${機名()} 回應，點這裡取消` : 斷於 ? `網頁 ${多久(Math.max(0, Date.now() - 斷於))}前被關掉，之後都沒有提醒` : '開機後點這裡'}</small></span></button>${未 && !斷於 ? '<button class="鈕" data-做="示範">看示範</button>' : ''}`); // 上方一整條像 R8 Companion，車速維持左下、回到我在右下（2027-01-02 用戶）
   if (!已連()) { // 平常不寫說明文字，只有出事才寫；配對步驟在「R8 設定」頁
     const 事 = 未 ? `${斷於 && !圖版 ? `<div class="待 斷了">剛剛斷了，請重新連接</div><div style="margin-top:8px">網頁 ${多久(Math.max(0, Date.now() - 斷於))}前被關掉，之後都沒有提醒</div>` : ''}${E.行程?.靜地?.length ? `<button class="鈕" data-頁="紀錄" style="margin-top:10px">上一趟有 ${E.行程.靜地.length} 個地方沒叫，看有沒有學錯</button>` : ''}${雲.鑰 && 雲.幾天沒備() >= 3 ? `<p class="小"><span class="提">自動備份已經 ${雲.幾天沒備()} 天沒成功</span></p>` : ''}` : '';
-    放('.主區', 圖版 ? 事 : `${斷於 && 未 ? '' : `<div class="待" style="color:inherit">${未 ? `連接你的 ${機名()}` : 況}</div>`}${事}<div class="排" style="width:min(300px,100%);margin-top:14px">${連鈕}</div>`);
+    放('.主區', 圖版 ? 事 : `${斷於 && 未 ? '' : `<div class="待" style="color:inherit">${未 ? `連接你的 Uniden` : 況}</div>`}${事}<div class="排" style="width:min(300px,100%);margin-top:14px">${連鈕}</div>`);
   }
   else if (中斷) 放('.主區', `<div class="待 斷了">${機名()} 資料中斷</div><div style="margin-top:8px">現在看不出有沒有測速，請自己注意</div><div class="小" style="margin-top:8px">正在自動重新連線；一直沒好就把 ${機名()} 關掉再開</div>`);
   else if (圖版 && !s) 放('.主區', ''); // 沒訊號就不出現那一條，有訊號才出來（2027-01-02 用戶）
@@ -337,13 +337,13 @@ let 人們 = null, 人錯 = ''; // 車友名單，只有自己的手機看得到
 const 人卡 = () => (人們 ? 人們.map((x, i) => `<div class="行"><span>${安(x.n)}${x.off ? '（已停用）' : ''}<small>${x.c}，${x.phones ? `${x.phones} 支手機，最近 ${日時(x.last)}` : '還沒用過'}</small></span><button class="鈕" data-人="${i}">管理</button></div>`).join('') || '<div class="行 小">還沒有車友</div>' : `<div class="行 小">${人錯 ? 安(人錯) : '讀取中'}</div>`);
 const 更新人卡 = () => { const e = $('#人卡'); if (e) e.innerHTML = 人卡(); };
 async function 讀人() { if (!雲.鑰) return; try { 人們 = (await 雲.叫('/people')).list; 人錯 = ''; } catch (e) { 人錯 = e.message; } 更新人卡(); }
-const 邀請 = 碼 => `R8 中文版，你的通行碼：${碼}\n\nR4、R4w、R8、R8w 都可以用。\n\n1. iPhone 到 App Store 裝免費的 Bluefy\n2. 用 Bluefy 開 https://r8tw.pages.dev\n3. 輸入通行碼，再按「連接 R8／R4」\n\n開車時畫面要開著才會提醒。雷射警報預設關閉，需要的到「靜音」頁的「畫面」打開。這是自己做的測試版，僅供參考，請照速限開。通行碼一人一組，不要轉給別人。`;
+const 邀請 = 碼 => `R8 中文版，你的通行碼：${碼}\n\nR4、R4w、R8、R8w 都可以用。\n\n1. iPhone 到 App Store 裝免費的 Bluefy\n2. 用 Bluefy 開 https://r8tw.pages.dev\n3. 輸入通行碼，再按「連接 Uniden」\n\n開車時畫面要開著才會提醒。雷射警報預設關閉，需要的到「靜音」頁的「畫面」打開。這是自己做的測試版，僅供參考，請照速限開。通行碼一人一組，不要轉給別人。`;
 async function 給邀請(x) {
   const 答 = 問(`給${安(x.n)}的訊息`, `<textarea id="邀文" rows="9" readonly aria-label="給車友的訊息">${安(邀請(x.c))}</textarea>`, [['關閉', '', ''], ['複製', '主', '是']]);
   if (await 答 !== '是') return; try { await navigator.clipboard.writeText(邀請(x.c)); 說('已複製，到 LINE 貼上'); } catch { 說('沒辦法自動複製，請長按文字複製'); setTimeout(() => 給邀請(x), 1500); }
 }
 async function 管人(x) {
-  const 答 = await 問(安(x.n), `<p class="小">${x.c}<br>用過 ${x.phones} 支手機，最多 2 支。${x.off ? '已停用。' : `停用後，他下次連接 ${機名()} 就會被擋。`}</p>`, [['看邀請訊息', '主', '訊'], ['換手機（清掉用過的手機）', '', '換'], x.off ? ['恢復使用', '', '開'] : ['停用', '險', '停'], ['關閉', '', '']]);
+  const 答 = await 問(安(x.n), `<p class="小">${x.c}<br>用過 ${x.phones} 支手機，最多 2 支。${x.off ? '已停用。' : `停用後，他下次連接 Uniden 就會被擋。`}</p>`, [['看邀請訊息', '主', '訊'], ['換手機（清掉用過的手機）', '', '換'], x.off ? ['恢復使用', '', '開'] : ['停用', '險', '停'], ['關閉', '', '']]);
   if (答 === '訊') return 給邀請(x); if (!答) return;
   try { 人們 = (await 雲.叫('/person-set', { c: x.c, ...(答 === '換' ? { reset: true } : { off: 答 === '停' }) })).list; 更新人卡(); 說({ 換: '好了，請他用新手機輸入同一組通行碼', 開: '已恢復', 停: '已停用' }[答]); } catch (e) { 說(e.message); }
 }
@@ -351,13 +351,13 @@ async function 輸碼() { // 要在按鈕之外另外按一次連接：藍牙一
   const 因 = 通.因, 答 = 問('輸入通行碼', `${因 ? `<p class="提">${因}</p>` : ''}<input type="text" id="通碼" aria-label="通行碼" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">`, [['取消', '', ''], ['確定', '主', '是']]), 格 = $('#通碼');
   格.value = 通.證?.碼 ?? ''; 格.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); 框.close('是'); } }; 格.focus();
   if (await 答 !== '是') return; const 碼 = 找碼(格.value); if (!碼) return 說('通行碼是 8 個英文和數字'); 說('確認中');
-  const 果 = await 通.開通(碼); 說(果 === 'ok' ? `通行碼可以用，再按一次「連接 ${機名()}」` : 擋因[果] || '沒有網路，請再試一次');
+  const 果 = await 通.開通(碼); 說(果 === 'ok' ? `通行碼可以用，再按一次「連接 Uniden」` : 擋因[果] || '沒有網路，請再試一次');
 }
 const 更新雲卡 = () => { const e = $('#雲卡'); if (e) e.innerHTML = 雲卡(); };
 const 頁面 = {
   設定() {
-    if (!已連() || !blob) return `<h1>${機名()} 設定</h1>${句(`連上 ${機名()} 後，這裡會列出全部設定，改了直接寫進 ${機名()}。`)}<h2>第一次要先配對</h2>${句(`1. 把 R8 Companion 完全關掉，${機名()} 一次只能連一個。2. ${機名()} 按 MENU，找到 BT Pairing。3. 再按一次 MENU 啟動，回來按「連接 ${機名()}」。`)}<div class="排"><button class="鈕 主" data-做="連">連接 ${機名()}</button><button class="鈕" data-做="示範">看示範</button></div>`;
-    return `<h1>${機名()} 設定</h1><input type="search" id="搜" placeholder="找設定，例如：音量、K 頻、顏色" aria-label="找設定" value="${安(搜)}"><div id="設區"></div><p class="小" id="隱藏"></p>
+    if (!已連() || !blob) return `<h1>設定</h1>${句(`連上 ${機名()} 後，這裡會列出全部設定，改了直接寫進 ${機名()}。`)}<h2>第一次要先配對</h2>${句(`1. 把 R8 Companion 完全關掉，${機名()} 一次只能連一個。2. ${機名()} 按 MENU，找到 BT Pairing。3. 再按一次 MENU 啟動，回來按「連接 Uniden」。`)}<div class="排"><button class="鈕 主" data-做="連">連接 Uniden</button><button class="鈕" data-做="示範">看示範</button></div>`;
+    return `<h1>設定</h1><input type="search" id="搜" placeholder="找設定，例如：音量、K 頻、顏色" aria-label="找設定" value="${安(搜)}"><div id="設區"></div><p class="小" id="隱藏"></p>
     <h2>備份</h2><p class="小">${存.讀(原鍵(), null) ? '第一次連線時的設定已自動備份在這支手機（' + new Date(存.讀(原鍵()).時).toLocaleDateString('zh-TW') + '）。' : `連上真的 ${機名()} 後會自動備份原本的設定。`}</p><button class="鈕" data-做="還原" ${存.讀(原鍵(), null) ? '' : 'disabled'}>還原成一開始的設定</button>`;
   },
   靜音() {
@@ -397,7 +397,7 @@ const 圖示 = { 警報: '<path d="M12 20v-6M5 13a7 7 0 0 1 14 0M2 13a10 10 0 0 
 // 下面的選單平常收成一顆鈕，點開才列出來
 let 選開 = false, 例開 = false; // 例開＝地點頁的圖示說明，平常收成一顆按鈕（2027-01-02 用戶選 C）
 function 畫列() {
-  $('#列').innerHTML = `<div class="選面" id="選面" ${選開 ? '' : 'hidden'}>${Object.keys(圖示).map(k => `<button data-頁="${k}" ${k === 在 ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${圖示[k]}</svg>${k === '設定' ? `${機名()} 設定` : k}</button>`).join('')}<details><summary>網頁版本 ${網頁版}</summary><span>地圖 © OpenFreeMap © OpenMapTiles © OpenStreetMap</span></details></div>
+  $('#列').innerHTML = `<div class="選面" id="選面" ${選開 ? '' : 'hidden'}>${Object.keys(圖示).map(k => `<button data-頁="${k}" ${k === 在 ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${圖示[k]}</svg>${k}</button>`).join('')}<details><summary>網頁版本 ${網頁版}</summary><span>地圖 © OpenFreeMap © OpenMapTiles © OpenStreetMap</span></details></div>
    <div class="選排">${在 === '警報' ? '' : '<button class="選鈕" data-頁="警報">回警報</button>'}<button class="選鈕" data-做="選單" aria-expanded="${選開}" aria-controls="選面"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${選開 ? 'M6 6l12 12M18 6 6 18' : 'M4 7h16M4 12h16M4 17h16'}"/></svg>${選開 ? '關閉' : '選單'}</button>${在 === '警報' && !E.偏好.地圖 && !選開 ? '<button class="態 換圖" data-做="換版">地圖版</button>' : ''}</div>`; // 大字版右下角、跟地圖版的「大字版」同一個位置，按同一處來回切（2027-01-02 用戶）
 }
 // 地圖版警報頁後面的地圖：第一次用到才載，切到別頁只是蓋住
