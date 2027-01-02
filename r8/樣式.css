@@ -225,9 +225,8 @@ body.有景{--漸:#f2f2f7e6}.內縮 body.有景{--漸:#ebebeb}
 @media (prefers-color-scheme:light){.圖例{background:#fffffff5;box-shadow:0 2px 12px #0003}.圖例 span{background:none;box-shadow:none}}
 /* 訊號強度：斜切、等高的水藍色長格（2027-01-02 用戶給的參考圖）；靜音時灰色，閃黃時黑色才看得清楚 */
 :root{--格:#6fdcec}
-.強{height:32px;gap:5px;padding:0 5px;align-items:stretch}.圖警 .主區 .強{height:20px;gap:5px;padding:0 3px}.強 i,.圖警 .主區 .強 i,.次 .格 i{transform:skewX(-18deg);border-radius:3px}.次 .格{padding:0 3px}
+.強{height:24px;gap:5px;padding:0 5px;align-items:stretch}.圖警 .主區 .強{height:20px;gap:5px;padding:0 3px}.強 i,.圖警 .主區 .強 i,.次 .格 i{transform:skewX(-12deg)}main .強 i{border-radius:8px!important}main .次 .格 i{border-radius:6px}.次 .格{padding:0 3px}
 main .強 i.亮,main .次 .格 i.亮{background:var(--格)!important}main .強.靜 i.亮,main .靜了 .強 i.亮,main .靜了 .格 i.亮{background:#8e8e93!important}
 main.閃:not(.地圖版){--格:#a9f1fb}main.閃.黃:not(.地圖版) .強{--格:#000}
-@media (orientation:portrait){.警:has(.橫) .強{height:30px}}@media (orientation:portrait) and (max-height:760px){.警:has(.橫) .強{height:24px}}
-@media (orientation:landscape) and (max-height:520px){.強{height:26px}}
+@media (orientation:portrait){.警:has(.橫) .強{height:24px}}
 @media (prefers-color-scheme:light){:root{--格:#0aa3bd}}
