@@ -14,7 +14,7 @@ import { 來路, 層 } from './來路.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
 import { 通行證, 找碼, 擋因 } from './通行.js';
-const 網頁版 = '1/2-56'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-57'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -182,7 +182,7 @@ function 叮() { // 快到測速桿：兩聲，跟雷達的嗶聲不一樣
 let 超過 = false, 提示 = null, 提示們 = [];
 const 十 = g => Math.round(距離(E.pos, g) / 10) * 10;
 // 測速點提示條：左邊名稱、下面一行速限和補充，右邊放大的距離（2027-01-02 用戶要求重排，字不能斷在中間）
-const 點條 = (名, 副, 遠, 單 = '公尺', 紅 = false) => `<div class="橫 點 ${紅 ? '' : '藍'}"><div><div class="名">${安(名)}</div>${(t => t ? `<div class="副">${t}</div>` : '')(副.filter(Boolean).join('，').replace(/^((?:速限|限速) )(\d+)/, '$1<b class="限">$2</b>'))}</div><div class="遠"><b>${遠}</b> ${單}</div></div>`;
+const 點條 = (名, 副, 遠, 單 = '公尺', 紅 = false) => `<div class="橫 點 ${紅 ? '' : '藍'}"><div><div class="名">${安(名)}</div>${(t => t ? `<div class="副">${t}</div>` : '')(副.filter(Boolean).join('，').replace(/((?:^速限|^限速|慢車道) )(\d+)/g, '$1<b class="限">$2</b>'))}</div><div class="遠"><b>${遠}</b> ${單}</div></div>`;
 const 目標 = () => (E.pos && E.追.filter(t => !t.過頭).sort((a, b) => 距離(E.pos, a.g) - 距離(E.pos, b.g))[0]?.g) ?? 提示?.g ?? null; // 正在提醒哪個點：地圖要看得到它
 // 唸過、還沒開過去的都留著（停紅燈也不消失），先顯示測速的；同樣是測速就顯示最近的那個
 function 選提示() {
