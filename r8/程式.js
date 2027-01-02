@@ -14,7 +14,7 @@ import { 來路, 層 } from './來路.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
 import { 通行證, 找碼, 擋因 } from './通行.js';
-const 網頁版 = '1/2-67'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-68'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -77,7 +77,7 @@ function 收(種, b) {
   if (種 === '警報') (E.五格 = 是R4(), 事件(E.更新(解警報(解文(b), E.五格), Date.now())));
   else if (種 === '狀態') { const s = 解狀態(解文(b)); if (s) { 狀 = s; 車速來源(); } }
   else if (種 === '設定') {
-    if (b.length < 200) return; // 沒收完整就不用
+    if (b.length < 190) return; // 沒收完整就不用
     const 前 = blob; blob = b; 等設定.forEach(f => f()); 等設定.clear();
     if (!連?.示範 && !存.讀(原鍵(), null)) 存.寫(原鍵(), { 時: Date.now(), b: [...b] });
     if (在 === '設定' && (!前 || 前.some((x, i) => x !== b[i]))) 更新設定頁();
@@ -497,7 +497,7 @@ function 套用(d) {
   if (Array.isArray(d.頻率)) E.頻率 = d.頻率.filter(f => Number.isFinite(f?.mhz) && Number.isFinite(f.誤差) && Number.isFinite(f.次) && ['測速', '干擾'].includes(f.類) && ['我', '匯入'].includes(f.源) && 頻.includes(f.band));
   if (Array.isArray(d.紀錄)) E.紀錄 = 展紀錄(d.紀錄).filter(r => ['時', '秒', '峰'].every(k => Number.isFinite(r?.[k])) && [r.band, r.因 ?? ''].every(t => typeof t === 'string' && !/[<>&"]/.test(t))).slice(0, 紀錄上限);
   for (const k in 預設) if (!Object.entries(新預設).some(([v, a]) => a.includes(k) && !(d.版 >= v)) && typeof d.偏好?.[k] === typeof 預設[k]) E.偏好[k] = d.偏好[k];
-  for (const k of ['原始設定', '原始設定R4']) if (!存.讀(k, null) && Number.isFinite(d[k]?.時) && Array.isArray(d[k].b) && d[k].b.length >= 200) 存.寫(k, d[k]);
+  for (const k of ['原始設定', '原始設定R4']) if (!存.讀(k, null) && Number.isFinite(d[k]?.時) && Array.isArray(d[k].b) && d[k].b.length >= 190) 存.寫(k, d[k]);
   存偏好(); 存資料(); 畫();
 }
 async function 雲選() { // 選哪一天的備份。回傳有沒有還原

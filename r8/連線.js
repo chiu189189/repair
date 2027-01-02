@@ -3,8 +3,8 @@ import { UUID } from './核心.js';
 const 等 = ms => new Promise(r => setTimeout(r, ms));
 const 文 = s => new TextEncoder().encode(s);
 
-// 藍牙名稱 R4W@9A、版本 R4W/143/… → R4w。R4、R8 系列的藍牙協定一樣；R4 沒有方向、強度只有 5 格
-export const 認型 = s => { const m = /^(R[48])(W?)(?=[@/]|$)/i.exec((s || '').trim()); return m ? m[1].toUpperCase() + m[2].toLowerCase() : ''; };
+// 後面帶 NZ／EU／IL 的是外銷版，照同機型處理。藍牙名稱 R4W@9A、版本 R4W/143/… → R4w。R4、R8 系列的藍牙協定一樣；R4 沒有方向、強度只有 5 格
+export const 認型 = s => { const m = /^(R[48])(W?)(?:NZ|EU|IL)?(?=[@/]|$)/i.exec((s || '').trim()); return m ? m[1].toUpperCase() + m[2].toLowerCase() : ''; };
 
 export class 藍牙 {
   constructor(收, 狀況) { this.收 = 收; this.狀況 = 狀況; this.隊 = Promise.resolve(); this.要連 = false; }

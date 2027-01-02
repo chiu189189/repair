@@ -50,7 +50,8 @@ const R4少 = { 103: 5, 180: 6, 67: 2, ...Object.fromEntries([141, 145, 149, 153
 const R4無 = new Set([6, 79, 54, 55, 56, 57, 58, 177, 178, 179, 182, 183, 184, 185, 142, 146, 150, 154, 158, 162, 166, 170, 209, 213, ...Array.from({ length: 20 }, (_, i) => 118 + i)]);
 export const 顯格 = (n, 是R4) => 是R4 ? Math.round((n + .2) / 1.6) : n; // 換算過的 8 格變回 R4 機器上的 5 格，只用在顯示
 export const 機設 = (d, 是R4) => !是R4 ? d : R4無.has(d.w) ? null : R4少[d.w] ? { ...d, o: d.o.slice(0, R4少[d.w]) } : d.w === 208 || d.w === 212 ? { ...d, o: d.o.slice(0, 3), 鎖: true, t: 'R4 的選項還在確認，請直接在機器上改' } : d;
-export const 讀設定 = (blob, d) => d.hz ? (blob[d.r] === 255 ? null : blob[d.r] * 256 + blob[d.r + 1]) : (blob[d.r] === 255 || blob[d.r] === undefined ? null : blob[d.r]);
+// 舊韌體沒有後面的項目，資料會比較短：讀不到一律當沒有，不能算出 NaN 又寫回機器
+export const 讀設定 = (blob, d) => d.hz ? (blob[d.r] === 255 || blob[d.r + 1] === undefined ? null : blob[d.r] * 256 + blob[d.r + 1]) : (blob[d.r] === 255 || blob[d.r] === undefined ? null : blob[d.r]);
 export function 設定指令(d, v) {
   if (d.act) v = 1;
   else {
