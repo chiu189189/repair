@@ -5,29 +5,33 @@ import { 載圖, 限速圖 } from './點圖.js';
 M.setWorkerUrl(new URL('./地圖/maplibre-gl-worker.js', import.meta.url).href);
 // 鏡頭和顏色照 R8 Companion 的截圖量的（2027-01-02 用戶要一樣；用 9 個路口反推）：斜 53 度、視野 30 度（855px 高的畫面）、停著時 16.77 級
 const 斜 = 53, 視距 = 1600, 級 = [16.77, 16.17, 15.47];
-const 填 = { background: '#3f4f66', water: '#1f4a63', landuse_residential: '#3f4f66', landcover_wood: '#2b5a53', landuse_park: '#285d57' };
+// 兩套顏色，跟手機的淺色／深色模式走
+const 深配 = { 填: { background: '#3f4f66', water: '#1f4a63', landuse_residential: '#3f4f66', landcover_wood: '#2b5a53', landuse_park: '#285d57' }, 小路: '#2f3744', 大路: '#2b323e', 邊: '#262d38', 機場: '#4a5b74', 河: '#1f4a63', 鐵: null, 字: '#fff', 暈: '#1d2638', 房: '#556b8f', 公園: '#285d57', 草: '#315853', 店字: ['#ffae78', '#f3df85', '#9be29a', '#d3d8e0'] };
+const 淺配 = { 填: { background: '#e4e8ee', water: '#a6cfe8', landuse_residential: '#e4e8ee', landcover_wood: '#bddcb9', landuse_park: '#b9deb6' }, 小路: '#ffffff', 大路: '#ffffff', 邊: '#aeb8c8', 機場: '#cfd7e3', 河: '#a6cfe8', 鐵: '#b4bcc9', 字: '#1f2937', 暈: '#ffffff', 房: '#c3cede', 公園: '#b9deb6', 草: '#cde5c8', 店字: ['#a34700', '#6e5a00', '#1d6b2a', '#4b5563'] };
 const 食 = ['restaurant', 'fast_food', 'cafe', 'bar', 'beer', 'bakery', 'ice_cream'], 店 = ['shop', 'grocery', 'clothing_store', 'hairdresser', 'fuel', 'car', 'alcohol_shop', 'laundry'], 園 = ['park', 'garden', 'playground'], 灰 = ['school', 'college', 'hospital', 'place_of_worship', 'town_hall', 'police', 'post', 'library', 'bank', 'lodging', 'stadium', 'railway'];
-async function 樣式() {
+async function 樣式(淺) {
+  const 配 = 淺 ? 淺配 : 深配, 填 = 配.填;
   const r = await fetch('https://tiles.openfreemap.org/styles/dark'); if (!r.ok) throw new Error('地圖樣式 ' + r.status); const s = await r.json();
   s.layers = s.layers.filter(l => l.id !== 'building' && !/boundary/.test(l.id));
   for (const l of s.layers) {
     l.paint ??= {};
     if (填[l.id]) l.paint[l.type === 'background' ? 'background-color' : 'fill-color'] = 填[l.id];
-    if (/highway_(minor|path)/.test(l.id)) l.paint['line-color'] = '#2f3744';
-    if (/highway_(major|motorway)_(inner|subtle)/.test(l.id)) l.paint['line-color'] = '#2b323e';
-    if (l['source-layer'] === 'aeroway') l.paint[l.type === 'fill' ? 'fill-color' : 'line-color'] = '#4a5b74'; // 機場跑道原本全黑，看起來像車子的影子
+    if (/highway_(minor|path)/.test(l.id)) l.paint['line-color'] = 配.小路;
+    if (/highway_(major|motorway)_(inner|subtle)/.test(l.id)) l.paint['line-color'] = 配.大路;
+    if (l['source-layer'] === 'aeroway') l.paint[l.type === 'fill' ? 'fill-color' : 'line-color'] = 配.機場; // 機場跑道原本全黑，看起來像車子的影子
     if (l.id === 'highway_path') delete l.paint['line-dasharray'];
-    if (l.id === 'waterway') l.paint['line-color'] = '#1f4a63';
-    if (/casing/.test(l.id)) l.paint['line-color'] = '#262d38';
+    if (l.id === 'waterway') l.paint['line-color'] = 配.河;
+    if (/casing/.test(l.id)) l.paint['line-color'] = 配.邊;
+    if (配.鐵 && /^(railway|road_)/.test(l.id) && l.type !== 'symbol') l.paint[l.type === 'fill' ? 'fill-color' : 'line-color'] = /dashline/.test(l.id) ? '#fff' : 配.鐵;
     if (l.type === 'symbol' && l.layout?.['text-field']) {
       l.layout['text-field'] = ['coalesce', ['get', 'name:zh-Hant'], ['get', 'name']]; if (/highway_name/.test(l.id)) l.layout['text-size'] = 12.5;
-      Object.assign(l.paint, { 'text-color': '#fff', 'text-halo-color': '#1d2638', 'text-halo-width': 1.5 });
+      Object.assign(l.paint, { 'text-color': 配.字, 'text-halo-color': 配.暈, 'text-halo-width': 1.5 });
     }
   }
   const 字 = s.layers.findIndex(l => l.type === 'symbol' && /highway_name/.test(l.id)), 字型 = s.layers[字]?.layout?.['text-font'] ?? ['Noto Sans Regular'];
-  s.layers.splice(字 < 0 ? s.layers.length : 字, 0, { id: '房', type: 'fill-extrusion', source: '房', minzoom: 14.5, paint: { 'fill-extrusion-color': '#556b8f', 'fill-extrusion-height': ['get', '高'], 'fill-extrusion-base': ['get', '底'], 'fill-extrusion-opacity': 1 } });
-  s.layers.splice(1, 0, { id: '草', type: 'fill', source: 'openmaptiles', 'source-layer': 'landcover', filter: ['match', ['get', 'class'], ['grass', 'farmland'], true, false], paint: { 'fill-color': ['match', ['get', 'subclass'], ['park', 'garden'], '#285d57', '#315853'] } });
-  s.layers.push({ id: '店家', type: 'symbol', source: 'openmaptiles', 'source-layer': 'poi', minzoom: 15.6, filter: ['all', ['has', 'name'], ['match', ['get', 'class'], [...食, ...店, ...園, ...灰], true, false]], layout: { 'icon-image': ['match', ['get', 'class'], 食, '食', 店, '店', 園, '園', '灰'], 'icon-size': .78, 'text-field': ['coalesce', ['get', 'name:zh-Hant'], ['get', 'name']], 'text-font': 字型, 'text-size': 11.5, 'text-variable-anchor': ['left', 'right'], 'text-radial-offset': 1.05, 'text-max-width': 20, 'symbol-sort-key': ['get', 'rank'] }, paint: { 'text-color': ['match', ['get', 'class'], 食, '#ffae78', 店, '#f3df85', 園, '#9be29a', '#d3d8e0'], 'text-halo-color': '#1d2638', 'text-halo-width': 1.5 } });
+  s.layers.splice(字 < 0 ? s.layers.length : 字, 0, { id: '房', type: 'fill-extrusion', source: '房', minzoom: 14.5, paint: { 'fill-extrusion-color': 配.房, 'fill-extrusion-height': ['get', '高'], 'fill-extrusion-base': ['get', '底'], 'fill-extrusion-opacity': 1 } });
+  s.layers.splice(1, 0, { id: '草', type: 'fill', source: 'openmaptiles', 'source-layer': 'landcover', filter: ['match', ['get', 'class'], ['grass', 'farmland'], true, false], paint: { 'fill-color': ['match', ['get', 'subclass'], ['park', 'garden'], 配.公園, 配.草] } });
+  s.layers.push({ id: '店家', type: 'symbol', source: 'openmaptiles', 'source-layer': 'poi', minzoom: 15.6, filter: ['all', ['has', 'name'], ['match', ['get', 'class'], [...食, ...店, ...園, ...灰], true, false]], layout: { 'icon-image': ['match', ['get', 'class'], 食, '食', 店, '店', 園, '園', '灰'], 'icon-size': .78, 'text-field': ['coalesce', ['get', 'name:zh-Hant'], ['get', 'name']], 'text-font': 字型, 'text-size': 11.5, 'text-variable-anchor': ['left', 'right'], 'text-radial-offset': 1.05, 'text-max-width': 20, 'symbol-sort-key': ['get', 'rank'] }, paint: { 'text-color': ['match', ['get', 'class'], 食, 配.店字[0], 店, 配.店字[1], 園, 配.店字[2], 配.店字[3]], 'text-halo-color': 配.暈, 'text-halo-width': 1.5 } });
   s.light = { anchor: 'viewport', color: '#fff', intensity: .38 }; // 屋頂亮、側面暗，才有立體感
   s.sources.房 = { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, maxzoom: 15, buffer: 8, tolerance: .2 };
   s.layers.splice(1, 0, { id: '房料', type: 'fill', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14, paint: { 'fill-opacity': 0 } }); // 看不見，只是讓地圖把房子資料載進來
@@ -39,8 +43,13 @@ async function 樣式() {
 }
 export class 景 {
   constructor(el, { 拖, 壞 }) { this.el = el; this.拖 = 拖; this.壞 = 壞; this.跟 = true; this.向 = 0; this.好 = false; }
-  async 開(中) {
-    this.圖 = new M.Map({ container: this.el, style: await 樣式(), center: [中.lng, 中.lat], zoom: 級[0], pitch: 斜, maxPitch: 65, attributionControl: false, fadeDuration: 0, pixelRatio: Math.min(2, devicePixelRatio) });
+  async 換色(淺) { // 手機切換淺色／深色：只換顏色，地圖不用重載
+    if (this.淺 === 淺) return; this.淺 = 淺;
+    try { const s = await 樣式(淺); if (this.淺 !== 淺 || !this.圖) return; for (const l of s.layers) if (this.圖.getLayer(l.id)) for (const k in l.paint) if (/color/.test(k)) this.圖.setPaintProperty(l.id, k, l.paint[k]); } catch (e) { console.log('地圖換色', e); this.淺 = !淺; }
+  }
+  async 開(中, 淺 = false) {
+    this.淺 = 淺;
+    this.圖 = new M.Map({ container: this.el, style: await 樣式(淺), center: [中.lng, 中.lat], zoom: 級[0], pitch: 斜, maxPitch: 65, attributionControl: false, fadeDuration: 0, pixelRatio: Math.min(2, devicePixelRatio) });
     this.圖.on('error', e => { console.log('地圖', e.error?.message); if (!this.好) this.壞(); });
     this.圖.on('load', async () => { this.有圖 = await 載圖(); for (const k in this.有圖) this.加圖(k, this.有圖[k]); this.好 = true; if (this.點料) this.放點(this.點料); this.壞(false); });
     this.圖.on('sourcedata', e => { if (e.sourceId === 'openmaptiles' && e.tile) this.等蓋(); }); this.圖.on('moveend', () => { const c = this.圖.getCenter(); if (!this.蓋在 || c.distanceTo(this.蓋在) > 300) this.等蓋(); });

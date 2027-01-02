@@ -156,4 +156,44 @@ main.閃.黃:not(.地圖版) .次>div{background:#000c}
 
 /* 圖例多一種後會排到三行，定位鈕移到圖例下面才不會蓋住（2027-01-02） */
 .圖框 .找我{top:calc(env(safe-area-inset-top) + 118px)}
-nav .選面 details{grid-column:1/-1;text-align:center;color:var(--灰);font-size:11px;margin:0;padding:0;border:0;background:none}nav .選面 summary{display:block;list-style:none;padding:4px;min-height:0;font-size:14px;font-weight:600;color:var(--黃)}nav .選面 summary::after{content:none}nav .選面 summary::-webkit-details-marker{display:none}
+nav .選面 details{grid-column:1/-1;text-align:center;color:var(--灰);font-size:11px;margin:0;padding:0;border:0;background:none}nav .選面 summary{display:block;background:none;list-style:none;padding:4px;min-height:0;font-size:14px;font-weight:600;color:var(--黃)}nav .選面 summary::after{content:none}nav .選面 summary::-webkit-details-marker{display:none}
+/* 地圖版：車速、回到我跟「選單」排同一條底線（2027-01-02 用戶）。地圖頁的資訊區往下鋪到底，選單浮在上面，漸層改畫在資訊區的底 */
+body.有景 nav{position:absolute;left:0;right:0;bottom:0;pointer-events:none;background:none!important}body.有景 nav button,body.有景 nav .選面{pointer-events:auto}
+body.有景{--漸:#0b0f18d9}.內縮 body.有景{--漸:#1a1a1a}
+main.地圖版{background:linear-gradient(transparent,var(--漸)) 0 100%/100% 96px no-repeat;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+.圖警 .尾{order:1;margin-bottom:8px}.圖警 .尾:empty{margin:0}.圖警 .底{order:2;margin-bottom:0}
+body:has(.選面:not([hidden])) .圖警 :is(.底,.尾){visibility:hidden}
+@media (orientation:portrait){.內縮 main.地圖版{padding-bottom:max(8px,min(14px,env(safe-area-inset-bottom)))}.圖警 .速{min-width:0;width:104px;padding:9px 6px}.圖警 .速 .數{font-size:42px}}
+@media (orientation:portrait) and (max-width:374px){.圖警 .速{width:84px}.圖警 .速 .數{font-size:34px}.有景 .選鈕{min-width:112px;padding:0 14px}}
+@media (orientation:landscape) and (max-height:520px){main.地圖版{padding-bottom:calc(4px + env(safe-area-inset-bottom))}.圖警 .底{bottom:calc(4px + env(safe-area-inset-bottom))}.圖警 .尾{bottom:calc(46px + env(safe-area-inset-bottom));margin:0}}
+:root{color-scheme:light dark}
+/* 淺色模式（2027-01-02 用戶要跟系統走）：上面整份是深色，這裡只換顏色；改了上面的顏色，這裡也要看一下 */
+@media (prefers-color-scheme:light){
+:root{--綠:#12752b;--紅:#d3200f;--黃:#7a5600;--藍:#0a5fc2;--灰:#606067;--底:#fff;--線:#dcdce1}
+html,body{background:#f2f2f7;color:#111}nav{background:#f2f2f7}
+.內縮{--底:#fff;--線:#dcdce1}.內縮,.內縮 body,.內縮 nav{background:#ebebeb}
+.選鈕{background:#ffffffe6;color:#111;border-color:#0003}
+.選面{background:#f7f7faf7;box-shadow:0 10px 40px #0004}.選面 button{background:#e5e5ea;color:#111}
+.鈕,.態{background:#dedee4;color:#111}.鈕.主{background:#0a5fc2;color:#fff}.鈕.險{background:#ffdfdb;color:#a81e12}
+.態.好{background:#35e04a;color:#00220a}.態.斷{background:#d3200f;color:#fff}.態.靜{background:#ffd60a;color:#2a2200}.主區 .待.斷了{color:#c4271b}
+.資{color:#3a3a40}.橫{background:#ffdfdb;color:#8f1a10}.橫.藍{background:#d6e8ff;color:#0b4a8a}
+.強 i{background:#d3d3da}.細{background:#d3d3da}.次>div{background:#fff}.次 span{color:#111}.次 .格 i{background:#cdd3e0}
+.K,.雷射,.超{color:#c81e0e}.提{color:#944a00}.他{color:#7d2cc0}.靜了{color:#66666d!important}
+select,input[type=number],input[type=text],input[type=search],#頻文{color:#111;background:#f0f0f4;border-color:#b9b9c0}
+input[type=checkbox]{background:#b4b4bb}input[type=checkbox]:checked{background:#30b94a}
+.內縮 .鈕:not(.主,.險,.選),.內縮 .態:not(.好,.斷,.靜),.內縮 select,.內縮 input:not([type=checkbox]),.內縮 .卡 input:not([type=checkbox]),.內縮 .卡 select,.內縮 .卡 .鈕:not(.主,.險,.選){background-color:#e6e6eb}.內縮 .強 i,.內縮 .細{background:#cfcfd6}.內縮 .次>div{background:#fff}
+#圖{background:#ddd}.leaflet-tile-pane{filter:none}.圖例 span,.往設,.找我{background:#fffffff0;color:#111;box-shadow:0 1px 5px #0003}
+#圖::before{background:linear-gradient(#f2f2f7,#f2f2f700)}.內縮 #圖::before{background:linear-gradient(#ebebeb,#ebebeb00)}
+#訊息 span{background:#1c1c1e;color:#fff}dialog{color:#111}dialog::backdrop{background:#0006}
+body:has(main.閃:not(.地圖版)) .尾{color:var(--字,#fff)}.分,.行 small.分.測速{color:#8a4b00}.分.干擾,.主區 .分 small,.行 small.分{color:#5c5c63}
+.leaflet-tooltip.訊字{background:#fffffff0;color:#111}
+#景{background:#e4e8ee}#景::after{background:linear-gradient(#fffc,#fff0)}.內縮 #景::after{background:linear-gradient(#ebebeb,#ebebeb00)}
+body.有景{--漸:#f2f2f7e6}.內縮 body.有景{--漸:#ebebeb}
+.圖警 .態{box-shadow:0 2px 8px #0003}.圖警 .換{background:#fffffff0;color:#0a5fc2}
+.圖警 .資,.圖警 .尾{color:#1f2937;text-shadow:0 0 3px #fff,0 0 6px #fff}
+.頂{background:linear-gradient(100deg,#fffffff2,#eaf1fff2);box-shadow:0 4px 18px #0003}.上主,.內縮 .上主,.上主 small{color:#111}.上主 b.斷了{color:#c4271b}.頂 .鈕{background:#dfe6f3}
+.圖警 .操 .鈕,.內縮 .圖警 .操 .鈕{background:#fffffff0;color:#111;box-shadow:0 2px 10px #0003}
+.條{background:#fffffff2;box-shadow:0 4px 18px #0003}.速{background:#fffffff0;box-shadow:0 4px 18px #0003}.速 .小,.圖警 .主區 .小{color:#505a6b}.圖警 .橫{box-shadow:0 2px 10px #0003}
+.圖警 .主區 .強 i,.內縮 .圖警 .主區 .強 i{background:#cdd3e0}.圖警 .主區 .因{color:#111}.圖警 .次>div,.內縮 .圖警 .次>div{background:#eef1f7}
+.閃 .圖警 .條{background:#ffffffe0}main.地圖版.閃{--字:#111}main.閃.黃:not(.地圖版) .次>div{background:#fffc}
+}

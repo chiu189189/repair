@@ -12,7 +12,7 @@ import { 噪音點, 噪音路 } from './噪音點.js';
 import { 測速路 } from './測速路.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
-const 網頁版 = '1/2-25'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-26'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -248,7 +248,7 @@ function 畫警報() {
   if (圖版) 放('.頂', 已連() ? '' : `<button class="上主" data-做="${未 ? '連' : '斷'}">${機圖}<span><b class="${斷於 && 未 ? '斷了' : ''}">${!未 ? 況 : 斷於 ? '剛剛斷了，請重新連接' : '連接 R8'}</b><small>${!未 ? '等 R8 回應，點這裡取消' : 斷於 ? `網頁 ${多久(Math.max(0, Date.now() - 斷於))}前被關掉，之後都沒有提醒` : '開機後點這裡'}</small></span></button>${未 && !斷於 ? '<button class="鈕" data-做="示範">看示範</button>' : ''}`); // 上方一整條像 R8 Companion，車速維持左下、回到我在右下（2027-01-02 用戶）
   if (!已連()) { // 平常不寫說明文字，只有出事才寫；配對步驟在「R8 設定」頁
     const 事 = 未 ? `${斷於 && !圖版 ? `<div class="待 斷了">剛剛斷了，請重新連接</div><div style="margin-top:8px">網頁 ${多久(Math.max(0, Date.now() - 斷於))}前被關掉，之後都沒有提醒</div>` : ''}${E.行程?.靜地?.length ? `<button class="鈕" data-頁="紀錄" style="margin-top:10px">上一趟有 ${E.行程.靜地.length} 個地方沒叫，看有沒有學錯</button>` : ''}${雲.鑰 && 雲.幾天沒備() >= 3 ? `<p class="小"><span class="提">自動備份已經 ${雲.幾天沒備()} 天沒成功</span></p>` : ''}` : '';
-    放('.主區', 圖版 ? 事 : `${斷於 && 未 ? '' : `<div class="待" style="color:#fff">${未 ? '連接你的 R8' : 況}</div>`}${事}<div class="排" style="width:min(300px,100%);margin-top:14px">${連鈕}</div>`);
+    放('.主區', 圖版 ? 事 : `${斷於 && 未 ? '' : `<div class="待" style="color:inherit">${未 ? '連接你的 R8' : 況}</div>`}${事}<div class="排" style="width:min(300px,100%);margin-top:14px">${連鈕}</div>`);
   }
   else if (中斷) 放('.主區', `<div class="待 斷了">R8 資料中斷</div><div style="margin-top:8px">現在看不出有沒有測速，請自己注意</div><div class="小" style="margin-top:8px">正在自動重新連線；一直沒好就把 R8 關掉再開</div>`);
   else if (圖版 && !s) 放('.主區', '<div class="待">目前沒有訊號</div>');
@@ -299,7 +299,7 @@ const 誤報列 = () => { // 近的排前面
 };
 const 圖類 = g => g.名 === '區間測速' ? '區間' : g.類; // 提醒開關跟固定測速同一個，只有地圖上分開
 const 色 = { 固定: '#ff9500', 區間: '#00b3a9', 區終: '#00b3a9', 移動: '#ffd60a', 紅燈: '#ff5fa2', 科技: '#4fb4ff', 違停: '#4fb4ff', 噪音: '#a06bff' }, 數類 = 類 => E.執法點.filter(g => g.類 === 類).length, 數路 = 類 => E.路段.filter(z => z.類 === 類).length;
-const 標 = s => { const 判 = E.判斷(s); if (判 && (判.名 === '像自動門' || 判.名 === '像旁邊的車')) return { ...判, 標: 判.名 }; const c = E.分類(s); return c && { ...c, 標: c.桿 ? '固定桿頻率符合' : `疑似${c.類}` }; };
+const 標 = s => { const 判 = E.判斷(s); if (判?.標) return 判; if (判 && (判.名 === '像自動門' || 判.名 === '像旁邊的車')) return { ...判, 標: 判.名 }; const c = E.分類(s); return c && { ...c, 標: c.桿 ? '固定桿頻率符合' : `疑似${c.類}` }; };
 const 判字 = r => { const c = E.判斷(r, r.lat != null ? r : null); return r.band === '雷射' ? '' : c ? `<small class="分 ${c.類}">判斷：${安(c.名)}（${安(c.由)}）</small>` : '<small>判斷：還不確定</small>'; };
 const 靜地列 = () => (E.行程?.靜地 ?? []).map((x, i) => { const k = E.鎖點.find(k => k.id === x.id && k.鎖); return `<div class="行 靜地"><span>${安(x.band)} ${(x.mhz / 1000).toFixed(3)}<small>${new Date(x.時).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })}　${x.手動 ? '你按的誤報' : '自動學會'}　最強 ${+x.峰} 格${x.次 > 1 ? `　${+x.次} 次` : ''}</small></span><div class="報"><button class="鈕" data-看="${i}">看地圖</button>${k ? `<button class="鈕 險" data-錯="${安(x.id)}">學錯了，恢復</button>` : `<span class="小">${x.解 ? `已自己解開：${安(x.解)}` : '下次會叫'}</span>`}</div></div>`; }).join('');
 const 日時 = t => new Date(t).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -353,13 +353,14 @@ function 畫列() {
 }
 // 地圖版警報頁後面的地圖：第一次用到才載，切到別頁只是蓋住
 let 景 = null, 景況 = '';
+const 淺色 = matchMedia('(prefers-color-scheme: light)'); // 畫面顏色在 樣式.css 最下面；這裡只管地圖
 async function 開景() {
   const 用 = 在 === '警報' && E.偏好.地圖; document.body.classList.toggle('有景', 用); 頁.classList.toggle('地圖版', 用); if (!用) return;
   開GPS(); if (景) { 景點(); 景走(); return; }
   if (景況 === '載') return; 景況 = '載';
   try {
     const { 景: C } = await import('./景.js'), c = new C($('#景圖'), { 拖: () => { 景況 = c.跟 ? '' : '拖開'; if (在 === '警報') 畫警報(); }, 壞: (是 = true) => { if (是) 景況 = '壞'; else if (景況 === '壞') 景況 = ''; } });
-    await c.開(我 ?? { lat: 24.2, lng: 120.55 }); 景 = c; 景況 = ''; 景點(); 景走();
+    await c.開(我 ?? { lat: 24.2, lng: 120.55 }, 淺色.matches); 景 = c; 景況 = ''; 景點(); 景走(); 淺色.onchange = () => 景?.換色(淺色.matches); if (c.淺 !== 淺色.matches) 景.換色(淺色.matches);
   } catch (e) { console.log('地圖載不到', e); 景況 = '壞'; setTimeout(() => { if (景況 === '壞' && !景) 開景(); }, 20000); } // 沒網路：過一會再試
 }
 // 直接畫在畫布上的圖示：三千多點各放一個網頁元件手機會卡。縮到看整個城市時改回圓點，不然全疊在一起
