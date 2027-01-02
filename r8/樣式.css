@@ -149,7 +149,7 @@ main.閃:not(.地圖版){background:none}body:has(main.閃:not(.地圖版)){back
 main.地圖版.閃{background:none}.閃 .圖警 .條{background:#0a1228b8}
 main.閃{--字:#fff}main.閃.黃:not(.地圖版){--字:#000}
 main.閃 .主區,main.閃 .主區 div,main.閃 .主區 span,main.閃 .主區 b,main.閃 .主區 small,main.閃:not(.地圖版) .頭 .數,main.閃:not(.地圖版) .小,main.閃:not(.地圖版) .資{color:var(--字)}
-main.閃:not(.地圖版) .強 i,.內縮 main.閃:not(.地圖版) .強 i,main.閃 .細,.內縮 main.閃 .細{background:#0005}main.閃:not(.地圖版) .強 i[style*=background],main.閃 .細 b{background:var(--字)!important}
+main.閃:not(.地圖版) .強 i,.內縮 main.閃:not(.地圖版) .強 i,main.閃 .細,.內縮 main.閃 .細{background:#0005}main.閃 .細 b{background:var(--字)!important}
 main.閃.黃:not(.地圖版) .次>div{background:#000c}
 .靜地 .報{display:flex;align-items:center;gap:10px}.靜地 .報 .鈕{flex:none;white-space:nowrap}.靜地 .報 .小{flex:1;min-width:0;margin:0}
 /* 換行要齊：訊息兩行時平均分，說明文字最後一行不要只剩一兩個字 */
@@ -223,3 +223,11 @@ body.有景{--漸:#f2f2f7e6}.內縮 body.有景{--漸:#ebebeb}
 .圖例 span{background:none;box-shadow:none;padding:0;gap:6px;font-size:14px;white-space:nowrap}.圖例 svg{width:20px;height:20px;flex:none}.圖例 i{width:12px;height:12px;margin:0 4px;flex:none}
 @media (max-width:385px){.圖例{gap:10px 4px;padding:12px 10px}.圖例 span{font-size:13px;gap:4px}}@media (max-width:350px){.圖例{grid-template-columns:repeat(2,auto)}}
 @media (prefers-color-scheme:light){.圖例{background:#fffffff5;box-shadow:0 2px 12px #0003}.圖例 span{background:none;box-shadow:none}}
+/* 訊號強度：斜切、等高的水藍色長格（2027-01-02 用戶給的參考圖）；靜音時灰色，閃黃時黑色才看得清楚 */
+:root{--格:#6fdcec}
+.強{height:32px;gap:5px;padding:0 5px;align-items:stretch}.圖警 .主區 .強{height:20px;gap:5px;padding:0 3px}.強 i,.圖警 .主區 .強 i,.次 .格 i{transform:skewX(-18deg);border-radius:3px}.次 .格{padding:0 3px}
+main .強 i.亮,main .次 .格 i.亮{background:var(--格)!important}main .強.靜 i.亮,main .靜了 .強 i.亮,main .靜了 .格 i.亮{background:#8e8e93!important}
+main.閃:not(.地圖版){--格:#a9f1fb}main.閃.黃:not(.地圖版) .強{--格:#000}
+@media (orientation:portrait){.警:has(.橫) .強{height:30px}}@media (orientation:portrait) and (max-height:760px){.警:has(.橫) .強{height:24px}}
+@media (orientation:landscape) and (max-height:520px){.強{height:26px}}
+@media (prefers-color-scheme:light){:root{--格:#0aa3bd}}
