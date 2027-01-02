@@ -41,11 +41,31 @@ async function 樣式(淺) {
     { id: '點圖', type: 'symbol', source: '點', minzoom: 11, filter: ['has', '圖'], layout: { 'icon-image': ['get', '圖'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 12, .5, 16, 1.5], 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
   return s;
 }
+const 刷色 = (m, s) => { for (const l of s.layers) if (m.getLayer(l.id)) for (const k in l.paint) if (/color/.test(k)) m.setPaintProperty(l.id, k, l.paint[k]); };
+// 地點頁的底圖：同一套向量地圖，平的、朝北，墊在 Leaflet 底下跟著它動（2027-01-02 用戶嫌原本的圖片地圖糊）。點、標籤、手勢都還是 Leaflet 管。載不到就叫 壞()，改用圖片地圖
+export async function 底圖(圖, 框, 淺色, 壞) {
+  let 走了 = false, 好 = false, m = null, 鐘; const d = document.createElement('div'); d.style.cssText = 'position:absolute;inset:0;z-index:0;pointer-events:none';
+  const 收 = () => { 走了 = true; clearTimeout(鐘); 圖.off('move', 跟); 圖.off('zoomanim', 縮); 圖.off('unload', 收); 淺色.removeEventListener('change', 換); m?.remove(); m = null; d.remove(); };
+  const 敗 = e => { if (走了 || 好) return; console.log('地點底圖', e?.message ?? e); 收(); 壞(); };
+  const 位 = () => { const c = 圖.containerPointToLatLng(圖.getSize().divideBy(2)); return { center: [c.lng, c.lat], zoom: 圖.getZoom() - 1 }; }; // 不用 getCenter：剛好拖回原位時它會給舊的中心。 圖片地圖一格 256、向量 512，差一級
+  const 跟 = () => { if (!m) return; m.jumpTo(位()); if (好) m.redraw(); }; // 馬上重畫，點和路才不會前後差一格
+  const 縮 = e => m?.easeTo({ center: [e.center.lng, e.center.lat], zoom: e.zoom - 1, duration: 250, easing: t => 1 - (1 - t) ** 3, essential: true });
+  const 平 = async 淺 => { const s = await 樣式(淺), 配 = 淺 ? 淺配 : 深配; s.layers = s.layers.filter(l => !['房', '點', '點字', '點圖'].includes(l.id)); delete s.sources.房; delete s.sources.點; delete s.light; Object.assign(s.layers.find(l => l.id === '房料').paint, { 'fill-opacity': .55, 'fill-color': 配.房 }); return s; };
+  const 換 = async () => { try { const s = await 平(淺色.matches); if (m) 刷色(m, s); } catch (e) { console.log('地點換色', e); } };
+  圖.on('unload', 收); 鐘 = setTimeout(() => 敗('太久'), 12000);
+  try {
+    const s = await 平(淺色.matches); if (走了) return; 框.prepend(d);
+    m = new M.Map({ container: d, style: s, ...位(), interactive: false, attributionControl: false, fadeDuration: 0, pixelRatio: Math.min(3, devicePixelRatio) });
+    圖.底 = m; // 測試用
+    m.on('error', e => 敗(e.error)); m.on('load', async () => { 好 = true; clearTimeout(鐘); const 圖們 = await 載圖(); if (m) for (const k in 圖們) if (!m.hasImage(k)) m.addImage(k, 圖們[k].getContext('2d').getImageData(0, 0, 96, 96), { pixelRatio: 4 }); });
+    圖.on('move', 跟); 圖.on('zoomanim', 縮); 淺色.addEventListener('change', 換);
+  } catch (e) { 敗(e); }
+}
 export class 景 {
   constructor(el, { 拖, 壞 }) { this.el = el; this.拖 = 拖; this.壞 = 壞; this.跟 = true; this.向 = 0; this.好 = false; }
   async 換色(淺) { // 手機切換淺色／深色：只換顏色，地圖不用重載
     if (this.淺 === 淺) return; this.淺 = 淺;
-    try { const s = await 樣式(淺); if (this.淺 !== 淺 || !this.圖) return; for (const l of s.layers) if (this.圖.getLayer(l.id)) for (const k in l.paint) if (/color/.test(k)) this.圖.setPaintProperty(l.id, k, l.paint[k]); } catch (e) { console.log('地圖換色', e); this.淺 = !淺; }
+    try { const s = await 樣式(淺); if (this.淺 !== 淺 || !this.圖) return; 刷色(this.圖, s); } catch (e) { console.log('地圖換色', e); this.淺 = !淺; }
   }
   async 開(中, 淺 = false) {
     this.淺 = 淺;

@@ -14,7 +14,7 @@ import { 來路, 層 } from './來路.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
 import { 通行證, 找碼, 擋因 } from './通行.js';
-const 網頁版 = '1/2-51'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-52'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -456,8 +456,9 @@ function 畫訊號(點) {
 async function 畫圖() {
   L ??= await import('./leaflet/leaflet-src.esm.js'); const 備圖 = await 載圖(); if (在 !== '地點' || 圖) return;
   跟 = !看點; const 中 = 看點 ?? 我 ?? E.pos ?? E.地點[0] ?? E.鎖點[0] ?? { lat: 24.2, lng: 120.55 };
-  圖 = L.map('圖', { preferCanvas: true, zoomControl: false }).setView([中.lat, 中.lng], 看點 ? 17 : 15); const 看 = 看點; 看點 = null;
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(圖);
+  圖 = L.map('圖', { preferCanvas: true, zoomControl: false, maxZoom: 19 }).setView([中.lat, 中.lng], 看點 ? 17 : 15); const 看 = 看點; 看點 = null;
+  const 這圖 = 圖, 片圖 = () => { if (圖 === 這圖) L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(圖); }; 圖.attributionControl.setPrefix(false).addAttribution('OpenFreeMap © OpenMapTiles © OpenStreetMap');
+  import('./景.js').then(m => { if (圖 === 這圖) return m.底圖(圖, $('#圖'), 淺色, 片圖); }).catch(片圖); // 向量地圖才銳利；載不到退回圖片地圖
   const 點 = (p, c, t, r = 7) => L.circleMarker([p.lat, p.lng], { radius: r, color: '#fff', weight: 1.5, fillColor: c, fillOpacity: 1 }).addTo(圖).bindPopup(t);
   const 圖點 = (g, t, r) => new (圖圈 ??= 做圖圈())([g.lat, g.lng], { radius: r, 小: r, 圖: 備圖[圖類(g)], color: '#fff', weight: 1.5, fillColor: 色[圖類(g)], fillOpacity: 1 }).addTo(圖).bindPopup(t);
   for (const g of E.執法點) if (E.偏好[g.類] || g.類 === '科技' || g.類 === '違停') 圖點(g, `${E.全名(g)}<br>${安(g.說明)}`, 5);
