@@ -149,7 +149,7 @@ export class 引擎 {
     this.護點 = this.固定點.concat(端點); // 不能自動靜音的地方：警政署原本的點也要算，不能只看換過的兩端
     this.固定點 = this.固定點.filter(g => !換掉.has(g)).concat(端點);
     Object.assign(this, { 偏好: { ...預設, ...偏好 }, 鎖點, 地點, 紀錄 });
-    this.追 = []; this.訊號 = []; this.pos = null; this.speed = null; this.course = null;
+    this.唸時 = new Map(); this.追 = []; this.訊號 = []; this.pos = null; this.speed = null; this.course = null;
     this.我靜音 = false; this.手動靜音 = false; this.上次指令 = -1e9;
     this.行程 = null; this.改過 = false; this.在聽 = true; // R8 有在送資料；沒有的話開過去沒響不算數
   }
@@ -197,8 +197,9 @@ export class 引擎 {
     const 剩 = this.鎖點.filter(k => !(k.空 >= 3)); if (剩.length !== this.鎖點.length) this.鎖點 = 剩;
     for (const g of this.地點) {
       const d = 距離(p, g);
-      if (!g._響 && d < g.距離 && (speed ?? 0) >= (g.車速 || 0) && (this.course == null || d < 60 || 角差(this.course, 方位角(p, g)) < 60)) { g._響 = true; ev.push({ t: '地點', g, d }); }
+      if (!g._響 && d < g.距離 && (speed ?? 0) >= (g.車速 || 0) && (this.course == null || d < 60 || 角差(this.course, 方位角(p, g)) < 60)) { g._響 = true; this.唸時.set(g, now); ev.push({ t: '地點', g, d }); }
       else if (g._響 && d > g.距離 + 300) g._響 = false;
+      else if (g._響 && (speed ?? 0) >= (g.車速 || 0) && this.該再唸(g, d, p, now, g.距離)) ev.push({ t: '地點', g, d, 再: true });
     }
     ev.push(...this.跑桿(p, now), ...this.找固定(p, now)); if (this.偏好.固定) ev.push(...this.跑區間(p, now)); else this.區 = null; ev.push(...this.跑路段(p, now));
     return ev;
@@ -271,26 +272,36 @@ export class 引擎 {
     }
     return ev;
   }
+  // 太早唸、中間停紅燈或轉彎的（2027-01-02 用戶：向上路上就唸掉了，左轉開到那點前面反而沒聲音）：隔 30 秒以上、真的快到了再唸一次，只補一次
+  該再唸(g, d, p, now, 距) {
+    const 時 = this.唸時.get(g); if (時 == null || now - 時 < 30000 || this.course == null || !((this.speed ?? 0) > 5)) return false;
+    if (d < 60 || d > Math.min(距 * .6, Math.max(200, Math.min(300, this.speed / 3.6 * 12))) || 角差(this.course, 方位角(p, g)) > 35) return false;
+    this.唸時.delete(g); return true;
+  }
   // 政府公布的固定測速點。停著不動、還不知道往哪開就先不唸
   找固定(p, now) {
-    const 距 = this.偏好.固定距, 近 = [], 全 = (this.偏好.固定 ? this.固定點 : []).concat(this.執法點.filter(g => this.偏好[g.類]));
+    const 距 = this.偏好.固定距, 近 = [], 再 = [], 全 = (this.偏好.固定 ? this.固定點 : []).concat(this.執法點.filter(g => this.偏好[g.類]));
     for (const g of 全) {
       if (Math.abs(g.lat - p.lat) > .03 || Math.abs(g.lng - p.lng) > .03) { if (g._響) g._響 = false; continue; }
       const d = 距離(p, g);
       if (g.端 && this.course != null && 角差(this.course, g.向) > 120) continue; // 從這端開出來，不是要進去
-      if (g._響) { if (d > 距 + 300) g._響 = false; continue; }
+      if (g._響) {
+        if (d > 距 + 300) g._響 = false;
+        else if (g._響 === '唸' && !g._對向 && this.該再唸(g, d, p, now, 距)) { const t = this.追.find(t => t.g === g); if (!t || now - t.喊 > 10000) { 再.push({ t: '地點', g, d, 對向: false, 再: true }); if (t) t.喊 = now; } }
+        continue;
+      }
       if (d >= 距 || this.course == null || !((this.speed ?? 99) > 5) || 角差(this.course, 方位角(p, g)) >= 60) continue;
       近.push({ g, d, 對向: g.向 >= 0 && 角差(this.course, g.向) > 120 });
     }
     近.sort((a, b) => a.對向 - b.對向 || 執法級[b.g.類] - 執法級[a.g.類] || a.d - b.d);
-    const 出 = [];
+    const 出 = 再;
     for (let { g, d, 對向 } of 近) { // 同一處常有好幾筆（雙向各一支），只唸一次，而且挑跟你同方向的那支
       const 伴 = 對向 && 全.find(x => x !== g && x.類 === g.類 && !x._響 && !(x.向 >= 0 && 角差(this.course, x.向) > 120) && 距離(x, g) < 100);
       if (伴) { g._響 = '略'; g._對向 = true; g = 伴; d = 距離(p, g); 對向 = false; }
       const 唸過 = g.類 !== '噪音' && this.地點.some(x => x._響 && 距離(x, g) < 100) || 全.some(x => x._響 === '唸' && (x.類 === '噪音') === (g.類 === '噪音') && 執法級[x.類] >= 執法級[g.類] && (!x._對向 || 對向) && 距離(x, g) < 100);
       g._響 = 唸過 ? '略' : '唸'; g._對向 = 對向;
       if (g.類 === '固定' && !對向 && g.名 !== '區間測速') this.追桿(g, d, p, !唸過, now); // 區間另外算平均
-      if (!唸過) 出.push({ t: '地點', g, d, 對向 });
+      if (!唸過) { this.唸時.set(g, now); 出.push({ t: '地點', g, d, 對向 }); }
     }
     return 出;
   }

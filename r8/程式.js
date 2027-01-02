@@ -12,7 +12,7 @@ import { 噪音點, 噪音路 } from './噪音點.js';
 import { 測速路 } from './測速路.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
-const 網頁版 = '1/2-32'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-33'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -174,7 +174,14 @@ function 叮() { // 快到測速桿：兩聲，跟雷達的嗶聲不一樣
   if (!音 || !E.偏好.語音 || !E.偏好.說地點) return; window.叮次 = (window.叮次 || 0) + 1;
   for (const [i, f] of [[0, 880], [.22, 1175]]) { const o = 音.createOscillator(), g = 音.createGain(), t = 音.currentTime + .05 + i; o.frequency.value = f; g.gain.setValueAtTime(.3 * E.偏好.語音量 / 100, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); o.connect(g).connect(音.destination); o.start(t); o.stop(t + .21); }
 }
-let 超過 = false, 提示 = null;
+let 超過 = false, 提示 = null, 提示們 = [];
+// 唸過、還沒開過去的都留著（停紅燈也不消失），先顯示測速的；同樣是測速就顯示最近的那個
+function 選提示() {
+  if (!E.pos) return 提示們.at(-1) ?? null;
+  提示們 = 提示們.filter(x => { const d = 距離(E.pos, x.g); return Date.now() < x.到 && d < Math.max(2000, E.偏好.固定距) + 300 && !(d > 60 && E.course != null && 角差(E.course, 方位角(E.pos, x.g)) > 90); });
+  const 級 = x => x.g.類 === '噪音' ? 2 : x.g.類 && x.g.類 !== '固定' && x.g.類 !== '移動' ? 1 : 0;
+  return [...提示們].sort((a, b) => 級(a) - 級(b) || 距離(E.pos, a.g) - 距離(E.pos, b.g))[0] ?? null;
+}
 function 事件(ev) {
   for (const e of ev) {
     if (e.t === '送') { 送(e.指令); if (/MUTE:1/.test(e.指令) && !連?.示範) 存.寫('我靜', Date.now()); }
@@ -189,7 +196,7 @@ function 事件(ev) {
     else if (e.t === '桿過') 唸(() => Date.now() - e.時 > 6000 ? '' : E.台詞(e), 0); // 排隊排太久就不講了
     else if (e.s) { const t = E.台詞(e), 級 = E.語音級(e.s); 唸(t && (級 > 1 ? t : () => e.s.沒了 ? '' : t), 級, e.s); } // 普通訊號輪到時已經沒了就不唸
     else 唸(E.台詞(e), e.t === '區超' ? 2.5 : e.z ? 2 : 0); // 超速的先講
-    if (e.t === '地點' && !(提示 && Date.now() < 提示.到 && (e.g.類 === '噪音' ? 提示.g.類 !== '噪音' : 提示.g.類 === '固定' && e.g.類 && e.g.類 !== '固定'))) 提示 = { 名: e.g.名 + (e.對向 ? '（可能是對向）' : ''), g: e.g, 到: Date.now() + 60000 };
+    if (e.t === '地點') { 提示們 = 提示們.filter(x => x.g !== e.g); 提示們.push({ 名: e.g.名 + (e.對向 ? '（可能是對向）' : ''), g: e.g, 到: Date.now() + 300000 }); 提示 = 選提示(); }
   }
   const o = E.偏好; if (o.超速開 && E.speed != null) { if (E.speed > o.超速 && !超過) { 超過 = true; 唸('超速了'); } else if (E.speed < o.超速 - 3) 超過 = false; } else 超過 = false;
 }
@@ -197,6 +204,7 @@ setInterval(() => { 看心跳(); 看定位(); if (已連()) { const ev = E.更�
 
 // ---- 共用 ----
 const 箭 = (d, c = '') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${d === 'S' ? '<path d="M1 12 7 5v4h10V5l6 7-6 7v-4H7v4z"/>' : d ? `<path d="M12 1 22 12h-6v11H8V12H2z"${d === 'R' ? ' transform="rotate(180 12 12)"' : ''}/>` : '<circle cx="12" cy="12" r="7"/>'}</svg>`;
+const 靜名 = s => s.mute !== 6 ? 靜音名稱[s.mute] : `R8 低速靜音${(v => v ? `（低於 ${v}）` : '')(blob && 讀設定(blob, 設定表.find(d => d.w === 87)))}`; // 6 是 R8 機器自己的設定，不是網頁
 const 類 = s => s.因 || s.mute > 1 ? '靜了' : ['Ka', 'K', 'X', '雷射'].includes(s.band) ? s.band : '他';
 const 赫 = s => s.雷射 ? s.槍 : s.mhz ? (s.mhz / 1000).toFixed(3) + ' GHz' : '';
 const 頻名 = s => s.雷射 ? '雷射' : s.band + (s.pop ? ' POP' : '');
@@ -228,13 +236,13 @@ function 畫警報() {
    <div class="右"><div class="數 ${超過 ? '超' : '綠'}">${速字(E.speed)}</div><div class="小">${公() ? '公里/時' : 'mph'}</div></div>`);
   let 橫 = '';
   if (狀?.相機) 橫 += `<div class="橫 藍">${/RED/i.test(狀.相機.種類) ? '闖紅燈照相' : '測速照相'} 剩 ${狀.相機.距離}${blob?.[68] === 1 ? ' 公尺' : ' 呎'}${狀.相機.限速 ? `，限速 ${狀.相機.限速}` : ''}</div>`;
+  提示 = 選提示();
   const 桿 = E.pos && E.追.filter(t => !t.過頭).sort((a, b) => 距離(E.pos, a.g) - 距離(E.pos, b.g))[0]; // 追著的桿子：塞車開超過一分鐘也不會消失，兩支很近時先顯示前面那支
   if (桿 && (!提示 || 提示.g === 桿.g || 提示.g.類 !== '固定' || 距離(E.pos, 提示.g) > 距離(E.pos, 桿.g))) {
     const 超 = o.桿超 && E.桿超速(桿.速限);
     橫 += `<div class="橫 ${超 ? '' : '藍'}">${安(桿.g.名)} 剩 ${Math.round(距離(E.pos, 桿.g) / 10) * 10} 公尺${桿.速限 ? `，速限 ${桿.速限}` : ''}${超 ? '，超速了' : ''}</div>`;
   } else if (提示 && E.pos) { // 距離跟著變；開過去就收掉
-    const d = 距離(E.pos, 提示.g); if (Date.now() > 提示.到 || d > 2300 || (d > 60 && E.course != null && 角差(E.course, 方位角(E.pos, 提示.g)) > 90)) 提示 = null;
-    else 橫 += `<div class="橫 藍">${安(提示.名)} 剩 ${Math.round(d / 10) * 10} 公尺${提示.g.速限 ? `，速限 ${提示.g.速限}` : ''}</div>`;
+    橫 += `<div class="橫 藍">${安(提示.名)} 剩 ${Math.round(距離(E.pos, 提示.g) / 10) * 10} 公尺${提示.g.速限 ? `，速限 ${提示.g.速限}` : ''}</div>`;
   }
   const 停 = 已連() && !連?.示範 ? 定位停() : 0, z = o.固定 && E.區;
   if (z) 橫 += 停 ? '<div class="橫 藍">區間測速中，收不到定位，出隧道再算平均</div>' : `<div class="橫 ${z.均 > z.速限 && z.速限 ? '' : '藍'}">區間平均 ${z.均 ?? '--'}${z.速限 ? `，速限 ${z.速限}` : ''}，剩 ${(Math.max(0, z.長 - z.走) / 1000).toFixed(1)} 公里</div>`;
@@ -253,12 +261,12 @@ function 畫警報() {
   else if (中斷) 放('.主區', `<div class="待 斷了">R8 資料中斷</div><div style="margin-top:8px">現在看不出有沒有測速，請自己注意</div><div class="小" style="margin-top:8px">正在自動重新連線；一直沒好就把 R8 關掉再開</div>`);
   else if (圖版 && !s) 放('.主區', ''); // 沒訊號就不出現那一條，有訊號才出來（2027-01-02 用戶）
   else if (圖版) 放('.主區', `<div class="${類(s)}"><div class="一"><span class="頻">${頻名(s)}</span><span class="赫">${赫(s).replace(' GHz', '')}</span>${箭(s.dir, '箭')}</div>${o.強度條 && !s.雷射 ? `<div class="強" role="img" aria-label="強度 ${s.bars} 格">${[...Array(8)].map((_, i) => `<i${i < s.bars ? ' class="亮"' : ''} style="height:${40 + i * 8.5}%"></i>`).join('')}</div>` : ''}</div>
-     <div class="因">${[(c => c ? `<b class="分 ${c.類}">${c.標}</b>` : '')(標(s)), s.因 || 靜音名稱[s.mute] || 方向名稱[s.dir], s.雷射 ? '' : s.bars + ' 格'].filter(Boolean).join('，')}</div>`);
+     <div class="因">${[(c => c ? `<b class="分 ${c.類}">${c.標}</b>` : '')(標(s)), s.因 || 靜名(s) || 方向名稱[s.dir], s.雷射 ? '' : s.bars + ' 格'].filter(Boolean).join('，')}</div>`);
   else if (!s) 放('.主區', `<div class="待">目前沒有訊號</div><div class="小" style="margin-top:8px">附近 1 公里有 ${E.附近誤報()} 個誤報地點</div>`);
   else {
     const 色 = ['#35e04a', '#35e04a', '#9be035', '#ffd60a', '#ffb00a', '#ff7a0a', '#ff3b30', '#ff3b30'];
     放('.主區', `<div class="${類(s)}" style="width:100%">${箭(s.dir, '箭')}<div class="頻">${頻名(s)}</div><div class="赫">${赫(s)}</div>
-     ${(c => c ? `<div class="分 ${c.類}">${c.標}<small>${c.由}</small></div>` : '')(標(s))}<div class="因">${s.因 || 靜音名稱[s.mute] || 方向名稱[s.dir] || ''}</div>
+     ${(c => c ? `<div class="分 ${c.類}">${c.標}<small>${c.由}</small></div>` : '')(標(s))}<div class="因">${s.因 || 靜名(s) || 方向名稱[s.dir] || ''}</div>
      ${o.細強度 && !s.雷射 ? `<div class="細"><b style="width:${Math.min(100, s.raw / 2)}%"></b></div>` : ''}</div>
      ${o.強度條 && !s.雷射 ? `<div class="強" role="img" aria-label="強度 ${s.bars} 格">${色.map((c, i) => `<i style="height:${30 + i * 10}%;${i < s.bars ? `background:${類(s) === '靜了' ? '#8e8e93' : c}` : ''}"></i>`).join('')}</div>` : ''}`);
   }
