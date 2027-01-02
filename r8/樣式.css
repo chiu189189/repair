@@ -9,7 +9,7 @@ nav{position:relative;z-index:3;background:#0b0b0c;padding:8px 14px calc(8px + e
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .選面{position:absolute;left:14px;right:14px;bottom:calc(100% + 8px);max-width:420px;margin:auto;background:#1c1c1ef7;border-radius:22px;padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;box-shadow:0 10px 40px #000a}
 .選面[hidden]{display:none}.選面 button{border:0;border-radius:14px;background:#2c2c2e;min-height:76px;font-size:15px;color:#fff}.選面 button svg{display:block;margin:0 auto 4px;width:28px;height:28px}
-.選面 button[aria-current=page]{color:var(--黃)}.選面 .寬{grid-column:1/-1;min-height:48px}.選面 small{grid-column:1/-1;text-align:center;color:var(--灰);font-size:11px}
+.選面 button[aria-current=page]{color:var(--黃)}.選面 .寬{grid-column:1/-1;min-height:48px}
 button{font:inherit;color:inherit;touch-action:manipulation}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--藍);outline-offset:2px}
 .鈕{background:#2c2c2e;border:0;border-radius:12px;padding:11px 16px;min-height:46px}
@@ -156,3 +156,4 @@ main.閃.黃:not(.地圖版) .次>div{background:#000c}
 
 /* 圖例多一種後會排到三行，定位鈕移到圖例下面才不會蓋住（2027-01-02） */
 .圖框 .找我{top:calc(env(safe-area-inset-top) + 118px)}
+nav .選面 details{grid-column:1/-1;text-align:center;color:var(--灰);font-size:11px;margin:0;padding:0;border:0;background:none}nav .選面 summary{display:block;list-style:none;padding:4px;min-height:0;font-size:11px;font-weight:400;color:var(--灰)}nav .選面 summary::after{content:none}nav .選面 summary::-webkit-details-marker{display:none}

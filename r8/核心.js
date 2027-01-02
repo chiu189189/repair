@@ -219,12 +219,13 @@ export class 引擎 {
         if (z.速限 && z.均 > z.速限 && !z.喊) { z.喊 = true; ev.push({ t: '區超', z, 均: z.均 }); } else if (z.均 < z.速限 - 3) z.喊 = false;
       }
     }
-    if (!this.區 && 末 && 步 >= 1 && 步 < 12000 && this.course != null) for (const g of this.區間) {
+    // 新舊兩條路並排（台9丁和中仁隧道）：剛進區間又經過另一段更貼近的入口，換成那一段
+    const 剛 = this.區; if ((!剛 || 剛.走 < 800) && 末 && 步 >= 1 && 步 < 12000 && this.course != null) for (const g of this.區間) {
       if (Math.abs(g.入.lat - p.lat) > .01 || Math.abs(g.入.lng - p.lng) > .01 || 角差(this.course, g.入.向) > 50) continue;
       const [進, 偏] = 投(g.入, g.入.向, p), [前] = 投(g.入, g.入.向, 末.p);
-      if (!(進 > 0 && 進 < 200 && 前 <= 0 && 偏 < 80)) continue;
+      if (!(進 > 0 && 進 < 200 && 前 <= 0 && 偏 < 80) || 剛 && (剛.入 === g.入 || 偏 >= 剛.偏)) continue;
       const 隔 = now - 末.時, 早 = 隔 < 6000 ? 隔 * 進 / (進 - 前) : 進 / Math.max(5, (this.speed ?? 60) / 3.6) * 1000; // 過線到現在多久
-      this.區 = { ...g, 起: now - 早, 走: 進, 見: now, 均: null, 喊: false }; ev.push({ t: '區入', z: this.區 }); break;
+      this.區 = { ...g, 偏, 起: now - 早, 走: 進, 見: now, 均: null, 喊: false }; ev.push({ t: '區入', z: this.區 }); break;
     }
     return ev;
   }
