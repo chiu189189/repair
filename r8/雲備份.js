@@ -1,5 +1,5 @@
 // 自動備份到自己的雲端（備份後台/）。鑰匙只在開通過的手機裡，不寫在網頁
-export const 後台 = globalThis.location?.hostname.endsWith('.pages.dev') ? '/api' : 'https://chiu189-r8.chiu189-price.workers.dev'; // 車友網址由 網站/_worker.js 轉過去；自己的 chiu189.com.tw/r8 直接連
+export const 後台 = globalThis.location?.hostname.endsWith('.pages.dev') ? '/api' : 'https://chiu189-r8.chiu189-price.workers.dev'; // 車友網址由 網站/_worker.js 轉過去
 export const 找鑰 = 文 => String(文).match(/(?:^|[#&]b=)([0-9a-f]{32})(?:&|$)/)?.[1] ?? '';
 const 隔 = 10 * 60e3, 急隔 = 20e3;
 export class 雲備份 {
