@@ -569,3 +569,9 @@ export class 引擎 {
     return p.join('，');
   }
 }
+// 地圖上的車推算到「幾秒後」的位置（只給畫面用，警報、提醒一律用真的定位）。速＝公尺/秒、減＝煞車（負的公尺/秒²，不算加速）、轉＝每秒轉幾度
+export function 推位([lng, lat], 向, 速, 減, 轉, 秒) {
+  const 步 = 10, dt = 秒 / 步, 緯 = 1 / 111195, 經 = 緯 / Math.cos(lat * Math.PI / 180);
+  for (let i = 0; i < 步; i++) { const t = (i + .5) * dt, d = Math.max(0, 速 + 減 * t) * dt, a = (向 + 轉 * Math.min(t, 1.2)) * Math.PI / 180; lng += Math.sin(a) * d * 經; lat += Math.cos(a) * d * 緯; } // 轉彎只推 1.2 秒，不然定位斷掉會在原地繞圈
+  return [lng, lat];
+}

@@ -14,7 +14,7 @@ import { 來路, 層 } from './來路.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
 import { 通行證, 找碼, 擋因 } from './通行.js';
-const 網頁版 = '1/2-69'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-70'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -129,7 +129,7 @@ function 開GPS() {
   if (已開GPS || !navigator.geolocation) return; 已開GPS = true;
   表 = navigator.geolocation.watchPosition(x => {
     const c = x.coords; 拒 = false; 我 = { lat: c.latitude, lng: c.longitude, 準: c.accuracy, 時: Date.now() }; 標我();
-    景走(); if (c.accuracy > 100) return;
+    if (c.accuracy > 100) { 景走(); return; }
     GPS = { p: { lat: c.latitude, lng: c.longitude }, 速: c.speed != null && c.speed >= 0 ? c.speed * 3.6 : null, 向: c.heading != null && c.heading >= 0 && c.speed > 2 ? c.heading : null, 高: c.altitude, 準: c.accuracy, 時: Date.now() };
     景走(); if (連) 車速來源(); // 只是看地圖、沒連 R8 時不唸提醒
   }, e => { 已開GPS = e.code !== 1 && 已開GPS; console.log('定位', e.message); if (e.code === 1) { 拒 = true; 說('沒開定位：地圖找不到你，也不能記誤報地點'); } }, { enableHighAccuracy: true, maximumAge: 1000 });
@@ -423,7 +423,7 @@ const 噪縣 = new Set(噪音點.map(x => x[3]).concat(噪音路.map(x => x[0]))
 const 路標們 = E.路段.flatMap(z => z.點.reduce((有, g) => (有.some(x => 距離(x, g) < 600) || 有.push(g), 有), []).map(g => ({ lat: g.lat, lng: g.lng, 類: z.類, 名: z.類 === '噪音' ? '噪音偵測重點路段' : '常有移動測速的路', 說明: z.名 + '（位置不固定）' })));
 const 路段標 = () => 路標們.filter(g => E.偏好[g.類]);
 function 景點() { 景?.放點([...路段標().map(g => ({ lat: g.lat, lng: g.lng, 色: 色[g.類], 圖: g.類, 字: g.類 === '噪音' ? '噪' : '移' })), ...E.執法點.filter(g => E.偏好[g.類] || g.類 === '科技' || g.類 === '違停').map(g => ({ lat: g.lat, lng: g.lng, 色: 色[g.類], 圖: g.類, 字: { 移動: '移', 紅燈: '紅', 科技: '科', 違停: '停', 噪音: '噪' }[g.類] })), ...(E.偏好.固定 ? E.固定點.map(g => ({ lat: (g.併 ?? g).lat, lng: (g.併 ?? g).lng, 色: '#ff9500', 字: '', 圖: 圖類(g), 旁: g.併 })).concat(E.區終.map(g => ({ lat: g.lat, lng: g.lng, 色: 色.區終, 圖: '區終' }))) : []), ...E.鎖點.filter(k => k.鎖).map(k => ({ lat: k.lat, lng: k.lng, 色: '#30b94a' })), ...E.地點.map(g => ({ lat: g.lat, lng: g.lng, 色: '#ff5a50' }))]); }
-function 景走() { if (景 && 我 && 在 === '警報' && E.偏好.地圖 && !document.hidden) { 景.留白(頁.querySelector('.條')?.getBoundingClientRect()); 景.走(我, GPS && Date.now() - GPS.時 < 6000 ? GPS.向 ?? (連 ? E.course : null) : null, E.speed ?? GPS?.速 ?? 0); } }
+function 景走() { if (景 && 我 && 在 === '警報' && E.偏好.地圖 && !document.hidden) { 景.留白(頁.querySelector('.條')?.getBoundingClientRect()); 景.走(我, GPS && Date.now() - GPS.時 < 6000 ? GPS.向 ?? (連 ? E.course : null) : null, E.speed ?? GPS?.速 ?? 0, 我.準 <= 100 && GPS && Date.now() - GPS.時 < 6000 ? GPS.速 ?? 0 : 0); } }
 function 畫() {
   畫列(); 開景();
   頁.classList.remove('閃'); 頁.classList.toggle('滿', 在 === '地點'); if (圖) { 圖.remove(); 圖 = 我點 = 我圈 = null; }
