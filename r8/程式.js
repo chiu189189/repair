@@ -13,7 +13,7 @@ import { 測速路 } from './測速路.js';
 import { 來路, 層 } from './來路.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
-const 網頁版 = '1/2-37'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-38'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -229,13 +229,13 @@ function 畫警報() {
   const 圖版 = o.地圖, 靜 = !中斷 && L.some(x => x.mute === 2), 高 = GPS?.高 != null ? GPS.高 : 狀?.alt != null ? (blob?.[68] === 1 ? 狀.alt : 狀.alt * .3048) : null;
   const 向 = 狀?.heading ? 方位中[狀.heading] : GPS?.向 != null ? 八方(GPS.向) : '--';
   const 舊 = 頁.querySelector('.警'); if (舊 && 舊.classList.contains('圖警') !== 圖版) 舊.remove();
-  if (圖版 && !頁.querySelector('.警')) 頁.innerHTML = '<div class="警 圖警"><div class="頭"></div><div class="頂"></div><div class="條"><div class="主區"></div><div class="次"></div></div><div class="橫們"></div><div class="空"></div><div class="底"><div class="速"></div><div class="操"></div></div><div class="尾"></div></div>';
+  if (圖版 && !頁.querySelector('.警')) 頁.innerHTML = '<div class="警 圖警"><div class="頂"></div><div class="條"><div class="主區"></div><div class="次"></div></div><div class="橫們"></div><div class="空"></div><div class="底"><div class="頭"></div><div class="速"></div><div class="操"></div><div class="尾"></div></div></div>';
   if (!頁.querySelector('.警')) 頁.innerHTML = `<div class="警"><div class="頭"></div><div class="橫們"></div><div class="主區"></div><div class="下"><div class="次"></div><div class="操"></div><div class="尾"></div></div></div>`;
   const 放 = (q, h) => { const e = 頁.querySelector(q); if (e._h !== h) { e._h = h; e.innerHTML = h; } }; // 沒變就不動，按鈕才不會按不到
   const 機速 = E.speed ?? (!連 && GPS && Date.now() - GPS.時 < 6000 ? GPS.速 : null);
   if (圖版) {
-    放('.頭', `<button class="態 ${已連() ? 中斷 ? '斷' : 靜 ? '靜' : '好' : ''}" data-做="連線選單">${中斷 ? '資料中斷' : 靜 ? '靜音中' : 況}</button><span class="資">${向 === '--' ? '' : `<span>${向}</span>`}${狀?.volt ? `<span>${狀.volt.toFixed(1)} V</span>` : ''}</span><button class="態 換" data-做="換版">大字版</button>`);
-    放('.速', `<div class="數 ${超過 ? '超' : ''}">${速字(機速)}</div><div class="小">${公() ? '公里/時' : 'mph'}</div>`);
+    放('.頭', `<button class="態 ${已連() ? 中斷 ? '斷' : 靜 ? '靜' : '好' : ''}" data-做="連線選單">${中斷 ? '資料中斷' : 靜 ? '靜音中' : 況}</button><button class="態 換" data-做="換版">大字版</button>`);
+    放('.速', `<div class="數 ${超過 ? '超' : ''}">${速字(機速)}</div><div class="小">${公() ? '公里/時' : 'mph'}</div>${向 === '--' && !狀?.volt ? '' : `<div class="資">${向 === '--' ? '' : `<span>${向}</span>`}${狀?.volt ? `<span>${狀.volt.toFixed(1)} V</span>` : ''}</div>`}`); // 連線、大字版、方向、電壓都放下面，上面留給警報和路（2027-01-02 用戶選 A）
   } else 放('.頭', `<div><div class="數 ${n && !中斷 ? 'K' : 'grey'}">${中斷 ? '--' : n}</div><div class="小">訊號</div></div>
    <div class="中"><button class="態 ${已連() ? 中斷 ? '斷' : 靜 ? '靜' : '好' : ''}" data-做="連線選單">${中斷 ? '資料中斷' : 靜 ? '靜音中' : 況}</button><div class="資"><span>${向}</span><span>${狀?.volt ? 狀.volt.toFixed(1) + ' V' : '-- V'}</span><span>${高 != null ? Math.round(公() ? 高 : 高 / .3048) + (公() ? ' 公尺' : ' 呎') : '--'}</span></div></div>
    <div class="右"><div class="數 ${超過 ? '超' : '綠'}">${速字(E.speed)}</div><div class="小">${公() ? '公里/時' : 'mph'}</div></div>`);
