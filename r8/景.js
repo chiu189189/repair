@@ -79,13 +79,13 @@ export class 景 {
     const d = document.createElement('div'); d.className = '我車'; const 圖 = this.車圖 = document.createElement('i'), 試 = new Image(); d.append(圖); // 72 個方向的 3D 車，由 車標模型/產生車標.cjs 算出來
     試.onerror = () => { d.innerHTML = '<svg viewBox="0 0 54 54"><path d="M27 8 42 43 27 35 12 43z" fill="#3d9bff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>'; }; 試.src = '車標.webp'; // 車圖載不到就用箭頭
     this.圖.on('rotate', () => this.轉車()); this.圖.on('zoom', () => this.縮車()); this.縮車();
-    this.車 = new M.Marker({ element: d, rotationAlignment: 'viewport', pitchAlignment: 'viewport' });
+    this.車 = new M.Marker({ element: d, rotationAlignment: 'viewport', pitchAlignment: 'viewport', subpixelPositioning: true }); // 不准湊整數像素，不然慢慢滑會抖
     this.留白();
   }
   留白(條) { // 車固定在下半部：警報卡在上面、車速在左下。橫放時卡片佔左邊，車就靠右
     const a = this.el.getBoundingClientRect(), h = a.height, 橫 = a.width > h, y = h * (橫 ? .62 : .66), 左 = 橫 && 條 ? Math.round(條.right) : 0;
     const v = { top: 0, bottom: 0, left: 左, right: 左 ? 110 : 0 }, k = JSON.stringify([v, h]);
-    if (k === this.白 || !this.圖) return; this.白 = k; this.低 = y - h / 2; this.圖.setVerticalFieldOfView(2 * Math.atan(h / 2 / 視距) * 180 / Math.PI); if (this.跟 && this.位) this.圖.jumpTo({ ...this.看(), padding: v }); else this.圖.setPadding(v);
+    if (k === this.白 || !this.圖) return; this.白 = k; this.低 = y - h / 2; this.圖.setVerticalFieldOfView(2 * Math.atan(h / 2 / 視距) * 180 / Math.PI); if (this.跟 && this.位) { this.圖.jumpTo({ ...this.看(), padding: v }); this.擺車(this.位, this.向); } else this.圖.setPadding(v);
   }
   等蓋() { this.蓋鐘 ??= setTimeout(() => { this.蓋鐘 = null; this.蓋房(); }, 500); }
   蓋房() { // 開放地圖把整片房子併成一塊，又大多沒有樓高：拆成一棟一棟，沒樓高的用 9～16 公尺錯開（假的，只是好看）。同一棟每次都一樣高
@@ -124,15 +124,26 @@ export class 景 {
   加圖(k, c) { this.圖.addImage(k, c.getContext('2d').getImageData(0, 0, 96, 96), { pixelRatio: 4 }); }
   放點(L) { this.點料 = L; if (!this.好) return; this.圖.getSource('點').setData({ type: 'FeatureCollection', features: L.map(p => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { 色: p.色, 字: p.字 ?? '', ...(p.旁 ? { 旁: 1 } : {}), ...(this.有圖[p.圖] ? { 圖: p.圖 } : {}) } })) }); }
   走(p, 向, 速) { // 每次定位叫一次；停著不動就不重畫，省電
-    if (!this.圖) return; const 到 = [p.lng, p.lat], 舊 = this.位; if (向 != null) this.向 = 向;
-    if (!舊) this.車.setLngLat(到).addTo(this.圖); this.位 = 到; this.車.setLngLat(到); this.轉車();
-    if (!this.跟 && 速 > 10 && Date.now() - this.拖時 > 15000) this.回(); // 開車時手指碰到，過一會自己跟回來
-    if (!this.跟 || (舊 && Math.abs(舊[0] - 到[0]) + Math.abs(舊[1] - 到[1]) < 2e-5 && Math.abs((this.向 - this.圖.getBearing() + 540) % 360 - 180) < 3)) return;
-    let n = this.檔 ?? 0; while (n < 2 && 速 > [45, 80][n] + 4) n++; while (n && 速 < [45, 80][n - 1] - 4) n--; this.檔 = n; // 多差 4 公里才換，不然在 80 上下地圖會一直忽大忽小
-    if (舊) this.圖.easeTo({ ...this.看(), duration: 1000, easing: t => t }); else this.圖.jumpTo(this.看());
+    if (!this.圖) return; const 到 = [p.lng, p.lat], 舊 = this.位, 刻 = performance.now(); if (向 != null) this.向 = 向; this.位 = 到;
+    if (!舊) { this.擺車(到, this.向); this.車.addTo(this.圖); }
+    else if (舊[0] !== 到[0] || 舊[1] !== 到[1]) { const 隔 = 刻 - this.上刻; if (隔 > 200 && 隔 < 2500) this.隔 = ((this.隔 ?? 隔) + 隔) / 2; this.上刻 = 刻; } // 定位多久來一次
+    if (!this.跟 && 速 > 10 && Date.now() - this.拖時 > 15000) { this.回(); return; } // 開車時手指碰到，過一會自己跟回來
+    let n = this.檔 ?? 0; while (n < 2 && 速 > [45, 80][n] + 4) n++; while (n && 速 < [45, 80][n - 1] - 4) n--; // 多差 4 公里才換，不然在 80 上下地圖會一直忽大忽小
+    const 差 = a => Math.abs((this.向 - a + 540) % 360 - 180);
+    if (舊 && Math.abs(this.顯[0] - 到[0]) + Math.abs(this.顯[1] - 到[1]) < 2e-5 && 差(this.跟 ? this.圖.getBearing() : this.顯向) < 3) return;
+    if (this.跟) this.檔 = n;
+    if (舊) this.滑(Math.min(2000, Math.max(300, (this.隔 ?? 1000) * 1.15))); else this.圖.jumpTo(this.看());
   }
-  轉車() { const n = ((Math.round((this.向 - this.圖.getBearing()) / 5) % 72) + 72) % 72; if (n !== this.格) { this.格 = n; this.車圖.style.backgroundPosition = `${n % 12 / 11 * 100}% ${Math.floor(n / 12) / 5 * 100}%`; } } // 車頭方向減掉地圖轉的角度，挑對應那一格
+  擺車(位, 向) { this.顯 = 位; this.顯向 = 向; this.車.setLngLat(位); this.轉車(); }
+  滑(長) { // 車和地圖同一個節拍一起滑到新位置：以前車先跳過去、地圖才慢慢跟，看起來一格一格。時間比定位間隔長一點，下一次定位來之前不會停住
+    const 從 = this.顯, 從向 = this.顯向, 到 = this.位, 轉 = ((this.向 - 從向 + 540) % 360 + 360) % 360 - 180;
+    const 步 = t => { this.擺車([從[0] + (到[0] - 從[0]) * t, 從[1] + (到[1] - 從[1]) * t], 從向 + 轉 * t); return t; };
+    cancelAnimationFrame(this.幀);
+    if (this.跟) { this.圖.easeTo({ ...this.看(), duration: 長, easing: 步, essential: true }); return; } // essential：手機開了「減少動態效果」也要滑，不然又變一格一格
+    const 起 = performance.now(), 畫 = () => { if (!this.圖 || this.跟) return; const t = Math.min(1, (performance.now() - 起) / 長); 步(t); if (t < 1) this.幀 = requestAnimationFrame(畫); }; 畫(); // 手指拖開看別處時，只有車在滑
+  }
+  轉車() { const n = ((Math.round(((this.顯向 ?? this.向) - this.圖.getBearing()) / 5) % 72) + 72) % 72; if (n !== this.格) { this.格 = n; this.車圖.style.backgroundPosition = `${n % 12 / 11 * 100}% ${Math.floor(n / 12) / 5 * 100}%`; } } // 車頭方向減掉地圖轉的角度，挑對應那一格
   縮車() { const k = Math.max(.5, Math.min(1, 2 ** (this.圖.getZoom() - 15.3))).toFixed(3); if (k !== this.倍) { this.倍 = k; this.車圖.style.transform = `scale(${k})`; } } // 開車視角（15.3 以上）原大小，地圖拉遠車跟著變小，最小一半才看得到
-  回() { this.跟 = true; this.拖(); if (this.位) this.圖?.easeTo({ ...this.看(), duration: 500 }); }
+  回() { this.跟 = true; this.拖(); if (this.位 && this.圖) this.滑(500); }
   關() { this.圖?.remove(); this.圖 = null; }
 }
