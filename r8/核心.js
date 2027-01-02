@@ -271,15 +271,23 @@ export class 引擎 {
   // 定位分不出車子在上層還是下層，所以直接講這個點在哪一層（2027-01-02 用戶）
   全名(g, 註 = true) { return g.慢 ? '快慢車道都有測速' : g.慢道 ? '慢車道' + g.名 : g.層 === '?' ? g.名 + (註 ? '，高架或平面不確定' : '') : g.層 ? `${g.層 === '高' ? '高架' : '平面'}${g.名.startsWith('常有') ? '道路' : ''}${g.名}` : g.名; }
   // 車子是不是在「會開到這個點」的路上、而且往它開（2027-01-02 用戶：旁邊另一條路、巷子裡的不要通知）。沒有道路資料的點回 undefined，照舊用前方角度判斷
-  路對(g, p = this.pos) {
+  路對(g, p = this.pos) { const L = this.在路(g, p); return L && L.length > 0; }
+  // 車子現在在哪幾條會開到它的路上。undefined＝沒有資料
+  在路(g, p) {
     const L = g._路 ??= (this.來路[g.lat + ',' + g.lng] ?? null)?.map(a => { const o = []; for (let i = 0; i < a.length; i += 2) o.push([a[i], a[i + 1]]); return o; }) ?? 0; if (!L) return undefined;
-    if (!p || this.course == null) return false;
+    if (!p || this.course == null) return [];
     const c = Math.cos(g.lat * Math.PI / 180), y = (p.lat - g.lat) * 1e5, x = (p.lng - g.lng) * 1e5; // 1 單位＝緯度 1.11 公尺
-    return L.some(l => { for (let i = 1; i < l.length; i++) {
+    return L.filter(l => { for (let i = 1; i < l.length; i++) {
       const [a, b] = l[i - 1], dy = l[i][0] - a, dx = (l[i][1] - b) * c, 長 = dx * dx + dy * dy; if (!長) continue;
       const py = y - a, px = (x - b) * c, t = Math.max(0, Math.min(1, (px * dx + py * dy) / 長));
       if (Math.hypot(px - dx * t, py - dy * t) * 1.112 < 30 && 角差(this.course, Math.atan2(dx, dy) * 180 / Math.PI) < 45) return true;
     } return false; });
+  }
+  // 是不是拍反方向的。看這條路開到它前面時的方向，不看現在的車頭，山路彎來彎去才不會講錯；沒有路的資料才看車頭
+  反向(g, p) {
+    if (!(g.向 >= 0)) return false;
+    const c = Math.cos(g.lat * Math.PI / 180), L = this.在路(g, p)?.map(l => { const z = l[l.length - 1]; let i = l.length - 2; while (i > 0 && Math.hypot(z[0] - l[i][0], (z[1] - l[i][1]) * c) < 40) i--; return Math.atan2((z[1] - l[i][1]) * c, z[0] - l[i][0]) * 180 / Math.PI; });
+    return (L?.length ? L : [this.course]).every(h => 角差(h, g.向) > 120);
   }
   離路(g, p, now) { if (this.路對(g, p) !== false) { g._離 = null; return 0; } return now - (g._離 ??= now); } // 離開那條路多久了
   // 太早唸、中間停紅燈或轉彎的（2027-01-02 用戶：向上路上就唸掉了，左轉開到那點前面反而沒聲音）：隔 30 秒以上、真的快到了再唸一次，只補一次
@@ -303,12 +311,12 @@ export class 引擎 {
         continue;
       }
       if (d >= 距 || this.course == null || !((this.speed ?? 99) > 5) || !(路 => 路 === undefined ? 角差(this.course, 方位角(p, g)) < 60 : 路 || d < 100 && 角差(this.course, 方位角(p, g)) < 30)(this.路對(g, p))) continue; // 定位飄掉、路名對錯時，正前方 100 公尺內還是會講
-      近.push({ g, d, 對向: g.向 >= 0 && 角差(this.course, g.向) > 120 });
+      近.push({ g, d, 對向: this.反向(g, p) });
     }
     近.sort((a, b) => a.對向 - b.對向 || 執法級[b.g.類] - 執法級[a.g.類] || a.d - b.d);
     const 出 = 再;
     for (let { g, d, 對向 } of 近) { // 同一處常有好幾筆（雙向各一支），只唸一次，而且挑跟你同方向的那支
-      const 伴 = 對向 && 全.find(x => x !== g && x.類 === g.類 && !x._響 && !(x.向 >= 0 && 角差(this.course, x.向) > 120) && 距離(x, g) < 100 && !異層(x, g) && this.路對(x, p) !== false);
+      const 伴 = 對向 && 全.find(x => x !== g && x.類 === g.類 && !x._響 && !this.反向(x, p) && 距離(x, g) < 100 && !異層(x, g) && this.路對(x, p) !== false);
       if (伴) { g._響 = '略'; g._對向 = true; g = 伴; d = 距離(p, g); 對向 = false; }
       const 唸過 = g.類 !== '噪音' && this.地點.some(x => x._響 && 距離(x, g) < 100) || 全.some(x => x._響 === '唸' && (x.類 === '噪音') === (g.類 === '噪音') && 執法級[x.類] >= 執法級[g.類] && (!x._對向 || 對向) && !異層(x, g) && 距離(x, g) < 100);
       g._響 = 唸過 ? '略' : '唸'; g._對向 = 對向;
@@ -506,7 +514,7 @@ export class 引擎 {
   台詞(e) {
     const o = this.偏好;
     if (e.t === '解除') return o.說解除 ? '警報解除' : '';
-    if (e.t === '地點') return o.說地點 ? `前方 ${Math.round(e.d / 50) * 50 || 50} 公尺，${this.全名(e.g)}${e.g.速限 ? `，速限 ${e.g.速限}${e.g.慢 ? `，慢車道 ${e.g.慢}` : ''}` : ''}${e.對向 ? '，可能是對向' : o.桿超 && e.g.類 === '固定' && e.g.名 !== '區間測速' && this.桿超速(e.g.速限) ? `，現在 ${Math.round(this.speed)}` : ''}` : '';
+    if (e.t === '地點') return o.說地點 ? `前方 ${Math.round(e.d / 50) * 50 || 50} 公尺，${e.對向 ? '反方向' : ''}${this.全名(e.g)}${e.g.速限 ? `，速限 ${e.g.速限}${e.g.慢 ? `，慢車道 ${e.g.慢}` : ''}` : ''}${!e.對向 && o.桿超 && e.g.類 === '固定' && e.g.名 !== '區間測速' && this.桿超速(e.g.速限) ? `，現在 ${Math.round(this.speed)}` : ''}` : '';
     if (e.t === '桿超') return o.說地點 && this.追.includes(e.追) && this.桿超速(e.速限) ? `超速了，現在 ${Math.round(this.speed)}，速限 ${e.速限}` : ''; // 輪到唸時已經開過去或降下來就不唸
     if (e.t === '路段') return o.說地點 ? (e.類 === '噪音' ? '這段路常抓噪音車' : '這段路常有移動測速') : '';
     if (e.t === '桿過') return o.說地點 ? '已通過' : '';
