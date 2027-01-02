@@ -10,7 +10,8 @@ const 雷射槍 = ['一般雷射','LTI 20/20','Stalker','RIEGL','Laser Ally','Ku
 export const 靜音名稱 = { 2: '已靜音', 3: '靜音記憶', 4: '自動靜音記憶', 5: '阻擋靜音', 6: '低速靜音' };
 export const 方向名稱 = { F: '前方', S: '側面', R: '後方' };
 
-export function 解警報(text) {
+// 五格：R4／R4w 的強度只有 5 格（原廠說明書），換算成 8 格，「6 格以上一定叫」這些規則才一樣；R4 的 4 格＝6
+export function 解警報(text, 五格 = false) {
   const out = [];
   for (const seg of text.replace(/\0/g, '').trim().split('&')) {
     const f = seg.split(',');
@@ -21,7 +22,7 @@ export function 解警報(text) {
     const band = raw.startsWith('KA') ? 'Ka' : 雷射 ? '雷射' : /^(RT|GT)\d/.test(raw) ? 'Gatso' : raw.replace(' POP', '');
     const ghz = parseFloat(f[5]);
     out.push({
-      band, pop, 雷射, bars: Math.min(8, +f[3] || 0), raw: +f[4] || 0,
+      band, pop, 雷射, bars: Math.min(8, 五格 ? Math.round((+f[3] || 0) * 1.6 - .2) || 0 : +f[3] || 0), raw: +f[4] || 0,
       mhz: !雷射 && ghz > 1 ? Math.round(ghz * 1000) : 0,
       槍: 雷射 ? 雷射槍[+f[5]] ?? `代碼 ${f[5]}` : '',
       dir: 方向名稱[f[6]] ? f[6] : '', mute: +f[7] || 1,

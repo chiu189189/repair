@@ -3,19 +3,23 @@ import { UUID } from './核心.js';
 const 等 = ms => new Promise(r => setTimeout(r, ms));
 const 文 = s => new TextEncoder().encode(s);
 
+// 藍牙名稱 R4W@9A、版本 R4W/143/… → R4w。R4、R8 系列的藍牙協定一樣；R4 沒有方向、強度只有 5 格
+export const 認型 = s => { const m = /^(R[48])(W?)(?=[@/]|$)/i.exec((s || '').trim()); return m ? m[1].toUpperCase() + m[2].toLowerCase() : ''; };
+
 export class 藍牙 {
   constructor(收, 狀況) { this.收 = 收; this.狀況 = 狀況; this.隊 = Promise.resolve(); this.要連 = false; }
   static 可用() { return !!navigator.bluetooth?.requestDevice; }
   排(f) { const p = this.隊.then(() => { let t; return Promise.race([f(), new Promise((_, x) => t = setTimeout(() => x(new Error('等太久沒回應')), 8000))]).finally(() => clearTimeout(t)); }); // 一件卡死不能拖住後面的
     this.隊 = p.catch(() => {}); return p; } // 藍牙一次只能做一件事
   async 選() {
-    this.dev = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'R8' }], optionalServices: [UUID.data, UUID.cmd, '0000180a-0000-1000-8000-00805f9b34fb'] });
+    this.dev = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'R8' }, { namePrefix: 'R4' }], optionalServices: [UUID.data, UUID.cmd, '0000180a-0000-1000-8000-00805f9b34fb'] });
+    this.型號 = 認型(this.dev.name);
     this.dev.addEventListener('gattserverdisconnected', () => this.斷了());
     this.要連 = true; await this.連();
   }
   static 期限 = 45000; // 等使用者按配對、R8 完成綁定的時間
   async 連() {
-    if (this.連中) return; this.連中 = true; const 止 = Date.now() + 藍牙.期限; let 次 = 0;
+    if (this.連中) return; this.連中 = true; const 止 = Date.now() + 藍牙.期限 * (this.型號.startsWith('R4') ? 2 : 1); /* R4 重開後可能要 90 秒才肯接 */ let 次 = 0;
     try {
       for (;;) { // 還沒配對好時讀寫會被 R8 拒絕、甚至斷線；不要馬上放棄，等一下再從頭來
         try { await this.一輪(); return; }
@@ -48,6 +52,7 @@ export class 藍牙 {
     for (const [名, ch] of [['狀態', this.狀態ch], ['設定', this.設定ch]]) try { await this.步('訂閱' + 名, () => ch.startNotifications()); } catch (e) { console.log('訂閱不了，改用讀的', 名, e); }
     let 版本 = '';
     try { const i = await this.步('版本', () => g.getPrimaryService('0000180a-0000-1000-8000-00805f9b34fb'), 5000), v = await this.步('版本', async () => (await i.getCharacteristic('00002a28-0000-1000-8000-00805f9b34fb')).readValue(), 5000); 版本 = new TextDecoder().decode(v).replace(/\0/g, ''); } catch {}
+    this.型號 = 認型(版本) || this.型號;
     await this.步('讀設定', () => this.設定ch.readValue());
     if (!this.要連) { g.disconnect(); throw new Error('已取消'); }
     this.狀況('已連線', 版本);
