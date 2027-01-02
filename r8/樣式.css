@@ -272,3 +272,9 @@ main .圖警 .主區 .Ka .分,main .圖警 .主區 .一:has(.頻 small) .分{fon
 @media (orientation:portrait) and (min-height:621px) and (max-height:700px){.警:not(.圖警):has(.主區 .箭){--箭高:40px;--母:46px;--數:28px;--留:2px}}
 /* 地圖版直拿：「疑似測速」這類跳到車子正前方、大字白邊，車在 66% 高（景.js 留白），從車頭往上算（2027-01-02 用戶圈的位置）；干擾類、已靜音、手機轉橫都留在卡片裡 */
 @media (orientation:portrait){main .圖警 .主區>div:not(.靜了) .一 .分.測速{position:fixed;left:50%;bottom:calc(34% + 48px);transform:translateX(-50%);z-index:5;font-size:34px;padding:12px 18px;border-radius:14px;border:3px solid #fff;box-shadow:0 4px 16px #0006;pointer-events:none}main .圖警 .主區>div:not(.靜了) .一 .分.測速.長{font-size:28px;padding:10px 18px}}
+/* 地圖版右下角的限速牌：快到測速點才出現、過了消失，緊貼在「大字版」上面（2027-01-02 用戶選右下）。是前面那支測速桿的速限，不是整條路的 */
+.圖警 .底{position:relative}.限牌{position:absolute;right:0;bottom:58px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:none}.限牌:empty{display:none}
+.限牌 b{display:grid;place-items:center;box-sizing:border-box;width:72px;height:72px;border-radius:50%;border:8px solid #d5141c;background:#fff;color:#111;box-shadow:0 0 0 2px #fff,0 3px 10px #0006;font-size:31px;font-weight:800;line-height:1;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.限牌 span{display:flex;align-items:center;gap:5px;border-radius:99px;padding:3px 3px 3px 9px;background:#fff;color:#111;font-size:14px;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px #0005}.限牌 span b{width:34px;height:34px;border-width:4px;font-size:15px;box-shadow:none}
+.底:has(.操:not(:empty)) .限牌{bottom:150px}
+@media (orientation:landscape) and (max-height:520px){.圖警 .底{position:absolute}.限牌 b{width:58px;height:58px;border-width:6px;font-size:25px}.底:has(.操:not(:empty)) .限牌{bottom:112px}}

@@ -14,7 +14,7 @@ import { 來路, 層 } from './來路.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
 import { 通行證, 找碼, 擋因 } from './通行.js';
-const 網頁版 = '1/2-57'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-58'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -233,7 +233,7 @@ function 畫警報() {
   const 圖版 = o.地圖, 靜 = !中斷 && L.some(x => x.mute === 2), 高 = GPS?.高 != null ? GPS.高 : 狀?.alt != null ? (blob?.[68] === 1 ? 狀.alt : 狀.alt * .3048) : null;
   const 向 = 狀?.heading ? 方位中[狀.heading] : GPS?.向 != null ? 八方(GPS.向) : '--';
   const 舊 = 頁.querySelector('.警'); if (舊 && 舊.classList.contains('圖警') !== 圖版) 舊.remove();
-  if (圖版 && !頁.querySelector('.警')) 頁.innerHTML = '<div class="警 圖警"><div class="頂"></div><div class="條"><div class="主區"></div><div class="次"></div></div><div class="橫們"></div><div class="空"></div><div class="底"><div class="頭"></div><div class="速"></div><div class="操"></div><div class="尾"></div></div></div>';
+  if (圖版 && !頁.querySelector('.警')) 頁.innerHTML = '<div class="警 圖警"><div class="頂"></div><div class="條"><div class="主區"></div><div class="次"></div></div><div class="橫們"></div><div class="空"></div><div class="底"><div class="頭"></div><div class="速"></div><div class="操"></div><div class="尾"></div><div class="限牌"></div></div></div>';
   if (!頁.querySelector('.警')) 頁.innerHTML = `<div class="警"><div class="頭"></div><div class="橫們"></div><div class="主區"></div><div class="下"><div class="次"></div><div class="操"></div><div class="尾"></div></div></div>`;
   const 放 = (q, h) => { const e = 頁.querySelector(q); if (e._h !== h) { e._h = h; e.innerHTML = h; } }; // 沒變就不動，按鈕才不會按不到
   const 機速 = E.speed ?? (!連 && GPS && Date.now() - GPS.時 < 6000 ? GPS.速 : null);
@@ -243,17 +243,18 @@ function 畫警報() {
   } else 放('.頭', `<div><div class="數 ${n && !中斷 ? 'K' : 'grey'}">${中斷 ? '--' : n}</div><div class="小">訊號</div></div>
    <div class="中"><button class="態 ${已連() ? 中斷 ? '斷' : 靜 ? '靜' : '好' : ''}" data-做="連線選單">${中斷 ? '資料中斷' : 靜 ? '靜音中' : 況}</button><div class="資"><span>${向}</span><span>${狀?.volt ? 狀.volt.toFixed(1) + ' V' : '-- V'}</span><span>${高 != null ? Math.round(公() ? 高 : 高 / .3048) + (公() ? ' 公尺' : ' 呎') : '--'}</span></div></div>
    <div class="右"><div class="數 ${超過 ? '超' : '綠'}">${速字(E.speed)}</div><div class="小">${公() ? '公里/時' : 'mph'}</div></div>`);
-  let 橫 = '';
+  let 橫 = '', 牌 = null; // 牌：右下角的限速牌，跟上面提示條講的是同一支
   if (狀?.相機) 橫 += 點條(/RED/i.test(狀.相機.種類) ? '闖紅燈照相' : '測速照相', [狀.相機.限速 && `速限 ${狀.相機.限速}`], 狀.相機.距離, blob?.[68] === 1 ? '公尺' : '呎');
   提示 = 選提示();
   const 桿 = E.pos && E.追.filter(t => !t.過頭).sort((a, b) => 距離(E.pos, a.g) - 距離(E.pos, b.g))[0]; // 追著的桿子：塞車開超過一分鐘也不會消失，兩支很近時先顯示前面那支
   if (桿 && (!提示 || 提示.g === 桿.g || 提示.g.類 !== '固定' || 距離(E.pos, 提示.g) > 距離(E.pos, 桿.g))) {
-    const 超 = o.桿超 && E.桿超速(桿.速限);
+    const 超 = o.桿超 && E.桿超速(桿.速限); 牌 = { 速限: 桿.速限, 慢: 桿.g.慢 };
     橫 += 點條(E.全名(桿.g, false), [桿.速限 && `速限 ${桿.速限}`, 桿.g.慢 && `慢車道 ${桿.g.慢}`, 超 && '超速了', 桿.g.層 === '?' && '高架或平面不確定'], 十(桿.g), '公尺', 超);
   } else if (提示 && E.pos) { // 距離跟著變；開過去就收掉
+    if (!提示.對向) 牌 = 提示.g;
     橫 += 點條(E.全名(提示.g, false), [提示.g.速限 && `速限 ${提示.g.速限}`, 提示.g.慢 && `慢車道 ${提示.g.慢}`, 提示.對向 && '可能是對向', 提示.g.層 === '?' && '高架或平面不確定'], 十(提示.g));
   }
-  const 停 = 已連() && !連?.示範 ? 定位停() : 0, z = o.固定 && E.區;
+  const 停 = 已連() && !連?.示範 ? 定位停() : 0, z = o.固定 && E.區; if (!牌?.速限 && z) 牌 = z;
   if (z) 橫 += 停 ? '<div class="橫 藍">區間測速中，收不到定位，出隧道再算平均</div>' : `<div class="橫 ${z.均 > z.速限 + 寬 && z.速限 ? '' : '藍'}">區間平均 ${z.均 ?? '--'}${z.速限 ? `，速限 ${z.速限}` : ''}，剩 ${(Math.max(0, z.長 - z.走) / 1000).toFixed(1)} 公里</div>`;
   else if (停) 橫 += `<div class="橫">手機定位中斷${o.固定 ? '，固定測速暫停提醒' : ''}</div>`;
   else if (拒 && 已連() && o.固定) 橫 += '<div class="橫">Bluefy 沒有定位權限，固定測速不會提醒</div>';
@@ -280,6 +281,7 @@ function 畫警報() {
   }
   放('.次', (中斷 ? [] : L).slice(1, 4).map(x => `<div class="${類(x)}"><b>${頻名(x)}</b><span>${赫(x).replace(' GHz', '')}</span><i class="格" role="img" aria-label="強度 ${x.bars} 格">${[...Array(8)].map((_, i) => `<i${i < x.bars ? ' class="亮"' : ''}></i>`).join('')}</i>${箭(x.dir)}</div>`).join(''));
   // 警報頁的「靜音」「這是誤報」2027-01-02 用戶說用不到，拿掉了；要靜音按 R8 機身，誤報到「紀錄」頁標
+  if (圖版) 放('.限牌', 牌?.速限 ? `<b role="img" aria-label="速限 ${牌.速限}">${牌.速限}</b>${牌.慢 ? `<span>慢車道<b>${牌.慢}</b></span>` : ''}` : '');
   放('.操', 圖版 && 景況 === '拖開' ? `<button class="鈕 準" data-做="跟回" aria-label="回到我">${準星}</button>` : '');
   // 平常不佔位子，有事才寫
   放('.尾', (圖版 && 景況 === '壞' ? '地圖載不到，警報照常' + (已連() ? '<br>' : '') : '') + (已連() ? [!GPS && '手機還沒定位', 狀 && !狀.定位 && 'R8 GPS 定位中'].filter(Boolean).join('<br>') : ''));
