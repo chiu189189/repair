@@ -14,7 +14,7 @@ import { 來路, 層 } from './來路.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
 import { 通行證, 找碼, 擋因 } from './通行.js';
-const 網頁版 = '1/2-47'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-48'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -331,7 +331,7 @@ let 人們 = null, 人錯 = ''; // 車友名單，只有自己的手機看得到
 const 人卡 = () => (人們 ? 人們.map((x, i) => `<div class="行"><span>${安(x.n)}${x.off ? '（已停用）' : ''}<small>${x.c}，${x.phones ? `${x.phones} 支手機，最近 ${日時(x.last)}` : '還沒用過'}</small></span><button class="鈕" data-人="${i}">管理</button></div>`).join('') || '<div class="行 小">還沒有車友</div>' : `<div class="行 小">${人錯 ? 安(人錯) : '讀取中'}</div>`);
 const 更新人卡 = () => { const e = $('#人卡'); if (e) e.innerHTML = 人卡(); };
 async function 讀人() { if (!雲.鑰) return; try { 人們 = (await 雲.叫('/people')).list; 人錯 = ''; } catch (e) { 人錯 = e.message; } 更新人卡(); }
-const 邀請 = 碼 => `R8 中文版，你的通行碼：${碼}\n\n1. iPhone 到 App Store 裝免費的 Bluefy\n2. 用 Bluefy 開 https://chiu189.com.tw/r8/?v=2\n3. 按「連接 R8」，輸入通行碼\n\n開車時畫面要開著才會提醒。雷射警報預設關閉，需要的到「靜音」頁的「畫面」打開。這是自己做的測試版，僅供參考，請照速限開。通行碼一人一組，不要轉給別人。`;
+const 邀請 = 碼 => `R8 中文版，你的通行碼：${碼}\n\n1. iPhone 到 App Store 裝免費的 Bluefy\n2. 用 Bluefy 開 https://r8tw.pages.dev\n3. 輸入通行碼，再按「連接 R8」\n\n開車時畫面要開著才會提醒。雷射警報預設關閉，需要的到「靜音」頁的「畫面」打開。這是自己做的測試版，僅供參考，請照速限開。通行碼一人一組，不要轉給別人。`;
 async function 給邀請(x) {
   const 答 = 問(`給${安(x.n)}的訊息`, `<textarea id="邀文" rows="9" readonly aria-label="給車友的訊息">${安(邀請(x.c))}</textarea>`, [['關閉', '', ''], ['複製', '主', '是']]);
   if (await 答 !== '是') return; try { await navigator.clipboard.writeText(邀請(x.c)); 說('已複製，到 LINE 貼上'); } catch { 說('沒辦法自動複製，請長按文字複製'); setTimeout(() => 給邀請(x), 1500); }
