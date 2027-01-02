@@ -48,8 +48,8 @@ button.橫{display:block;width:100%;border:0;font:inherit;font-weight:600;text-a
 .尾{font-size:13px;color:var(--灰);text-align:center;margin-top:4px}
 .K,.雷射,.超{color:#ff5147}.Ka{color:var(--黃)}.提{color:#ff9f0a}.X{color:var(--藍)}.他{color:#d68cff}.靜了{color:#8e8e93!important}
 /* 多了提醒橫條就縮小一點，按鈕才不會被擠掉 */
-@media (orientation:portrait){.警:has(.橫) .主區 svg.箭{width:60px;height:60px}.警:has(.橫) .主區 .頻{font-size:64px}.警:has(.橫) .主區 .赫{font-size:34px}.警:has(.橫) .主區 .因{font-size:19px;min-height:0}.警:has(.橫) .強{height:40px}}
-@media (orientation:portrait) and (max-height:760px){.警:has(.橫) .主區 svg.箭{width:40px;height:40px}.警:has(.橫) .主區 .頻{font-size:44px}.警:has(.橫) .主區 .赫{font-size:26px}.警:has(.橫) .強{height:26px}}
+@media (orientation:portrait){.警:not(.圖警):has(.橫) .主區 svg.箭{width:60px;height:60px}.警:not(.圖警):has(.橫) .主區 .頻{font-size:64px}.警:not(.圖警):has(.橫) .主區 .赫{font-size:34px}.警:not(.圖警):has(.橫) .主區 .因{font-size:19px;min-height:0}.警:not(.圖警):has(.橫) .強{height:40px}}
+@media (orientation:portrait) and (max-height:760px){.警:not(.圖警):has(.橫) .主區 svg.箭{width:40px;height:40px}.警:not(.圖警):has(.橫) .主區 .頻{font-size:44px}.警:not(.圖警):has(.橫) .主區 .赫{font-size:26px}.警:not(.圖警):has(.橫) .強{height:26px}}
 /* 列表 */
 .卡{background:var(--底);border-radius:14px;overflow:hidden}
 .行{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:8px 14px;border-bottom:1px solid var(--線)}
@@ -231,7 +231,7 @@ body.有景{--漸:#f2f2f7e6}.內縮 body.有景{--漸:#ebebeb}
 .強{height:24px;gap:5px;padding:0 5px;align-items:stretch}.圖警 .主區 .強{height:20px;gap:5px;padding:0 3px}.強 i,.圖警 .主區 .強 i,.次 .格 i{transform:skewX(-12deg)}main .強 i{border-radius:8px!important}main .次 .格 i{border-radius:6px}.次 .格{padding:0 3px}
 main .強 i.亮,main .次 .格 i.亮{background:var(--格)!important}main .強.靜 i.亮,main .靜了 .強 i.亮,main .靜了 .格 i.亮{background:#8e8e93!important}
 main.閃:not(.地圖版){--格:#a9f1fb}
-@media (orientation:portrait){.警:has(.橫) .強{height:24px}}
+@media (orientation:portrait){.警:not(.圖警):has(.橫) .強{height:24px}}
 @media (prefers-color-scheme:light){:root{--格:#0aa3bd}}
 /* 地圖版：頻段字母上色（K 紅、Ka 黃，跟閃的顏色一樣），數字和箭頭黑白，一眼分得開（2027-01-02 用戶）；靜音的整行維持灰色 */
 :root{--主字:#fff;--紅字:#ff6257;--黃字:#ffd60a}
@@ -253,3 +253,20 @@ main.閃{--虹:var(--亮虹)}main.閃.黃{--虹:var(--深虹)}
 .警:not(.圖警) .主區 .強{--格:#6fe9fb;height:auto;padding:9px 12px;border-radius:14px;background:#000}
 .警:not(.圖警) .主區 .強 i,main.閃:not(.地圖版) .警:not(.圖警) .主區 .強 i,.內縮 main.閃:not(.地圖版) .警:not(.圖警) .主區 .強 i{background:#3a3a3c}.警:not(.圖警) .主區 .強 i{height:24px}
 @media (orientation:landscape) and (max-height:520px){.警:not(.圖警) .主區 .強{padding:5px 10px}.警:not(.圖警) .主區 .強 i{height:18px}}
+/* 地圖版：「疑似測速」放在數字右邊、紅底白字，干擾類和已靜音用灰底；箭頭放大（2027-01-02 用戶選甲） */
+.圖警 .一{gap:8px}.圖警 .主區 .一 svg.箭{width:48px;height:48px;margin:0 -3px 0 0}.圖警 .主區 .一>.赫{margin-right:auto}.圖警 .一 .頻 small{font-size:13px}
+main .圖警 .主區 .一 .分{display:block;flex:none;margin:0;padding:8px;border-radius:9px;background:#5c5c63;color:#fff;font-size:20px;line-height:1;text-align:center;white-space:nowrap}
+main .圖警 .主區>div:not(.靜了) .一 .分.測速{background:#d3200f}
+main .圖警 .主區 .Ka .分,main .圖警 .主區 .一:has(.頻 small) .分{font-size:18px}main .圖警 .主區 .一 .分.長{font-size:17px;line-height:1.15;padding:4px 8px}
+@media (max-width:380px){.圖警 .主區 .一 .赫{font-size:32px}}
+/* 大字版直拿：箭頭、字母、數字、格子固定在同一個位置。下面預留 3 條其他訊號、判斷兩行字也留位子，整塊從底下往上排，所以提示條、第二個訊號、判斷出現或消失都不會跳（2027-01-02 用戶截圖） */
+@media (orientation:portrait) and (min-height:621px){
+ .警:not(.圖警):has(.主區 .箭){--箭高:80px;--母:90px;--數:40px;--列:44px;--留:28px}
+ .警:not(.圖警) .主區:has(.箭){justify-content:flex-end;padding-bottom:var(--留);min-height:0}
+ .警:not(.圖警) .主區:has(.箭) svg.箭{display:block;margin:0 auto;width:var(--箭高);height:var(--箭高)}.警:not(.圖警) .主區:has(.箭) .頻{font-size:var(--母)}.警:not(.圖警) .主區:has(.箭) .赫{font-size:var(--數)}
+ .警:not(.圖警) .主區:has(.箭)>div:first-child{min-height:calc(var(--箭高) + var(--母)*1.05 + var(--數)*1.15 + 56px)}
+ .警:not(.圖警):has(.主區 .箭) .次{box-sizing:border-box;min-height:calc(var(--列)*3 + 10px);align-content:end}.警:not(.圖警):has(.主區 .箭) .次>div{box-sizing:border-box;height:calc(var(--列) - 5px)}
+ .警:not(.圖警):has(.主區 .箭) .尾{min-height:20px}
+}
+@media (orientation:portrait) and (min-height:621px) and (max-height:760px){.警:not(.圖警):has(.主區 .箭){--箭高:52px;--母:56px;--數:30px;--列:38px;--留:6px}}
+@media (orientation:portrait) and (min-height:621px) and (max-height:700px){.警:not(.圖警):has(.主區 .箭){--箭高:40px;--母:46px;--數:28px;--留:2px}}
