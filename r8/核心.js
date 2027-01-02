@@ -198,6 +198,7 @@ export class 引擎 {
       else if (g._響 && (speed ?? 0) >= (g.車速 || 0) && this.該再唸(g, d, p, now, g.距離)) ev.push({ t: '地點', g, d, 再: true });
     }
     ev.push(...this.跑桿(p, now), ...this.找固定(p, now)); if (this.偏好.固定) ev.push(...this.跑區間(p, now)); else this.區 = null; ev.push(...this.跑路段(p, now));
+    if (ev.some(e => e.t === '地點')) for (const e of ev) if (e.t === '桿過') e.接 = true;
     return ev;
   }
   // 區間測速的平均車速：過起點線開始計時，過終點線結束。隧道裡沒定位，出來後用整段長度補算
@@ -227,7 +228,8 @@ export class 引擎 {
     return ev;
   }
   // 超過這支桿子的速限了嗎（四捨五入後才比，不會唸出「速限 70，現在 70」）
-  桿超速(限) { return !!限 && this.speed != null && Math.round(this.speed) > 限 + 寬; }
+  // 只拍慢車道的不算：不知道車子在哪個車道，開快車道會被亂唸超速（2027-01-02 用戶）
+  桿超速(限, g) { return !!限 && !g?.慢道 && this.speed != null && Math.round(this.speed) > 限 + 寬; }
   // 已經提醒過的測速桿：一路追到開過去。同一支最多警告超速兩次（一次剛超過、一次快到時），降下來又衝上去才會再講
   跑桿(p, now) {
     if (!this.偏好.固定) { this.追 = []; return []; }
@@ -240,7 +242,7 @@ export class 引擎 {
       if (t.過頭 && 近 < 80) { if (桿倒) ev.push({ t: '桿過', g: t.g, 時: now }); return false; }
       if (d > 近 + 200 || d > this.偏好.固定距 + 400 || d > 100 && this.離路(t.g, p, now) > 8000) return false; // 轉走了、繞開了：不講
       if (t.過頭) return true; // 彎路暫時背對，先等
-      const 超 = 桿超 && this.桿超速(t.速限), 快到 = !t.到 && d < t.到距(this.speed);
+      const 超 = 桿超 && this.桿超速(t.速限, t.g), 快到 = !t.到 && d < t.到距(this.speed);
       if (快到) t.到 = true;
       if (超 && (!t.超 || (快到 && now - t.喊 > 4000))) { t.超 = true; t.喊 = now; ev.push({ t: '桿超', g: t.g, 速限: t.速限, 追: t }); }
       else if (快到 && !超 && 桿倒) ev.push({ t: '桿近', g: t.g });
@@ -252,7 +254,7 @@ export class 引擎 {
   追桿(g, d, p, 唸了, now) {
     const 有 = this.追.find(t => 距離(t.g, g) < 100 && !異層(t.g, g)); if (有) { 有.速限 ||= g.速限; return; } // 同一支桿子常有好幾筆
     const 到距 = 速 => Math.min(this.偏好.固定距 * .6, Math.max(150, Math.min(300, (速 ?? 60) / 3.6 * 8))); // 大約 8 秒前
-    const 超 = 唸了 && this.偏好.說地點 && this.桿超速(g.速限); // 第一次提醒就會把車速一起唸出來
+    const 超 = 唸了 && this.偏好.說地點 && this.桿超速(g.速限, g); // 第一次提醒就會把車速一起唸出來
     this.追.push({ g, 速限: g.速限, 近: d, 前: p, 到距, 到: d < 到距(this.speed), 超, 喊: now, 過頭: false });
   }
   // 只知道是哪條路、不知道確切位置的（移動測速、噪音偵測）：順著那條路開了 120 公尺才算（只是穿過路口不講），離開 5 分鐘以上再回來才會再講
@@ -297,9 +299,11 @@ export class 引擎 {
     if (d < 60 || d > Math.min(距 * .6, Math.max(200, Math.min(300, this.speed / 3.6 * 12))) || 角差(this.course, 方位角(p, g)) > 35) return false;
     this.唸時.delete(g); return true;
   }
+  // 車快就早點講：至少留 20 秒，最多比設定的多 300 公尺
+  提醒距() { return Math.max(this.偏好.固定距, Math.min(this.偏好.固定距 + 300, (this.speed ?? 0) / 3.6 * 20)); }
   // 政府公布的固定測速點。停著不動、還不知道往哪開就先不唸
   找固定(p, now) {
-    const 距 = this.偏好.固定距, 近 = [], 再 = [], 全 = (this.偏好.固定 ? this.固定點 : []).concat(this.執法點.filter(g => this.偏好[g.類]));
+    const 距 = this.提醒距(), 近 = [], 再 = [], 全 = (this.偏好.固定 ? this.固定點 : []).concat(this.執法點.filter(g => this.偏好[g.類]));
     for (const g of 全) {
       if (g.併) continue; // 慢車道那支跟快車道那支一起講
       if (Math.abs(g.lat - p.lat) > .03 || Math.abs(g.lng - p.lng) > .03) { if (g._響) g._響 = false; continue; }
@@ -318,6 +322,8 @@ export class 引擎 {
     for (let { g, d, 對向 } of 近) { // 同一處常有好幾筆（雙向各一支），只唸一次，而且挑跟你同方向的那支
       const 伴 = 對向 && 全.find(x => x !== g && x.類 === g.類 && !x._響 && !this.反向(x, p) && 距離(x, g) < 100 && !異層(x, g) && this.路對(x, p) !== false);
       if (伴) { g._響 = '略'; g._對向 = true; g = 伴; d = 距離(p, g); 對向 = false; }
+      // 前一支測速桿還沒過，先不講後面那支，過了再講，不然兩個速限會搞混（2027-01-02 用戶）。兩支太近（過了才講會來不及）、區間、上下不同層的照舊先講
+      if (g.類 !== '噪音' && g.名 !== '區間測速' && this.追.some(t => !t.過頭 && t.g !== g && 距離(p, t.g) < d && !異層(t.g, g) && 距離(t.g, g) > Math.max(150, (this.speed ?? 0) / 3.6 * 7))) continue;
       const 唸過 = g.類 !== '噪音' && this.地點.some(x => x._響 && 距離(x, g) < 100) || 全.some(x => x._響 === '唸' && (x.類 === '噪音') === (g.類 === '噪音') && 執法級[x.類] >= 執法級[g.類] && (!x._對向 || 對向) && !異層(x, g) && 距離(x, g) < 100);
       g._響 = 唸過 ? '略' : '唸'; g._對向 = 對向;
       if (g.類 === '固定' && !對向 && g.名 !== '區間測速') this.追桿(g, d, p, !唸過, now); // 區間另外算平均
@@ -514,10 +520,16 @@ export class 引擎 {
   台詞(e) {
     const o = this.偏好;
     if (e.t === '解除') return o.說解除 ? '警報解除' : '';
-    if (e.t === '地點') return o.說地點 ? `前方 ${Math.round(e.d / 50) * 50 || 50} 公尺，${e.對向 ? '反方向' : ''}${this.全名(e.g)}${e.g.速限 ? `，速限 ${e.g.速限}${e.g.慢 ? `，慢車道 ${e.g.慢}` : ''}` : ''}${!e.對向 && o.桿超 && e.g.類 === '固定' && e.g.名 !== '區間測速' && this.桿超速(e.g.速限) ? `，現在 ${Math.round(this.speed)}` : ''}` : '';
-    if (e.t === '桿超') return o.說地點 && this.追.includes(e.追) && this.桿超速(e.速限) ? `超速了，現在 ${Math.round(this.speed)}，速限 ${e.速限}` : ''; // 輪到唸時已經開過去或降下來就不唸
+    if (e.t === '地點') {
+      if (!o.說地點) return '';
+      const g = e.g, 尺 = Math.round(e.d / 50) * 50 || 50, 超 = !e.對向 && o.桿超 && g.類 === '固定' && g.名 !== '區間測速' && this.桿超速(g.速限, g), 限 = g.速限 ? `，速限 ${g.速限}${g.慢 ? `，慢車道 ${g.慢}` : ''}` : '';
+      // 剩不到 12 秒就到了：唸短的，不然還沒唸完就到桿子（2027-01-02 用戶）
+      if (this.speed > 30 && e.d / (this.speed / 3.6) < 12) return `${尺} 公尺，${e.對向 ? '反方向' : ''}${this.全名(g, false).replace('照相', '')}${限}${超 ? '，你超速了' : ''}`;
+      return `前方 ${尺} 公尺，${e.對向 ? '反方向' : ''}${this.全名(g)}${限}${超 ? `，現在 ${Math.round(this.speed)}` : ''}`;
+    }
+    if (e.t === '桿超') return o.說地點 && this.追.includes(e.追) && this.桿超速(e.速限, e.g) ? `超速了，現在 ${Math.round(this.speed)}，速限 ${e.速限}` : ''; // 輪到唸時已經開過去或降下來就不唸
     if (e.t === '路段') return o.說地點 ? (e.類 === '噪音' ? '這段路常抓噪音車' : '這段路常有移動測速') : '';
-    if (e.t === '桿過') return o.說地點 ? '已通過' : '';
+    if (e.t === '桿過') return o.說地點 && !e.接 ? '已通過' : ''; // 接著就要講下一支的，直接講下一支
     if (e.t === '桿近') return '';
     if (e.z) return !o.說地點 ? '' : e.t === '區入' ? `區間測速開始${e.z.速限 ? `，速限 ${e.z.速限}` : ''}` : e.t === '區超' ? `區間平均 ${e.均}，超過速限 ${e.z.速限}，請放慢` : `區間測速結束，平均 ${e.均}`;
     const s = e.s; if (!s) return '';
