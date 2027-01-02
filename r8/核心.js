@@ -326,16 +326,16 @@ export class 引擎 {
     const 我 = this.頻率.filter(f => f.band === x.band && Math.abs(f.mhz - x.mhz) <= f.誤差); if (我.some(f => f.類 === '測速')) return { 類: '測速', 名: '像測速', 由: '你的頻率清單標成測速' };
     const 證 = this.桿證(x, p); if (證) return 證;
     if (this.近移動(p)) return { 類: '測速', 名: '像移動測速', 由: '這裡常有移動測速' };
-    const 型 = this.型(x); if (型 === '升') return { 類: '測速', 名: '像測速', 標: '越來越強，像測速', 由: '越靠近越強' };
     const k = p && this.鎖點.find(k => k.band === x.band && !k.別學 && Math.abs(k.mhz - x.mhz) <= 5 && 距離(p, k) < (k.遠 ?? 300));
     if (k?.手動) return { 類: '干擾', 名: '誤報', 由: '你按過誤報的地方' };
     if (k && k.次 >= 3 && (k.鎖 || (k.日?.length ?? 1) >= 2)) return { 類: '干擾', 名: '像自動門', 由: `同一個地方、同一個頻率響過 ${k.次} 次，分散在${k.日?.length >= 學會天 ? ' 3 天以上' : ' 2 天'}，附近沒有測速點` };
+    const 型 = this.型(x); if (型 === '升') return { 類: '測速', 名: '像測速', 標: '越來越強，像測速', 由: '越靠近越強' };
     if (走 > 1500) return { 類: '干擾', 名: '像旁邊的車', 由: `跟著你跑了 ${(走 / 1000).toFixed(1)} 公里，沿路沒有測速點` };
     if (型 === '亂') return { 類: '干擾', 名: '像干擾', 標: '忽有忽無，像干擾', 由: x.段 >= 3 ? `忽有忽無，斷續 ${x.段} 次` : '突然出現又突然沒有，不是越靠近越強' };
     if (我.length || (this.分類(x, p)?.類 === '干擾')) return { 類: '干擾', 名: '像干擾', 由: '這個頻率只有人回報過干擾' };
     return null;
   }
-  // 訊號的樣子（2027-01-02 用戶開車經驗）：'升'＝越靠近越強，像測速；'亂'＝突然爆、忽有忽無，像干擾。
+  // 訊號的樣子（2027-01-02 用戶開車經驗）：'升'＝越靠近越強，像測速（自動門也會這樣，所以照樣學：同一處 5 次、分散 3 天就靜音，2027-01-02 用戶定）；'亂'＝突然爆、忽有忽無，像干擾。
   // '亂' 只拿來標示、絕不因此靜音：警察臨時按一下的測速槍也是突然爆。Ka 不標 '亂'
   型(x, 完 = false) {
     if (!x.走勢) return x.型 === '升' ? '升' : x.型 ?? (x.band === 'K' && x.段 >= 3 ? '亂' : null);
@@ -377,7 +377,7 @@ export class 引擎 {
     if (s.雷射) return null;
     const k = this.找鎖點(s), 像 = this.分類(s)?.類 === '測速';
     if (k && !k.手動 && s.bars > (k.峰 ?? 8) + 2) s.太強 = true; // 比學到的強很多，可能是真的測速：這次照叫到底
-    if (k && !k.手動 && (s.bars >= 6 || this.型(s) === '升' || this.近移動(this.pos) || this.在不靜路(this.pos))) s.必叫 = true; // 自動學的只准靜弱訊號：6 格以上、或車開到流動測速點旁邊，這次就叫到底
+    if (k && !k.手動 && (s.bars >= 6 || this.近移動(this.pos) || this.在不靜路(this.pos))) s.必叫 = true; // 自動學的只准靜弱訊號：6 格以上、或車開到流動測速點旁邊，這次就叫到底
     if (k && (k.手動 || (!像 && !s.太強 && !s.必叫))) return '誤報地點';
     if (像) return null; // 像真的測速就一律照叫
     if (s.dir === 'R' && ((s.band === 'K' && o.後K) || (s.band === 'X' && o.後X))) return '後方靜音';
@@ -447,7 +447,7 @@ export class 引擎 {
     { const 新 = this.紀錄[0], i = this.紀錄.findIndex((r, i) => i > 0 && i < 9 && 可併(r, 新)); if (i > 0) { const 舊 = this.紀錄.splice(i, 1)[0]; this.紀錄[0] = 併(舊, 新); const 格 = ['Ka', 'K', 'X'].includes(s.band) ? s.band : '其他'; if (this.行程 && 舊.時 >= this.行程.起 && this.行程[格] > 1) this.行程[格]--; } } // 這趟的次數也算一個
     if (this.紀錄.length > 紀錄上限) this.紀錄.length = 紀錄上限;
     this.改過 = true;
-    if (s.band !== 'K' || this.近固定(p) || this.近移動(p) || this.在不靜路(p) || this.對桿(s, p) || this.頻率.some(f => f.類 === '測速' && f.band === s.band && Math.abs(f.mhz - s.mhz) <= f.誤差) || !p || !s.mhz || s.走 > 800 || s.太強 || 型 === '升' || !(this.speed > 10 || s.走 > 30)) return null; // 走太遠＝跟著車跑，不是固定誤報
+    if (s.band !== 'K' || this.近固定(p) || this.近移動(p) || this.在不靜路(p) || this.對桿(s, p) || this.頻率.some(f => f.類 === '測速' && f.band === s.band && Math.abs(f.mhz - s.mhz) <= f.誤差) || !p || !s.mhz || s.走 > 800 || s.太強 || !(this.speed > 10 || s.走 > 30)) return null; // 走太遠＝跟著車跑，不是固定誤報
     const k = this.鎖點.find(k => k.band === s.band && Math.abs(k.mhz - s.mhz) <= 5 && 距離(k, p) < 200);
     const 日 = new Date(now).toDateString(), 遠 = Math.min(600, Math.max(200, Math.max(...[s.起點, s.末點].map(q => q ? 距離(q, p) : 0)) + 80)); // 從開始響到結束都要蓋到
     if (!k) { // 只響過一次、兩個月沒再響的順便清掉
