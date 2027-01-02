@@ -74,19 +74,6 @@ export const 預設 = {
   詞338: 'K A 三三八', 詞347: 'K A 三四七', 詞355: 'K A 三五五', 詞Ka: 'K A 頻', 詞雷射: '雷射！雷射！', 詞K: 'K 頻', 詞X: 'X 頻',
 };
 const 可學 = b => b === 'K' || b === 'X';
-// 貼進來的頻率清單，一行一個：「K 24.137 測速」「24.198 ±0.5 干擾」。頻率可寫 GHz 或 MHz，誤差用 MHz
-const 波段 = m => m >= 23900 && m <= 24250 ? 'K' : m >= 33400 && m <= 36000 ? 'Ka' : m >= 10475 && m <= 10575 ? 'X' : '';
-export function 解頻率表(文) {
-  const 出 = []; let 壞 = 0;
-  for (const 行 of 文.split(/\r?\n/)) {
-    if (!行.trim()) continue;
-    const n = 行.match(/\d+(?:\.\d+)?/), 類 = /干擾/.test(行) ? (/測速/.test(行) ? '' : '干擾') : /測速/.test(行) ? '測速' : '', 差 = 行.match(/(?:±|\+-|\+\/-)\s*(\d+(?:\.\d+)?)/);
-    const mhz = n ? Math.round((+n[0] < 100 ? +n[0] * 1000 : +n[0]) * 2) / 2 : 0, band = 波段(mhz), 誤差 = 差 ? +差[1] : 1;
-    if (!類 || !band || 誤差 > 20) { 壞++; continue; }
-    if (!出.some(x => x.mhz === mhz && x.類 === 類)) 出.push({ band, mhz, 誤差, 類, 次: 1, 源: '匯入' });
-  }
-  return { 出, 壞 };
-}
 const 同訊號 = (a, b) => a.band === b.band && (a.雷射 || Math.abs(a.mhz - b.mhz) <= 5);
 
 // 紀錄存起來時只留值、不重複寫欄名，省一半空間。展紀錄 也看得懂以前的存法。欄只能往後加，不能換順序
@@ -353,7 +340,7 @@ export class 引擎 {
     if (x.雷射 || !x.mhz) return null;
     if (x.報) return { 類: x.報, 名: x.報 === '測速' ? '測速' : '干擾', 由: '你標的' };
     if (this.對桿(x, p)) return { 類: '測速', 名: '固定測速桿', 由: '頻率跟這支固定桿量過的一樣' };
-    const 我 = this.頻率.filter(f => f.band === x.band && Math.abs(f.mhz - x.mhz) <= f.誤差); if (我.some(f => f.類 === '測速')) return { 類: '測速', 名: '像測速', 由: '你的頻率清單標成測速' };
+    const 我 = this.頻率.filter(f => f.band === x.band && Math.abs(f.mhz - x.mhz) <= f.誤差); if (我.some(f => f.類 === '測速')) return { 類: '測速', 名: '像測速', 由: '你標過是測速' };
     const 證 = this.桿證(x, p); if (證) return 證;
     if (this.近移動(p)) return { 類: '測速', 名: '像移動測速', 由: '這裡常有移動測速' };
     const k = p && this.鎖點.find(k => k.band === x.band && !k.別學 && Math.abs(k.mhz - x.mhz) <= 5 && 距離(p, k) < (k.遠 ?? 300));
