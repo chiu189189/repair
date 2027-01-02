@@ -46,7 +46,10 @@ export function 解狀態(text) {
 // R4／R4w 跟 R8 編號一樣、選項不一樣的設定（原廠 APP 對照表＋R4w 說明書）；R8 一律原封不動傳回去。
 // Ka 阻擋方式：R4 到底有沒有「-P」兩份資料講法相反，差一格就會寫錯，確認前只給看不給改
 const R4少 = { 103: 5, 180: 6, 67: 2, ...Object.fromEntries([141, 145, 149, 153, 157, 161, 165, 169].map(w => [w, 14])), ...Object.fromEntries([59, 60, 61, 62, 63].map(w => [w, 8])) };
-export const 機設 = (d, 是R4) => !是R4 ? d : R4少[d.w] ? { ...d, o: d.o.slice(0, R4少[d.w]) } : d.w === 208 || d.w === 212 ? { ...d, o: d.o.slice(0, 3), 鎖: true, t: 'R4 的選項還在確認，請直接在機器上改' } : d;
+// R4 沒有的：後方天線、方向箭頭、方向光條、阻擋的方向（R4w 說明書＋車友 R4 原廠 APP 截圖 2027-01-02 都沒有），機器就算有回報也不列
+const R4無 = new Set([6, 79, 54, 55, 56, 57, 58, 177, 178, 179, 182, 183, 184, 185, 142, 146, 150, 154, 158, 162, 166, 170, 209, 213, ...Array.from({ length: 20 }, (_, i) => 118 + i)]);
+export const 顯格 = (n, 是R4) => 是R4 ? Math.round((n + .2) / 1.6) : n; // 換算過的 8 格變回 R4 機器上的 5 格，只用在顯示
+export const 機設 = (d, 是R4) => !是R4 ? d : R4無.has(d.w) ? null : R4少[d.w] ? { ...d, o: d.o.slice(0, R4少[d.w]) } : d.w === 208 || d.w === 212 ? { ...d, o: d.o.slice(0, 3), 鎖: true, t: 'R4 的選項還在確認，請直接在機器上改' } : d;
 export const 讀設定 = (blob, d) => d.hz ? (blob[d.r] === 255 ? null : blob[d.r] * 256 + blob[d.r + 1]) : (blob[d.r] === 255 || blob[d.r] === undefined ? null : blob[d.r]);
 export function 設定指令(d, v) {
   if (d.act) v = 1;
@@ -471,7 +474,7 @@ export class 引擎 {
     if (活.length) this.有過 = true;
     for (const s of 活) {
       s.因 = this.原因(s, now);
-      if (s.因 === '誤報地點' || s.太強 || s.必叫) for (let k; (k = this.找鎖點(s)) && !k.手動;) { const 錯 = this.鎖錯(k), 由 = 錯 || (s.太強 ? `這次 ${s.bars} 格，平常最多 ${k.峰 ?? '?'} 格` : ''); if (!由) break; ev.push(this.自解(k, 由, 錯 ? 2 : 1)); s.因 = this.原因(s, now); } // 同一處可能有兩個重疊的鎖，要全部解開
+      if (s.因 === '誤報地點' || s.太強 || s.必叫) for (let k; (k = this.找鎖點(s)) && !k.手動;) { const 錯 = this.鎖錯(k), 由 = 錯 || (s.太強 ? `這次 ${顯格(s.bars, this.五格)} 格，平常最多 ${k.峰 == null ? '?' : 顯格(k.峰, this.五格)} 格` : ''); if (!由) break; ev.push(this.自解(k, 由, 錯 ? 2 : 1)); s.因 = this.原因(s, now); } // 同一處可能有兩個重疊的鎖，要全部解開
       if (s.因) s.曾因 = s.因; if (s.因 === '誤報地點') this.記靜(s, now);
       if (!s.因 && s.mute === 1) s.叫過 = true;
       if (s.新 && !s.因 && s.mute !== 3 && s.mute !== 4 && now - s.起 >= this.偏好.延遲 * 1000) { s.新 = false; ev.push({ t: '新', s }); }
