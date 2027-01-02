@@ -158,7 +158,7 @@ main.閃.黃:not(.地圖版) .次>div{background:#000c}
 /* 紀錄一筆：頻率｜有沒有響 → 時間強度 → 判斷結果 → 原因 → 按鈕，每一筆的按鈕都在同樣三欄 */
 .行.錄{align-items:baseline;gap:4px 12px;padding-top:12px;padding-bottom:12px}.錄 .細項{flex-basis:100%;min-width:0}.錄 .判{margin-top:6px}.錄 .判 b{display:block;font-size:16px;line-height:1.4}.錄 .判 b.不明{color:inherit}.錄 .報{display:grid;grid-template-columns:repeat(3,1fr);margin-top:8px}.錄 .報 .看{grid-column:3}
 
-nav .選面 details{grid-column:1/-1;text-align:center;color:var(--灰);font-size:11px;margin:0;padding:0;border:0;background:none}nav .選面 summary{display:block;background:none;list-style:none;padding:4px;min-height:0;font-size:14px;font-weight:600;color:var(--黃)}nav .選面 summary::after{content:none}nav .選面 summary::-webkit-details-marker{display:none}
+nav .選面 details{grid-column:1/-1;text-align:center;color:var(--灰);font-size:11px;margin:0;padding:0;border:0;background:none}nav .選面 summary{display:flex;justify-content:space-between;align-items:baseline;background:none;list-style:none;padding:2px 6px 0;min-height:0;font-size:17px;font-weight:700;color:#fff}nav .選面 summary i{font-style:normal;font-size:13px;font-weight:500;color:var(--灰)}nav .選面 summary::after{content:none}nav .選面 summary::-webkit-details-marker{display:none}
 /* 地圖版：車速、回到我跟「選單」排同一條底線（2027-01-02 用戶）。地圖頁的資訊區往下鋪到底，選單浮在上面，漸層改畫在資訊區的底 */
 body.有景 nav{position:absolute;left:0;right:0;bottom:0;pointer-events:none;background:none!important}body.有景 nav button,body.有景 nav .選面{pointer-events:auto}
 body.有景{--漸:#0b0f18d9}.內縮 body.有景{--漸:#1a1a1a}
@@ -175,7 +175,7 @@ body:has(.選面:not([hidden])) .圖警 :is(.底,.尾){visibility:hidden}
 html,body{background:#f2f2f7;color:#111}nav{background:#f2f2f7}
 .內縮{--底:#fff;--線:#dcdce1}.內縮,.內縮 body,.內縮 nav{background:#ebebeb}
 .選鈕{background:#ffffffe6;color:#111;border-color:#0003}
-.選面{background:#f7f7faf7;box-shadow:0 10px 40px #0004}.選面 button{background:#e5e5ea;color:#111}
+.選面{background:#f7f7faf7;box-shadow:0 10px 40px #0004}nav .選面 summary{color:#111}.選面 button{background:#e5e5ea;color:#111}
 .鈕,.態{background:#dedee4;color:#111}.鈕.主{background:#0a5fc2;color:#fff}.鈕.險{background:#ffdfdb;color:#a81e12}
 .態.好{background:#35e04a;color:#00220a}.態.斷{background:#d3200f;color:#fff}.態.靜{background:#ffd60a;color:#2a2200}.主區 .待.斷了{color:#c4271b}
 .資{color:#3a3a40}.橫{background:#ffdfdb;color:#8f1a10}.橫.藍{background:#d6e8ff;color:#0b4a8a}

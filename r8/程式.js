@@ -14,7 +14,7 @@ import { 來路, 層 } from './來路.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
 import { 通行證, 找碼, 擋因 } from './通行.js';
-const 網頁版 = '1/2-70'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-71'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -396,7 +396,7 @@ const 圖示 = { 警報: '<path d="M12 20v-6M5 13a7 7 0 0 1 14 0M2 13a10 10 0 0 
 // 下面的選單平常收成一顆鈕，點開才列出來
 let 選開 = false, 例開 = false; // 例開＝地點頁的圖示說明，平常收成一顆按鈕（2027-01-02 用戶選 C）
 function 畫列() {
-  $('#列').innerHTML = `<div class="選面" id="選面" ${選開 ? '' : 'hidden'}>${Object.keys(圖示).map(k => `<button data-頁="${k}" ${k === 在 ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${圖示[k]}</svg>${k}</button>`).join('')}<details><summary>網頁版本 ${網頁版}</summary><span>地圖 © OpenFreeMap © OpenMapTiles © OpenStreetMap</span></details></div>
+  $('#列').innerHTML = `<div class="選面" id="選面" ${選開 ? '' : 'hidden'}><details><summary>選單<i>版本 ${網頁版}</i></summary><span>地圖 © OpenFreeMap © OpenMapTiles © OpenStreetMap</span></details>${Object.keys(圖示).map(k => `<button data-頁="${k}" ${k === 在 ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${圖示[k]}</svg>${k}</button>`).join('')}</div>
    <div class="選排">${在 === '警報' ? '' : '<button class="選鈕" data-頁="警報">回警報</button>'}<button class="選鈕" data-做="選單" aria-expanded="${選開}" aria-controls="選面"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${選開 ? 'M6 6l12 12M18 6 6 18' : 'M4 7h16M4 12h16M4 17h16'}"/></svg>${選開 ? '關閉' : '選單'}</button>${在 === '警報' && !E.偏好.地圖 && !選開 ? '<button class="態 換圖" data-做="換版">地圖版</button>' : ''}</div>`; // 大字版右下角、跟地圖版的「大字版」同一個位置，按同一處來回切（2027-01-02 用戶）
 }
 // 地圖版警報頁後面的地圖：第一次用到才載，切到別頁只是蓋住
