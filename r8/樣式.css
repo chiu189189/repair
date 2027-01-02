@@ -244,9 +244,12 @@ main .圖警 .主區>:is(.K,.雷射) .一 .頻{color:var(--紅字)}main .圖警 
 @media (orientation:landscape) and (max-height:520px){.主區 .強{margin-top:8px}
  .警:not(.圖警):has(.次:empty){grid-template-rows:auto auto 1fr auto}.警:not(.圖警):has(.次:empty) .主區{grid-column:1/-1;width:min(560px,100%);justify-self:center}.警:not(.圖警):has(.次:empty) .下{grid-row:4;grid-column:1/-1}}
 @media (prefers-color-scheme:light){main .次{--格:#0aa3bd}}
-/* 大字版：頻段字母彩虹色、強度格水藍色，都墊黑底，閃紅閃黃都看得清楚（2027-01-02 用戶選）；沒在閃也同一套，開始閃時才不會跳位置 */
-.警:not(.圖警) .主區 .頻{width:fit-content;margin:6px auto 10px;padding:6px 28px;border-radius:22px;background:linear-gradient(90deg,#ff5a50,#ff9f1a,#ffe03a,#3fe06a,#3fc4ff,#c58bff) content-box,linear-gradient(#000,#000) border-box;-webkit-background-clip:text,border-box;background-clip:text,border-box;-webkit-text-fill-color:transparent}
-.警:not(.圖警) .主區 .靜了 .頻{background:#000;-webkit-text-fill-color:#aeaeb2}
+/* 大字版：頻段字母彩虹色、不要黑底（2027-01-02 用戶）；黃底和淺色底用深彩虹、紅底和黑底用亮彩虹，避開跟底色一樣的顏色。強度格水藍色、墊黑底；沒在閃也同一套，開始閃時才不會跳位置 */
+:root{--亮虹:linear-gradient(90deg,#ffe03a,#7dff6a,#4fe3ff,#d9b8ff);--深虹:linear-gradient(90deg,#a80030,#8a00a8,#1a22c0,#004a55);--虹:var(--亮虹)}
+@media (prefers-color-scheme:light){:root{--虹:var(--深虹)}}
+main.閃{--虹:var(--亮虹)}main.閃.黃{--虹:var(--深虹)}
+.警:not(.圖警) .主區 .頻{width:fit-content;margin-left:auto;margin-right:auto;background:var(--虹);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.警:not(.圖警) .主區 .靜了 .頻{background:none;-webkit-text-fill-color:currentColor}
 .警:not(.圖警) .主區 .強{--格:#6fe9fb;height:auto;padding:9px 12px;border-radius:14px;background:#000}
 .警:not(.圖警) .主區 .強 i,main.閃:not(.地圖版) .警:not(.圖警) .主區 .強 i,.內縮 main.閃:not(.地圖版) .警:not(.圖警) .主區 .強 i{background:#3a3a3c}.警:not(.圖警) .主區 .強 i{height:24px}
-@media (orientation:landscape) and (max-height:520px){.警:not(.圖警) .主區 .頻{margin:0 auto 2px;padding:0 22px;border-radius:16px}.警:not(.圖警) .主區 .強{padding:5px 10px}.警:not(.圖警) .主區 .強 i{height:18px}}
+@media (orientation:landscape) and (max-height:520px){.警:not(.圖警) .主區 .強{padding:5px 10px}.警:not(.圖警) .主區 .強 i{height:18px}}
