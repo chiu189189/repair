@@ -100,6 +100,9 @@ const 執法級 = { 固定: 3, 移動: 2, 紅燈: 1, 科技: 0, 違停: 0, 噪�
 // 引擎：餵進警報／位置，吐出事件；自己不播音、不送藍牙
 export const 寬 = 10; // 超過速限 10 公里以上才算超速提醒（2027-01-02 用戶）
 const 異層 = (a, b) => !!a.層 && !!b.層 && a.層 !== b.層; // 一支在高架、一支在平面：兩支都要講
+// 來路的折線：點是 [緯差, 經差]×1e5，以桿子為原點。尾端離桿子幾公尺、某一點離折線幾公尺
+const 尾距 = (g, l) => { const z = l[l.length - 1]; return Math.hypot(z[0], z[1] * Math.cos(g.lat * Math.PI / 180)) * 1.112; };
+const 離線 = (g, l, z) => { const c = Math.cos(g.lat * Math.PI / 180); let m = 1e9; for (let i = 1; i < l.length; i++) { const [a, b] = l[i - 1], dy = l[i][0] - a, dx = (l[i][1] - b) * c, 長 = dx * dx + dy * dy; if (!長) continue; const py = z[0] - a, px = (z[1] - b) * c, t = Math.max(0, Math.min(1, (px * dx + py * dy) / 長)); m = Math.min(m, Math.hypot(px - dx * t, py - dy * t) * 1.112); } return m; };
 export class 引擎 {
   constructor({ 偏好 = {}, 鎖點 = [], 地點 = [], 紀錄 = [], 固定點 = [], 執法點 = [], 車友 = {}, 頻率 = [], 頻率表 = [], 區間表 = [], 不靜區 = [], 噪音點 = [], 噪音路 = [], 測速路 = [], 來路 = {}, 層 = {} } = {}) {
     this.來路 = 來路;
@@ -285,12 +288,23 @@ export class 引擎 {
       if (Math.hypot(px - dx * t, py - dy * t) * 1.112 < 30 && 角差(this.course, Math.atan2(dx, dy) * 180 / Math.PI) < 45) return true;
     } return false; });
   }
-  // 是不是拍反方向的。看這條路開到它前面時的方向，不看現在的車頭，山路彎來彎去才不會講錯；沒有路的資料才看車頭
+  // 來路裡有些是支線，只畫到匯入大路的地方：順著接到會開到桿子的那條
+  接(g, l) {
+    const 出 = [l]; for (let k = 0; k < 5 && 尾距(g, 出[0]) >= 60; k++) { const 下 = (g._路 || []).filter(m => !出.includes(m) && 尾距(g, m) < 尾距(g, 出[0]) - 15 && 離線(g, m, 出[0][出[0].length - 1]) < 30).sort((a, b) => 尾距(g, a) - 尾距(g, b))[0]; if (!下) break; 出.unshift(下); }
+    return 出; // 第一條是最後開到桿子的
+  }
+  // 是不是拍反方向的。看這條路開到它前面時的方向，不看現在的車頭，山路彎來彎去、從小路轉出來才不會講錯；沒有路的資料才看車頭
   反向(g, p) {
     if (!(g.向 >= 0)) return false;
-    const c = Math.cos(g.lat * Math.PI / 180), L = this.在路(g, p)?.map(l => { const z = l[l.length - 1]; let i = l.length - 2; while (i > 0 && Math.hypot(z[0] - l[i][0], (z[1] - l[i][1]) * c) < 40) i--; return Math.atan2((z[1] - l[i][1]) * c, z[0] - l[i][0]) * 180 / Math.PI; });
-    return (L?.length ? L : [this.course]).every(h => 角差(h, g.向) > 120);
+    const c = Math.cos(g.lat * Math.PI / 180), L = this.在路(g, p)?.map(l => this.接(g, l)[0]);
+    if (!L?.length) return 角差(this.course, g.向) > 120;
+    return L.every(l => { if (尾距(g, l) > 150) return false; // 接不到桿子：不知道就照正常提醒
+      const z = l[l.length - 1]; let i = l.length - 2; while (i > 0 && Math.hypot(z[0] - l[i][0], (z[1] - l[i][1]) * c) < 40) i--; return 角差(Math.atan2((z[1] - l[i][1]) * c, z[0] - l[i][0]) * 180 / Math.PI, g.向) > 120; });
   }
+  // 輪到唸的時候已經開過去了嗎。還在會開到它的路上、只是彎道車頭暫時背對的不算
+  開過了(g, p = this.pos) { return !!p && this.course != null && 距離(p, g) > 60 && 角差(this.course, 方位角(p, g)) > 90 && this.路對(g, p) !== true; }
+  // 開到 g 之前會先經過 甲 嗎（別條路上的不算）
+  途中(g, 甲, p) { const L = this.在路(g, p); return !L?.length || L.some(l => this.接(g, l).some(m => 離線(g, m, [(甲.lat - g.lat) * 1e5, (甲.lng - g.lng) * 1e5]) < 50)); }
   離路(g, p, now) { if (this.路對(g, p) !== false) { g._離 = null; return 0; } return now - (g._離 ??= now); } // 離開那條路多久了
   // 太早唸、中間停紅燈或轉彎的（2027-01-02 用戶：向上路上就唸掉了，左轉開到那點前面反而沒聲音）：隔 30 秒以上、真的快到了再唸一次，只補一次
   該再唸(g, d, p, now, 距) {
@@ -323,7 +337,8 @@ export class 引擎 {
       const 伴 = 對向 && 全.find(x => x !== g && x.類 === g.類 && !x._響 && !this.反向(x, p) && 距離(x, g) < 100 && !異層(x, g) && this.路對(x, p) !== false);
       if (伴) { g._響 = '略'; g._對向 = true; g = 伴; d = 距離(p, g); 對向 = false; }
       // 前一支測速桿還沒過，先不講後面那支，過了再講，不然兩個速限會搞混（2027-01-02 用戶）。兩支太近（過了才講會來不及）、區間、上下不同層的照舊先講
-      if (g.類 !== '噪音' && g.名 !== '區間測速' && this.追.some(t => !t.過頭 && t.g !== g && 距離(p, t.g) < d && !異層(t.g, g) && 距離(t.g, g) > Math.max(150, (this.speed ?? 0) / 3.6 * 7))) continue;
+      const 來得及 = Math.max(150, (this.speed ?? 0) / 3.6 * 7); // 剩 7 秒還沒過就不再等
+      if (d > 來得及 && g.類 !== '噪音' && g.名 !== '區間測速' && this.追.some(t => !t.過頭 && t.g !== g && 距離(p, t.g) < d && !異層(t.g, g) && 距離(t.g, g) > 來得及 && this.途中(g, t.g, p))) continue;
       const 唸過 = g.類 !== '噪音' && this.地點.some(x => x._響 && 距離(x, g) < 100) || 全.some(x => x._響 === '唸' && (x.類 === '噪音') === (g.類 === '噪音') && 執法級[x.類] >= 執法級[g.類] && (!x._對向 || 對向) && !異層(x, g) && 距離(x, g) < 100);
       g._響 = 唸過 ? '略' : '唸'; g._對向 = 對向;
       if (g.類 === '固定' && !對向 && g.名 !== '區間測速') this.追桿(g, d, p, !唸過, now); // 區間另外算平均

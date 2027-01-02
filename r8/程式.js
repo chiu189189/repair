@@ -14,7 +14,7 @@ import { 來路, 層 } from './來路.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
 import { 通行證, 找碼, 擋因 } from './通行.js';
-const 網頁版 = '1/2-64'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-65'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -190,7 +190,7 @@ const 目標 = () => (E.pos && E.追.filter(t => !t.過頭).sort((a, b) => 距�
 // 唸過、還沒開過去的都留著（停紅燈也不消失），先顯示測速的；同樣是測速就顯示最近的那個
 function 選提示() {
   if (!E.pos) return 提示們.at(-1) ?? null;
-  提示們 = 提示們.filter(x => { const d = 距離(E.pos, x.g); return Date.now() < x.到 && !(d > 100 && E.離路(x.g, E.pos, Date.now()) > 8000) && d < Math.max(2000, E.偏好.固定距) + 300 && !(d > 60 && E.course != null && 角差(E.course, 方位角(E.pos, x.g)) > 90); });
+  提示們 = 提示們.filter(x => { const d = 距離(E.pos, x.g); return Date.now() < x.到 && !(d > 100 && E.離路(x.g, E.pos, Date.now()) > 8000) && d < Math.max(2000, E.偏好.固定距) + 300 && !E.開過了(x.g); });
   const 級 = x => x.g.類 === '噪音' ? 2 : x.g.類 && x.g.類 !== '固定' && x.g.類 !== '移動' ? 1 : 0;
   return [...提示們].sort((a, b) => 級(a) - 級(b) || 距離(E.pos, a.g) - 距離(E.pos, b.g))[0] ?? null;
 }
@@ -200,7 +200,7 @@ function 事件(ev) {
     else if (e.t === '學會') { if (E.偏好.學習K) 說(`${(e.k.mhz / 1000).toFixed(3)} 像自動門，以後不叫`); }
     else if (e.t === '解開') { if (E.偏好.學習K) 說(`${(e.k.mhz / 1000).toFixed(3)} 不像自動門，已解開`); }
     else if (e.t === '地點') E.台詞(e) && 唸(() => { // 被切斷補唸時，距離重算；已經開過去就不唸
-      const d = E.pos ? 距離(E.pos, e.g) : e.d; return d > 60 && E.pos && E.course != null && 角差(E.course, 方位角(E.pos, e.g)) > 90 ? '' : E.台詞({ ...e, d });
+      const d = E.pos ? 距離(E.pos, e.g) : e.d; return E.開過了(e.g) ? '' : E.台詞({ ...e, d });
     }, e.g.類 === '紅燈' || e.g.類 === '科技' || e.g.類 === '違停' || e.g.類 === '噪音' ? .9 : 2); // 不是測速的，讓警報和測速先講
     else if (e.t === '路段') 唸(E.台詞(e), .9);
     else if (e.t === '桿近') 叮();
