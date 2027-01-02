@@ -353,6 +353,8 @@ export class 引擎 {
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (this.不靜格.get((a + i) + ',' + (b + j))?.some(g => 距離(p, g) < 距)) return true;
     return false;
   }
+  近路段(p) { return !!p && this.路段.some(z => z.類 === '移動' && p.lat > z.框[0] - .001 && p.lat < z.框[1] + .001 && p.lng > z.框[2] - .001 && p.lng < z.框[3] + .001 && z.點.some(g => 距離(p, g) < 60)); } // 只知道路名的移動測速
+  有測速(s, p = this.pos) { return !p || this.近固定(p) || this.近移動(p) || this.近路段(p) || this.在不靜路(p) || this.對桿(s, p); } // 沒定位也當作有
   近移動(p) { return !!p && this.移動點.some(g => Math.abs(g.lat - p.lat) < .004 && 距離(p, g) < 300); } // 警察常擺測速槍的地方：不自動學，免得把真的學掉
   回報(r, 類) { // 對一筆紀錄標「測速／干擾」，再按一次取消
     const 改 = (類, n) => { let f = this.頻率.find(f => f.源 === '我' && f.band === r.band && f.mhz === r.mhz && f.類 === 類); if (!f && n > 0) this.頻率.push(f = { band: r.band, mhz: r.mhz, 誤差: 1, 類, 次: 0, 源: '我' }); if (f) { f.次 += n; if (f.次 <= 0) this.頻率 = this.頻率.filter(x => x !== f); } };
@@ -372,7 +374,7 @@ export class 引擎 {
     if (s.dir === 'R' && ((s.band === 'K' && o.後K) || (s.band === 'X' && o.後X))) return '後方靜音';
     if (o.低速開 && this.speed != null && this.speed < o.低速 && (s.band === 'X' || (s.band === 'K' && o.低速含K) || (s.band === 'Ka' && o.低速含Ka))) return '低速靜音';
     if (o.變強開 && s.bars >= o.變強) return null;
-    if (o.跟車 && s.band === 'K' && s.走 > 800) return '跟車誤報';
+    if (o.跟車 && s.band === 'K' && s.走 > 1500 && s.峰 < 6 && !this.有測速(s)) return '跟車誤報'; // 旁邊車子的雷達會一直跟著；有一點可能是測速就照叫
     if (o.弱訊號 && KX && s.bars <= 1) return '弱訊號';
     if (o[s.band + '秒開'] && now - s.起 > o[s.band + '秒'] * 1000) return '時間到';
     return null;

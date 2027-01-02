@@ -156,4 +156,4 @@ main.閃.黃:not(.地圖版) .次>div{background:#000c}
 
 /* 圖例多一種後會排到三行，定位鈕移到圖例下面才不會蓋住（2027-01-02） */
 .圖框 .找我{top:calc(env(safe-area-inset-top) + 118px)}
-nav .選面 details{grid-column:1/-1;text-align:center;color:var(--灰);font-size:11px;margin:0;padding:0;border:0;background:none}nav .選面 summary{display:block;list-style:none;padding:4px;min-height:0;font-size:11px;font-weight:400;color:var(--灰)}nav .選面 summary::after{content:none}nav .選面 summary::-webkit-details-marker{display:none}
+nav .選面 details{grid-column:1/-1;text-align:center;color:var(--灰);font-size:11px;margin:0;padding:0;border:0;background:none}nav .選面 summary{display:block;list-style:none;padding:4px;min-height:0;font-size:14px;font-weight:600;color:var(--黃)}nav .選面 summary::after{content:none}nav .選面 summary::-webkit-details-marker{display:none}
