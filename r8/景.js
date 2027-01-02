@@ -80,8 +80,24 @@ export class 景 {
     }
     const 碼 = 出.length + '|' + c.lng.toFixed(3) + c.lat.toFixed(3); if (碼 === this.蓋碼) return; this.蓋碼 = 碼; this.圖.getSource('房').setData({ type: 'FeatureCollection', features: 出 });
   }
+  看向(g, 框) { // 正在提醒的點：圈起來，太遠就把地圖拉遠到看得見，越近自己放大回來
+    this.標 = g ? [g.lng, g.lat] : null; this.頂 = 框 ? Math.max(0, 框.bottom - this.el.getBoundingClientRect().top) : 0; if (!this.圖) return;
+    if (!g) { if (this.圈上) { this.圈.remove(); this.圈上 = false; } return; }
+    if (!this.圈) { const d = document.createElement('div'); d.className = '圈'; this.圈 = new M.Marker({ element: d, rotationAlignment: 'viewport', pitchAlignment: 'viewport' }); }
+    this.圈.setLngLat(this.標); if (!this.圈上) { this.圈.addTo(this.圖); this.圈上 = true; }
+  }
+  遠近(基) { // 點投影到畫面上要在提示條下面、左右不出界；最多拉遠到 14 級
+    if (!this.標 || !this.位) return 基;
+    const a = this.el.getBoundingClientRect(), p = 斜 * Math.PI / 180, b = this.向 * Math.PI / 180, 米 = 111195, dy = (this.標[1] - this.位[1]) * 米, dx = (this.標[0] - this.位[0]) * 米 * Math.cos(this.位[1] * Math.PI / 180);
+    const 前 = dx * Math.sin(b) + dy * Math.cos(b), 側 = Math.abs(dx * Math.cos(b) - dy * Math.sin(b)), 遠 = this.低 * 視距 / (視距 * Math.cos(p) + this.低 * Math.sin(p)); if (前 < 0) return 基;
+    for (let z = 基; z > 14; z -= .05) {
+      const 倍 = 512 * 2 ** z / (40075017 * Math.cos(this.位[1] * Math.PI / 180)), s = 前 * 倍 - 遠, 深 = 視距 + s * Math.sin(p);
+      if (深 > 0 && 視距 * s * Math.cos(p) / 深 < a.height / 2 - this.頂 - 34 && 視距 * 側 * 倍 / 深 < a.width / 2 - 28) return z;
+    }
+    return 14;
+  }
   看() { // 車要在畫面中間往下「低」像素的地方：地圖中心就放在車前方，鏡頭才跟 R8 Companion 一樣
-    const zoom = 級[this.檔 ?? 0], b = this.向 * Math.PI / 180, p = 斜 * Math.PI / 180, c = M.MercatorCoordinate.fromLngLat(this.位), 遠 = this.低 * 視距 / (視距 * Math.cos(p) + this.低 * Math.sin(p)) / (512 * 2 ** zoom);
+    const zoom = this.遠近(級[this.檔 ?? 0]), b = this.向 * Math.PI / 180, p = 斜 * Math.PI / 180, c = M.MercatorCoordinate.fromLngLat(this.位), 遠 = this.低 * 視距 / (視距 * Math.cos(p) + this.低 * Math.sin(p)) / (512 * 2 ** zoom);
     return { center: new M.MercatorCoordinate(c.x + Math.sin(b) * 遠, c.y - Math.cos(b) * 遠).toLngLat(), bearing: this.向, pitch: 斜, zoom };
   }
   加圖(k, c) { this.圖.addImage(k, c.getContext('2d').getImageData(0, 0, 96, 96), { pixelRatio: 4 }); }

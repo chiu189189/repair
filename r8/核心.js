@@ -109,7 +109,8 @@ const 執法級 = { 固定: 3, 移動: 2, 紅燈: 1, 科技: 0, 違停: 0, 噪�
 
 // 引擎：餵進警報／位置，吐出事件；自己不播音、不送藍牙
 export class 引擎 {
-  constructor({ 偏好 = {}, 鎖點 = [], 地點 = [], 紀錄 = [], 固定點 = [], 執法點 = [], 車友 = {}, 頻率 = [], 頻率表 = [], 區間表 = [], 不靜區 = [], 噪音點 = [], 噪音路 = [], 測速路 = [] } = {}) {
+  constructor({ 偏好 = {}, 鎖點 = [], 地點 = [], 紀錄 = [], 固定點 = [], 執法點 = [], 車友 = {}, 頻率 = [], 頻率表 = [], 區間表 = [], 不靜區 = [], 噪音點 = [], 噪音路 = [], 測速路 = [], 來路 = {} } = {}) {
+    this.來路 = 來路;
     this.不靜格 = new Map(); for (const [a, b] of 不靜區) { const k = Math.floor(a * 250) + ',' + Math.floor(b * 250); if (!this.不靜格.has(k)) this.不靜格.set(k, []); this.不靜格.get(k).push({ lat: a, lng: b }); }
     this.頻率表 = 頻率表;
     this.頻率 = 頻率;
@@ -242,7 +243,7 @@ export class 引擎 {
       let 近 = Math.min(d, t.近); if (步 > 1) { const r = 距離(前, t.g), a = 角差(方位角(前, p), 方位角(前, t.g)) * Math.PI / 180, 沿 = r * Math.cos(a); if (沿 > 0 && 沿 < 步) 近 = Math.min(近, r * Math.sin(a)); }
       t.近 = 近; t.過頭 = this.course != null && 角差(this.course, 方位角(p, t.g)) > 90;
       if (t.過頭 && 近 < 80) { if (桿倒) ev.push({ t: '桿過', g: t.g, 時: now }); return false; }
-      if (d > 近 + 200 || d > this.偏好.固定距 + 400) return false; // 轉走了、繞開了：不講
+      if (d > 近 + 200 || d > this.偏好.固定距 + 400 || d > 100 && this.離路(t.g, p, now) > 8000) return false; // 轉走了、繞開了：不講
       if (t.過頭) return true; // 彎路暫時背對，先等
       const 超 = 桿超 && this.桿超速(t.速限), 快到 = !t.到 && d < t.到距(this.speed);
       if (快到) t.到 = true;
@@ -272,9 +273,22 @@ export class 引擎 {
     }
     return ev;
   }
+  // 車子是不是在「會開到這個點」的路上、而且往它開（2027-01-02 用戶：旁邊另一條路、巷子裡的不要通知）。沒有道路資料的點回 undefined，照舊用前方角度判斷
+  路對(g, p = this.pos) {
+    const L = g._路 ??= (this.來路[g.lat + ',' + g.lng] ?? null)?.map(a => { const o = []; for (let i = 0; i < a.length; i += 2) o.push([a[i], a[i + 1]]); return o; }) ?? 0; if (!L) return undefined;
+    if (!p || this.course == null) return false;
+    const c = Math.cos(g.lat * Math.PI / 180), y = (p.lat - g.lat) * 1e5, x = (p.lng - g.lng) * 1e5; // 1 單位＝緯度 1.11 公尺
+    return L.some(l => { for (let i = 1; i < l.length; i++) {
+      const [a, b] = l[i - 1], dy = l[i][0] - a, dx = (l[i][1] - b) * c, 長 = dx * dx + dy * dy; if (!長) continue;
+      const py = y - a, px = (x - b) * c, t = Math.max(0, Math.min(1, (px * dx + py * dy) / 長));
+      if (Math.hypot(px - dx * t, py - dy * t) * 1.112 < 30 && 角差(this.course, Math.atan2(dx, dy) * 180 / Math.PI) < 45) return true;
+    } return false; });
+  }
+  離路(g, p, now) { if (this.路對(g, p) !== false) { g._離 = null; return 0; } return now - (g._離 ??= now); } // 離開那條路多久了
   // 太早唸、中間停紅燈或轉彎的（2027-01-02 用戶：向上路上就唸掉了，左轉開到那點前面反而沒聲音）：隔 30 秒以上、真的快到了再唸一次，只補一次
   該再唸(g, d, p, now, 距) {
     const 時 = this.唸時.get(g); if (時 == null || now - 時 < 30000 || this.course == null || !((this.speed ?? 0) > 5)) return false;
+    if (this.路對(g, p) === false) return false;
     if (d < 60 || d > Math.min(距 * .6, Math.max(200, Math.min(300, this.speed / 3.6 * 12))) || 角差(this.course, 方位角(p, g)) > 35) return false;
     this.唸時.delete(g); return true;
   }
@@ -286,17 +300,17 @@ export class 引擎 {
       const d = 距離(p, g);
       if (g.端 && this.course != null && 角差(this.course, g.向) > 120) continue; // 從這端開出來，不是要進去
       if (g._響) {
-        if (d > 距 + 300) g._響 = false;
+        if (d > 距 + 300 || d > 150 && this.離路(g, p, now) > 20000) g._響 = false; // 轉去別條路了，之後再開上來要再講
         else if (g._響 === '唸' && !g._對向 && this.該再唸(g, d, p, now, 距)) { const t = this.追.find(t => t.g === g); if (!t || now - t.喊 > 10000) { 再.push({ t: '地點', g, d, 對向: false, 再: true }); if (t) t.喊 = now; } }
         continue;
       }
-      if (d >= 距 || this.course == null || !((this.speed ?? 99) > 5) || 角差(this.course, 方位角(p, g)) >= 60) continue;
+      if (d >= 距 || this.course == null || !((this.speed ?? 99) > 5) || !(路 => 路 === undefined ? 角差(this.course, 方位角(p, g)) < 60 : 路 || d < 100 && 角差(this.course, 方位角(p, g)) < 30)(this.路對(g, p))) continue; // 定位飄掉、路名對錯時，正前方 100 公尺內還是會講
       近.push({ g, d, 對向: g.向 >= 0 && 角差(this.course, g.向) > 120 });
     }
     近.sort((a, b) => a.對向 - b.對向 || 執法級[b.g.類] - 執法級[a.g.類] || a.d - b.d);
     const 出 = 再;
     for (let { g, d, 對向 } of 近) { // 同一處常有好幾筆（雙向各一支），只唸一次，而且挑跟你同方向的那支
-      const 伴 = 對向 && 全.find(x => x !== g && x.類 === g.類 && !x._響 && !(x.向 >= 0 && 角差(this.course, x.向) > 120) && 距離(x, g) < 100);
+      const 伴 = 對向 && 全.find(x => x !== g && x.類 === g.類 && !x._響 && !(x.向 >= 0 && 角差(this.course, x.向) > 120) && 距離(x, g) < 100 && this.路對(x, p) !== false);
       if (伴) { g._響 = '略'; g._對向 = true; g = 伴; d = 距離(p, g); 對向 = false; }
       const 唸過 = g.類 !== '噪音' && this.地點.some(x => x._響 && 距離(x, g) < 100) || 全.some(x => x._響 === '唸' && (x.類 === '噪音') === (g.類 === '噪音') && 執法級[x.類] >= 執法級[g.類] && (!x._對向 || 對向) && 距離(x, g) < 100);
       g._響 = 唸過 ? '略' : '唸'; g._對向 = 對向;

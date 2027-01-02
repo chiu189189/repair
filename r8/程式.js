@@ -10,16 +10,17 @@ import { 區間表 } from './區間表.js';
 import { 不靜區 } from './不靜區.js';
 import { 噪音點, 噪音路 } from './噪音點.js';
 import { 測速路 } from './測速路.js';
+import { 來路 } from './來路.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
-const 網頁版 = '1/2-33'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-34'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const 備份項 = ['偏好', '鎖點', '地點', '紀錄', '頻率', '原始設定']; let 雲 = null;
 const 存 = { 讀(k, d) { try { return JSON.parse(localStorage.getItem('r8.' + k)) ?? d; } catch { return d; } }, 寫(k, v) { try { const 文 = JSON.stringify(v); if (備份項.includes(k) && 文 !== localStorage.getItem('r8.' + k)) 雲?.髒(); localStorage.setItem('r8.' + k, 文); } catch { 說('手機空間不足，沒有存到'); } } };
 雲 = new 雲備份({ 讀: 存.讀, 寫: 存.寫, 包: () => 打包(), 變: () => { if (在 === '地點') 更新雲卡(); } });
-const E = new 引擎({ 偏好: 存.讀('偏好', {}), 鎖點: 存.讀('鎖點', []), 地點: 存.讀('地點', []), 紀錄: 合紀錄(展紀錄(存.讀('紀錄', []))), 固定點: 測速點, 執法點, 車友: { 桿: 車友桿, 黑箱: 車友黑箱 }, 頻率: 存.讀('頻率', []), 頻率表: 頻率表.concat(車友干擾.filter(m => !頻率表.some(f => Math.abs(f[0] - m) <= f[3])).map(m => [m, 0, 1, .5]), 車友干段.map(([a, b]) => [(a + b) / 2, 0, 1, (b - a) / 2 + .5])), 區間表, 不靜區, 噪音點, 噪音路, 測速路 });
+const E = new 引擎({ 偏好: 存.讀('偏好', {}), 鎖點: 存.讀('鎖點', []), 地點: 存.讀('地點', []), 紀錄: 合紀錄(展紀錄(存.讀('紀錄', []))), 固定點: 測速點, 執法點, 車友: { 桿: 車友桿, 黑箱: 車友黑箱 }, 頻率: 存.讀('頻率', []), 頻率表: 頻率表.concat(車友干擾.filter(m => !頻率表.some(f => Math.abs(f[0] - m) <= f[3])).map(m => [m, 0, 1, .5]), 車友干段.map(([a, b]) => [(a + b) / 2, 0, 1, (b - a) / 2 + .5])), 區間表, 不靜區, 噪音點, 噪音路, 測速路, 來路 });
 const 新預設 = { 2: ['Ka秒開'], 3: ['K秒開', '跟車'], 4: ['語音Ka'], 5: ['學習K'] }; // 每一版改過預設的項目（5 是改成打開，在下面）；還原舊備份時不拿舊的值
 { // 台灣測速多在 K 頻：舊存檔的自動靜音跟著關一次，以前自動學的 K 誤報也清掉（手動鎖的留著）
   const 版 = 存.讀('偏好版', 1);
@@ -175,10 +176,11 @@ function 叮() { // 快到測速桿：兩聲，跟雷達的嗶聲不一樣
   for (const [i, f] of [[0, 880], [.22, 1175]]) { const o = 音.createOscillator(), g = 音.createGain(), t = 音.currentTime + .05 + i; o.frequency.value = f; g.gain.setValueAtTime(.3 * E.偏好.語音量 / 100, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); o.connect(g).connect(音.destination); o.start(t); o.stop(t + .21); }
 }
 let 超過 = false, 提示 = null, 提示們 = [];
+const 目標 = () => (E.pos && E.追.filter(t => !t.過頭).sort((a, b) => 距離(E.pos, a.g) - 距離(E.pos, b.g))[0]?.g) ?? 提示?.g ?? null; // 正在提醒哪個點：地圖要看得到它
 // 唸過、還沒開過去的都留著（停紅燈也不消失），先顯示測速的；同樣是測速就顯示最近的那個
 function 選提示() {
   if (!E.pos) return 提示們.at(-1) ?? null;
-  提示們 = 提示們.filter(x => { const d = 距離(E.pos, x.g); return Date.now() < x.到 && d < Math.max(2000, E.偏好.固定距) + 300 && !(d > 60 && E.course != null && 角差(E.course, 方位角(E.pos, x.g)) > 90); });
+  提示們 = 提示們.filter(x => { const d = 距離(E.pos, x.g); return Date.now() < x.到 && !(d > 100 && E.離路(x.g, E.pos, Date.now()) > 8000) && d < Math.max(2000, E.偏好.固定距) + 300 && !(d > 60 && E.course != null && 角差(E.course, 方位角(E.pos, x.g)) > 90); });
   const 級 = x => x.g.類 === '噪音' ? 2 : x.g.類 && x.g.類 !== '固定' && x.g.類 !== '移動' ? 1 : 0;
   return [...提示們].sort((a, b) => 級(a) - 級(b) || 距離(E.pos, a.g) - 距離(E.pos, b.g))[0] ?? null;
 }
@@ -242,7 +244,7 @@ function 畫警報() {
     const 超 = o.桿超 && E.桿超速(桿.速限);
     橫 += `<div class="橫 ${超 ? '' : '藍'}">${安(桿.g.名)} 剩 ${Math.round(距離(E.pos, 桿.g) / 10) * 10} 公尺${桿.速限 ? `，速限 ${桿.速限}` : ''}${超 ? '，超速了' : ''}</div>`;
   } else if (提示 && E.pos) { // 距離跟著變；開過去就收掉
-    橫 += `<div class="橫 藍">${安(提示.名)} 剩 ${Math.round(距離(E.pos, 提示.g) / 10) * 10} 公尺${提示.g.速限 ? `，速限 ${提示.g.速限}` : ''}</div>`;
+    橫 += `<div class="橫 藍"><span class="段">${安(提示.名)}</span> <span class="段">剩 ${Math.round(距離(E.pos, 提示.g) / 10) * 10} 公尺${提示.g.速限 ? `，速限 ${提示.g.速限}` : ''}</span></div>`;
   }
   const 停 = 已連() && !連?.示範 ? 定位停() : 0, z = o.固定 && E.區;
   if (z) 橫 += 停 ? '<div class="橫 藍">區間測速中，收不到定位，出隧道再算平均</div>' : `<div class="橫 ${z.均 > z.速限 && z.速限 ? '' : '藍'}">區間平均 ${z.均 ?? '--'}${z.速限 ? `，速限 ${z.速限}` : ''}，剩 ${(Math.max(0, z.長 - z.走) / 1000).toFixed(1)} 公里</div>`;
@@ -275,6 +277,7 @@ function 畫警報() {
   放('.操', 圖版 && 景況 === '拖開' ? `<button class="鈕 準" data-做="跟回" aria-label="回到我">${準星}</button>` : '');
   // 平常不佔位子，有事才寫
   放('.尾', (圖版 && 景況 === '壞' ? '地圖載不到，警報照常' + (已連() ? '<br>' : '') : '') + (已連() ? [!GPS && '手機還沒定位', 狀 && !狀.定位 && 'R8 GPS 定位中'].filter(Boolean).join('<br>') : ''));
+  if (圖版) 景?.看向(已連() ? 目標() : null, 頁.querySelector('.橫們')?.getBoundingClientRect());
   if (圖版) 景?.留白(已連() ? 頁.querySelector('.條').getBoundingClientRect() : undefined); // 警報卡在上面（2027-01-02 用戶選 B），車固定在下半部
 }
 
