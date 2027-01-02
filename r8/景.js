@@ -75,8 +75,11 @@ export class 景 {
     this.圖.on('error', e => { console.log('地圖', e.error?.message); if (!this.好) this.壞(); });
     this.圖.on('load', async () => { this.有圖 = await 載圖(); for (const k in this.有圖) this.加圖(k, this.有圖[k]); this.好 = true; if (this.點料) this.放點(this.點料); this.壞(false); });
     this.圖.on('sourcedata', e => { if (e.sourceId === 'openmaptiles' && e.tile) this.等蓋(); }); this.圖.on('moveend', () => { const c = this.圖.getCenter(); if (!this.蓋在 || c.distanceTo(this.蓋在) > 300) this.等蓋(); });
-    this.圖.on('dragstart', () => { this.跟 = false; this.拖時 = Date.now(); this.拖(); });
-    this.圖.on('dragend', () => { this.拖時 = Date.now(); });
+    // 手指碰地圖（點、拖、兩指縮放或轉）：轉成正上方直看、房子變平，可以自由看；按「回到我」才回斜看跟車（2027-01-02 用戶要跟 R8 Companion 一樣）
+    this.圖.touchPitch?.disable();
+    for (const k of ['dragstart', 'zoomstart', 'rotatestart']) this.圖.on(k, e => { if (e.originalEvent) this.直看(); });
+    for (const k of ['dragend', 'zoomend', 'rotateend']) this.圖.on(k, e => { if (e.originalEvent) this.拖時 = Date.now(); });
+    this.圖.on('click', () => { if (!document.querySelector('#選面:not([hidden])')) this.直看(true); }); // 選單開著時點地圖只是要關選單
     const d = document.createElement('div'); d.className = '我車'; const 圖 = this.車圖 = document.createElement('i'), 試 = new Image(); d.append(圖); // 72 個方向的 3D 車，由 車標模型/產生車標.cjs 算出來
     試.onerror = () => { d.innerHTML = '<svg viewBox="0 0 54 54"><path d="M27 8 42 43 27 35 12 43z" fill="#3d9bff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>'; }; 試.src = '車標.webp'; // 車圖載不到就用箭頭
     this.圖.on('rotate', () => this.轉車()); this.圖.on('zoom', () => this.縮車()); this.縮車();
@@ -155,6 +158,14 @@ export class 景 {
   }
   轉車() { const n = ((Math.round(((this.顯向 ?? this.向) - this.圖.getBearing()) / 5) % 72) + 72) % 72; if (n !== this.格) { this.格 = n; this.車圖.style.backgroundPosition = `${n % 12 / 11 * 100}% ${Math.floor(n / 12) / 5 * 100}%`; } } // 車頭方向減掉地圖轉的角度，挑對應那一格
   縮車() { const k = Math.max(.5, Math.min(1, 2 ** (this.圖.getZoom() - 15.3))).toFixed(3); if (k !== this.倍) { this.倍 = k; this.車圖.style.transform = `scale(${k})`; } } // 開車視角（15.3 以上）原大小，地圖拉遠車跟著變小，最小一半才看得到
-  回() { this.跟 = true; this.拖(); if (this.位 && this.圖) this.滑(500, true); } // 車沒動也要把地圖拉回來
+  直看(點) { // 點＝只點一下：順便把車移到畫面中間
+    this.拖時 = Date.now(); if (!this.位) return; const 第一 = this.跟; this.跟 = false; if (第一) { this.平房(true); this.拖(); }
+    if (點) { if (第一) this.圖.easeTo({ center: this.顯, pitch: 0, duration: 450, essential: true }); return; }
+    cancelAnimationFrame(this.立幀); const 起 = performance.now(), 原 = this.圖.getPitch(); // 手指還在拖：只改角度、一格一格來，才不會跟手勢搶地圖的位置
+    const 轉 = () => { if (!this.圖 || this.跟) return; const t = Math.min(1, (performance.now() - 起) / 300); const m = this.圖, a = m.project(this.顯); m.jumpTo({ pitch: 原 * (1 - t) }); const b = m.project(this.顯), c = m.project(m.getCenter()); m.jumpTo({ center: m.unproject([c.x + b.x - a.x, c.y + b.y - a.y]) }); // 車留在原來的地方，不要跟著角度往下掉
+      if (t < 1) this.立幀 = requestAnimationFrame(轉); }; if (原 > 0) 轉();
+  }
+  平房(平) { if (this.圖?.getLayer('房')) this.圖.setPaintProperty('房', 'fill-extrusion-height', 平 ? ['+', ['get', '底'], .1] : ['get', '高']); }
+  回() { if (!this.跟) this.平房(false); this.跟 = true; this.拖(); if (this.位 && this.圖) this.滑(500, true); } // 車沒動也要把地圖拉回來
   關() { clearTimeout(this.推鐘); this.圖?.remove(); this.圖 = null; }
 }
