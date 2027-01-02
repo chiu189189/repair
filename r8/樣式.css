@@ -39,7 +39,7 @@ button.橫{display:block;width:100%;border:0;font:inherit;font-weight:600;text-a
 .主區 .因{font-size:24px;color:var(--黃);margin-top:4px;min-height:28px}
 .強{display:flex;gap:7px;align-items:flex-end;width:100%;height:58px;margin-top:8px}
 .強 i{flex:1;background:#2c2c2e;border-radius:6px}
-.細{width:100%;height:5px;background:#1c1c1e;border-radius:3px;margin:8px 0;overflow:hidden}.細 b{display:block;height:100%;background:currentColor}
+
 .次{display:grid;gap:5px;margin-top:10px}
 .次>div{display:grid;grid-template-columns:34px auto 1fr 24px;align-items:center;gap:0 10px;border-radius:12px;background:#111;padding:5px 12px;line-height:1.1;font-variant-numeric:tabular-nums}.次 span{font-size:30px;font-weight:800;color:#fff}.次 .靜了 span{color:inherit}.次 .格{display:flex;gap:3px}.次 .格 i{flex:1;height:20px;border-radius:3px;background:#3a4564}.次 .格 i.亮{background:currentColor}
 .次 svg{width:24px;height:24px;fill:currentColor}.次 b{font-size:26px;font-weight:800}
@@ -93,7 +93,7 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 8px;font-size:20px}dialog
 #鑰文,#邀文,#通碼,#人名{max-width:none;width:100%;box-sizing:border-box;background:#1c1c1e;color:#fff;border:1px solid #48484a;border-radius:10px;padding:10px;font:16px/1.5 inherit;font-family:inherit}
 /* Bluefy 上下各留一塊深灰（時間、底部橫條），上面那塊網頁伸不進去：底色調成一樣就看不出接縫 */
 .內縮{--底:#29292c;--線:#434347}.內縮,.內縮 body,.內縮 nav{background:#1a1a1a}
-.內縮 .鈕:not(.主,.險,.選),.內縮 .態:not(.好,.斷,.靜),.內縮 select,.內縮 input:not([type=checkbox]){background-color:#38383b}.內縮 .強 i{background:#38383b}.內縮 .細{background:#333}
+.內縮 .鈕:not(.主,.險,.選),.內縮 .態:not(.好,.斷,.靜),.內縮 select,.內縮 input:not([type=checkbox]){background-color:#38383b}.內縮 .強 i{background:#38383b}
 .內縮 .卡 input:not([type=checkbox]),.內縮 .卡 select,.內縮 .卡 .鈕:not(.主,.險,.選){background-color:#3d3d41}.內縮 .次>div{background:#0e0e0f}
 /* Bluefy 滿版時 dvh 少算最底 34 點，--高 由 程式.js 補上真正的高度；按鈕壓到底部橫條上方就好 */
 .內縮 body{height:var(--高,100dvh);overflow:visible;overscroll-behavior:none}
@@ -149,7 +149,7 @@ main.閃:not(.地圖版){background:none}body:has(main.閃:not(.地圖版)){back
 main.地圖版.閃{background:none}.閃 .圖警 .條{background:#0a1228b8}
 main.閃{--字:#fff}main.閃.黃:not(.地圖版){--字:#000}
 main.閃 .主區,main.閃 .主區 div,main.閃 .主區 span,main.閃 .主區 b,main.閃 .主區 small,main.閃:not(.地圖版) .頭 .數,main.閃:not(.地圖版) .小,main.閃:not(.地圖版) .資{color:var(--字)}
-main.閃:not(.地圖版) .強 i,.內縮 main.閃:not(.地圖版) .強 i,main.閃 .細,.內縮 main.閃 .細{background:#0005}main.閃 .細 b{background:var(--字)!important}
+main.閃:not(.地圖版) .強 i,.內縮 main.閃:not(.地圖版) .強 i{background:#0005}
 main.閃.黃:not(.地圖版) .次>div{background:#000c}
 .靜地 .報{display:flex;align-items:center;gap:10px}.靜地 .報 .鈕{flex:1;white-space:nowrap}.靜地 .報 .小{flex:1;min-width:0;margin:0}
 /* 換行要齊：訊息兩行時平均分，說明文字最後一行不要只剩一兩個字 */
@@ -179,11 +179,11 @@ html,body{background:#f2f2f7;color:#111}nav{background:#f2f2f7}
 .鈕,.態{background:#dedee4;color:#111}.鈕.主{background:#0a5fc2;color:#fff}.鈕.險{background:#ffdfdb;color:#a81e12}
 .態.好{background:#35e04a;color:#00220a}.態.斷{background:#d3200f;color:#fff}.態.靜{background:#ffd60a;color:#2a2200}.主區 .待.斷了{color:#c4271b}
 .資{color:#3a3a40}.橫{background:#ffdfdb;color:#8f1a10}.橫.藍{background:#d6e8ff;color:#0b4a8a}
-.強 i{background:#d3d3da}.細{background:#d3d3da}.次>div{background:#fff}.次 span{color:#111}.次 .格 i{background:#cdd3e0}
+.強 i{background:#d3d3da}.次>div{background:#fff}.次 span{color:#111}.次 .格 i{background:#cdd3e0}
 .K,.雷射,.超{color:#c81e0e}.提{color:#944a00}.他{color:#7d2cc0}.靜了{color:#66666d!important}
 select,input[type=number],input[type=text],input[type=search],#鑰文,#邀文{color:#111;background:#f0f0f4;border-color:#b9b9c0}
 input[type=checkbox]{background:#b4b4bb}input[type=checkbox]:checked{background:#30b94a}
-.內縮 .鈕:not(.主,.險,.選),.內縮 .態:not(.好,.斷,.靜),.內縮 select,.內縮 input:not([type=checkbox]),.內縮 .卡 input:not([type=checkbox]),.內縮 .卡 select,.內縮 .卡 .鈕:not(.主,.險,.選){background-color:#e6e6eb}.內縮 .強 i,.內縮 .細{background:#cfcfd6}.內縮 .次>div{background:#fff}
+.內縮 .鈕:not(.主,.險,.選),.內縮 .態:not(.好,.斷,.靜),.內縮 select,.內縮 input:not([type=checkbox]),.內縮 .卡 input:not([type=checkbox]),.內縮 .卡 select,.內縮 .卡 .鈕:not(.主,.險,.選){background-color:#e6e6eb}.內縮 .強 i{background:#cfcfd6}.內縮 .次>div{background:#fff}
 #圖{background:#ddd}.leaflet-tile-pane{filter:none}.圖例 span,.往設,.找我{background:#fffffff0;color:#111;box-shadow:0 1px 5px #0003}
 #圖::before{background:linear-gradient(#f2f2f7,#f2f2f700)}.內縮 #圖::before{background:linear-gradient(#ebebeb,#ebebeb00)}
 #訊息 span{background:#1c1c1e;color:#fff}dialog{color:#111}dialog::backdrop{background:#0006}
@@ -226,11 +226,11 @@ body.有景{--漸:#f2f2f7e6}.內縮 body.有景{--漸:#ebebeb}
 .圖例 span{background:none;box-shadow:none;padding:0;gap:6px;font-size:14px;white-space:nowrap}.圖例 svg{width:20px;height:20px;flex:none}.圖例 i{width:12px;height:12px;margin:0 4px;flex:none}
 @media (max-width:385px){.圖例{gap:10px 4px;padding:12px 10px}.圖例 span{font-size:13px;gap:4px}}@media (max-width:350px){.圖例{grid-template-columns:repeat(2,auto)}}
 @media (prefers-color-scheme:light){.圖例{background:#fffffff5;box-shadow:0 2px 12px #0003}.圖例 span{background:none;box-shadow:none}}
-/* 訊號強度：斜切、等高的水藍色長格（2027-01-02 用戶給的參考圖）；靜音時灰色，閃黃時黑色才看得清楚 */
+/* 訊號強度：斜切、等高的水藍色長格（2027-01-02 用戶給的參考圖）；靜音時灰色 */
 :root{--格:#6fdcec}
 .強{height:24px;gap:5px;padding:0 5px;align-items:stretch}.圖警 .主區 .強{height:20px;gap:5px;padding:0 3px}.強 i,.圖警 .主區 .強 i,.次 .格 i{transform:skewX(-12deg)}main .強 i{border-radius:8px!important}main .次 .格 i{border-radius:6px}.次 .格{padding:0 3px}
 main .強 i.亮,main .次 .格 i.亮{background:var(--格)!important}main .強.靜 i.亮,main .靜了 .強 i.亮,main .靜了 .格 i.亮{background:#8e8e93!important}
-main.閃:not(.地圖版){--格:#a9f1fb}main.閃.黃:not(.地圖版) .強{--格:#000}
+main.閃:not(.地圖版){--格:#a9f1fb}
 @media (orientation:portrait){.警:has(.橫) .強{height:24px}}
 @media (prefers-color-scheme:light){:root{--格:#0aa3bd}}
 /* 地圖版：頻段字母上色（K 紅、Ka 黃，跟閃的顏色一樣），數字和箭頭黑白，一眼分得開（2027-01-02 用戶）；靜音的整行維持灰色 */
@@ -238,9 +238,15 @@ main.閃:not(.地圖版){--格:#a9f1fb}main.閃.黃:not(.地圖版) .強{--格:#
 main .圖警 .主區>div:not(.靜了) .一 :is(.赫,.箭){color:var(--主字)}
 main .圖警 .主區>:is(.K,.雷射) .一 .頻{color:var(--紅字)}main .圖警 .主區>.Ka .一 .頻{color:var(--黃字)}
 @media (prefers-color-scheme:light){:root{--主字:#111;--紅字:#c81e0e;--黃字:#8f6500}}
-/* 大字版：判斷和靜音原因寫同一行，方向只看箭頭，不為兩個字多一行；細條、格子、文字左右邊對齊（2027-01-02 用戶） */
+/* 大字版：判斷和靜音原因寫同一行，方向只看箭頭，不為兩個字多一行；格子、文字左右邊對齊（2027-01-02 用戶） */
 .主區 .分.併{font-size:17px;text-wrap:balance}.強,.圖警 .主區 .強{padding:0 1px}.次 .格{padding:0 1px}
-.主區 .細{margin:12px 0 0}.主區 .強{margin-top:10px}
-@media (orientation:landscape) and (max-height:520px){.主區 .細{margin-top:8px}.主區 .強{margin-top:6px}
+.主區 .強{margin-top:14px}
+@media (orientation:landscape) and (max-height:520px){.主區 .強{margin-top:8px}
  .警:not(.圖警):has(.次:empty){grid-template-rows:auto auto 1fr auto}.警:not(.圖警):has(.次:empty) .主區{grid-column:1/-1;width:min(560px,100%);justify-self:center}.警:not(.圖警):has(.次:empty) .下{grid-row:4;grid-column:1/-1}}
 @media (prefers-color-scheme:light){main .次{--格:#0aa3bd}}
+/* 大字版：頻段字母彩虹色、強度格水藍色，都墊黑底，閃紅閃黃都看得清楚（2027-01-02 用戶選）；沒在閃也同一套，開始閃時才不會跳位置 */
+.警:not(.圖警) .主區 .頻{width:fit-content;margin:6px auto 10px;padding:6px 28px;border-radius:22px;background:linear-gradient(90deg,#ff5a50,#ff9f1a,#ffe03a,#3fe06a,#3fc4ff,#c58bff) content-box,linear-gradient(#000,#000) border-box;-webkit-background-clip:text,border-box;background-clip:text,border-box;-webkit-text-fill-color:transparent}
+.警:not(.圖警) .主區 .靜了 .頻{background:#000;-webkit-text-fill-color:#aeaeb2}
+.警:not(.圖警) .主區 .強{--格:#6fe9fb;height:auto;padding:9px 12px;border-radius:14px;background:#000}
+.警:not(.圖警) .主區 .強 i,main.閃:not(.地圖版) .警:not(.圖警) .主區 .強 i,.內縮 main.閃:not(.地圖版) .警:not(.圖警) .主區 .強 i{background:#3a3a3c}.警:not(.圖警) .主區 .強 i{height:24px}
+@media (orientation:landscape) and (max-height:520px){.警:not(.圖警) .主區 .頻{margin:0 auto 2px;padding:0 22px;border-radius:16px}.警:not(.圖警) .主區 .強{padding:5px 10px}.警:not(.圖警) .主區 .強 i{height:18px}}

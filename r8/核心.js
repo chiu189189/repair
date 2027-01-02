@@ -67,7 +67,7 @@ export const 預設 = {
   低速: 30, 低速開: true, 低速含K: false, 低速含Ka: false, 弱訊號: false, 跟車: false, 後K: false, 後X: true,
   桿超: true, 桿倒: true, // 測速桿：超過那裡的速限才警告；快到時響一聲、通過後講一句
   學習K: true, 同步R8: false, 畫紀錄: true, 過去提醒: true,
-  地圖: true, 強度條: true, 細強度: true, 走勢: true, 閃爍: true, 公制: true,
+  地圖: true, 強度條: true, 走勢: true, 閃爍: true, 公制: true,
   語音: true, 語音量: 100, 語速: 110, 語音Ka: false, 語音K: true, 語音X: true, 說頻率: false, 說K數: true, 說方向: true, 說分類: true, 說強度: true, 說多個: true, 說連線: true, 說解除: false, 說地點: true,
   雷射: false, // 用戶車上有防護罩：預設不顯示、不唸、不記錄
   延遲: 0, 提示音: false, 超速: 110, 超速開: false,
