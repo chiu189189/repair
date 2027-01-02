@@ -13,7 +13,7 @@ import { 測速路 } from './測速路.js';
 import { 來路, 層 } from './來路.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
-const 網頁版 = '1/2-36'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-37'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -209,7 +209,7 @@ setInterval(() => { 看心跳(); 看定位(); if (已連()) { const ev = E.更�
 
 // ---- 共用 ----
 const 箭 = (d, c = '') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${d === 'S' ? '<path d="M1 12 7 5v4h10V5l6 7-6 7v-4H7v4z"/>' : d ? `<path d="M12 1 22 12h-6v11H8V12H2z"${d === 'R' ? ' transform="rotate(180 12 12)"' : ''}/>` : '<circle cx="12" cy="12" r="7"/>'}</svg>`;
-const 靜名 = s => s.mute !== 6 ? 靜音名稱[s.mute] : `R8 低速靜音${(v => v ? `（低於 ${v}）` : '')(blob && 讀設定(blob, 設定表.find(d => d.w === 87)))}`; // 6 是 R8 機器自己的設定，不是網頁
+const 靜名 = s => s.mute !== 6 ? 靜音名稱[s.mute] : `R8 低速靜音${(v => v ? `（低於 ${v} ${blob[68] === 1 ? '公里' : '英里'}）` : '')(blob && 讀設定(blob, 設定表.find(d => d.w === 87)))}`; // 6 是 R8 機器自己的設定，不是網頁
 const 類 = s => s.因 || s.mute > 1 ? '靜了' : ['Ka', 'K', 'X', '雷射'].includes(s.band) ? s.band : '他';
 const 赫 = s => s.雷射 ? s.槍 : s.mhz ? (s.mhz / 1000).toFixed(3) + ' GHz' : '';
 const 頻名 = s => s.雷射 ? '雷射' : s.band + (s.pop ? ' POP' : '');
@@ -266,7 +266,7 @@ function 畫警報() {
   else if (中斷) 放('.主區', `<div class="待 斷了">R8 資料中斷</div><div style="margin-top:8px">現在看不出有沒有測速，請自己注意</div><div class="小" style="margin-top:8px">正在自動重新連線；一直沒好就把 R8 關掉再開</div>`);
   else if (圖版 && !s) 放('.主區', ''); // 沒訊號就不出現那一條，有訊號才出來（2027-01-02 用戶）
   else if (圖版) 放('.主區', `<div class="${類(s)}"><div class="一"><span class="頻">${頻名(s)}</span><span class="赫">${赫(s).replace(' GHz', '')}</span>${箭(s.dir, '箭')}</div>${o.強度條 && !s.雷射 ? `<div class="強" role="img" aria-label="強度 ${s.bars} 格">${[...Array(8)].map((_, i) => `<i${i < s.bars ? ' class="亮"' : ''} style="height:${40 + i * 8.5}%"></i>`).join('')}</div>` : ''}</div>
-     <div class="因">${[(c => c ? `<b class="分 ${c.類}">${c.標}</b>` : '')(標(s)), s.因 || 靜名(s) || 方向名稱[s.dir], s.雷射 ? '' : s.bars + ' 格'].filter(Boolean).join('，')}</div>`);
+     <div class="因">${(L => L.length ? L : [方向名稱[s.dir] || '']/* 箭頭和格子已經畫了方向、格數，文字不重講（2027-01-02 用戶） */)([(c => c ? `<b class="分 ${c.類}">${c.標}</b>` : '')(標(s)), s.因 || 靜名(s), s.雷射 || o.強度條 ? '' : s.bars + ' 格'].filter(Boolean)).join('，')}</div>`);
   else if (!s) 放('.主區', `<div class="待">目前沒有訊號</div><div class="小" style="margin-top:8px">附近 1 公里有 ${E.附近誤報()} 個誤報地點</div>`);
   else {
     const 色 = ['#35e04a', '#35e04a', '#9be035', '#ffd60a', '#ffb00a', '#ff7a0a', '#ff3b30', '#ff3b30'];
