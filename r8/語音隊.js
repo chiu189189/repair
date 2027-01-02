@@ -3,24 +3,29 @@
 // 雷達訊號之間：比較要緊的才能打斷；疑似測速一定唸完，弱的排後面
 const 雷達 = 級 => 級 >= 1 && 級 < 2;
 export class 語音隊 {
-  constructor(播, 停) { this.播 = 播; this.停 = 停; this.隊 = []; this.正 = null; }
+  // 果(項, 結果)：完＝唸完、猜＝有開始唸但手機沒回報唸完、啞＝補唸一次還是沒聲音、切＝被更要緊的打斷、過＝沒輪到就過時了
+  constructor(播, 停, 果 = () => {}) { this.播 = 播; this.停 = 停; this.果 = 果; this.隊 = []; this.正 = null; }
   加(詞, 級 = 0, 現在 = Date.now(), 源 = null) { // 詞可以是函式，輪到才算（距離會變）；算出空字串就不唸
     const x = { 詞: typeof 詞 === 'function' ? 詞 : () => 詞, 級, 時: 現在, 源 }, 正 = this.正;
-    if (雷達(級)) this.隊 = this.隊.filter(y => !(雷達(y.級) && ((級 === 1 && y.級 === 1) || (源 && y.源 === 源)))); // 普通訊號只留最新的；同一個訊號也只留最新的
+    if (雷達(級)) this.隊 = this.隊.filter(y => { const 換 = 雷達(y.級) && ((級 === 1 && y.級 === 1) || (源 && y.源 === 源)); if (換) this.果(y, y.重 ? '啞' : '過'); return !換; }); // 普通訊號只留最新的；同一個訊號也只留最新的
     const 可切 = 正 && (級 === 3 || (級 === 2 && 正.級 === 0) || (雷達(級) && (正.級 < 1 || (雷達(正.級) && (級 > 正.級 || (級 === 1 && 正.級 === 1))) || (正.級 === 2 && !正.補)))); // 測速提醒最多被雷達切一次
     this.隊.push(x);
     if (!正) return this.下一個(現在);
     if (!可切) return;
     if (正.級 === 2 || (正.級 === .9 && !正.補) || (雷達(正.級) && 正.級 > 1 && !正.補 && !(源 && 正.源 === 源))) this.隊.unshift({ ...正, 補: true }); // 放最前面：同級的先補唸被切的
-    this.正 = null; this.停(); this.下一個(現在, x);
+    this.果(正, '切'); this.正 = null; this.停(); this.下一個(現在, x);
   }
   下一個(現在 = Date.now(), 先 = null) {
     while (!this.正 && this.隊.length) {
       const x = 先 ?? this.隊.reduce((a, b) => b.級 > a.級 ? b : a); 先 = null;
       this.隊.splice(this.隊.indexOf(x), 1);
-      if (現在 - x.時 > (x.級 === 1 ? 5000 : 雷達(x.級) ? 10000 : 20000)) continue; // 排太久的就過時了
-      const 文 = x.詞(); if (!文) continue;
-      this.正 = x; this.播(文, () => { if (this.正 === x) { this.正 = null; this.下一個(); } });
+      if (現在 - x.時 > (x.級 === 1 ? 5000 : 雷達(x.級) ? 10000 : 20000)) { this.果(x, x.重 ? '啞' : '過'); continue; } // 排太久的就過時了
+      const 文 = x.詞(); if (!文) { this.果(x, x.重 ? '啞' : '過'); continue; }
+      this.正 = x; this.播(文, (果 = '完') => {
+        if (this.正 !== x) return; this.正 = null;
+        if (果 === '啞' && !x.重) this.隊.unshift({ ...x, 重: true }); else this.果(x, 果); // 沒聲音：補唸一次就好，再沒有就是手機的問題
+        this.下一個();
+      });
     }
   }
 }

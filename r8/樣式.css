@@ -137,7 +137,7 @@ main.地圖版{position:relative;z-index:1;pointer-events:none;-webkit-mask-imag
 
 .leaflet-tooltip.訊字{background:#1b1b1fe0;color:#fff;border:0;border-radius:8px;padding:3px 7px;font-size:12px;line-height:1.35;text-align:center;box-shadow:0 1px 4px #0006}.leaflet-tooltip.訊字::before{display:none}
 /* 紀錄頁的程式判斷：像測速用橘色，其他灰色 */
-.行 small.分{color:#aeaeb2;font-weight:600}.行 small.分.測速{color:#ffb00a}
+.響{text-align:right;white-space:nowrap}.行 small.分{color:#aeaeb2;font-weight:600}.行 small.分.測速{color:#ffb00a}
 [data-做="只疑"].選{background:#0a84ff;color:#fff}
 /* 警報整個螢幕閃：K 紅、Ka 黃（2027-01-02 用戶定，跟 R8 Companion 相反），其他紅。一秒 2.5 次；整片閃超過一秒 3 次有光敏感癲癇風險，別再調快。系統開「減少動態」就整片有色不閃
    地圖版：半透明罩在地圖上，路和車還看得到，資訊條不變大。大字版：實心整片 */
@@ -151,9 +151,12 @@ main.閃{--字:#fff}main.閃.黃:not(.地圖版){--字:#000}
 main.閃 .主區,main.閃 .主區 div,main.閃 .主區 span,main.閃 .主區 b,main.閃 .主區 small,main.閃:not(.地圖版) .頭 .數,main.閃:not(.地圖版) .小,main.閃:not(.地圖版) .資{color:var(--字)}
 main.閃:not(.地圖版) .強 i,.內縮 main.閃:not(.地圖版) .強 i,main.閃 .細,.內縮 main.閃 .細{background:#0005}main.閃 .細 b{background:var(--字)!important}
 main.閃.黃:not(.地圖版) .次>div{background:#000c}
-.靜地 .報{display:flex;align-items:center;gap:10px}.靜地 .報 .鈕{flex:none;white-space:nowrap}.靜地 .報 .小{flex:1;min-width:0;margin:0}
+.靜地 .報{display:flex;align-items:center;gap:10px}.靜地 .報 .鈕{flex:1;white-space:nowrap}.靜地 .報 .小{flex:1;min-width:0;margin:0}
 /* 換行要齊：訊息兩行時平均分，說明文字最後一行不要只剩一兩個字 */
-#訊息 span,small,.小,p,.橫,.尾,.卡 label span{text-wrap:balance}
+#訊息 span,.尾,.主區 small{text-wrap:balance}small,.小,p,.橫,.卡 label span{text-wrap:pretty} /* 靠左的字填滿整行再換，不要平均分，不然右邊空一塊（2027-01-02 用戶圈） */
+.項 span{display:inline-block;white-space:nowrap;margin-right:8px}.項 span:last-child{margin-right:0}.整{display:inline-block}.句>span{display:block}.句>span+span{margin-top:4px}.雙 .鈕{flex:1}.行 small.英{opacity:.8}#設區 .行 select,#設區 .行 input[type=number]{width:124px}@media (max-width:350px){#設區 .行 select,#設區 .行 input[type=number]{width:108px}}#設區 .行 select{text-align:right;text-align-last:right}
+/* 紀錄一筆：頻率｜有沒有響 → 時間強度 → 判斷結果 → 原因 → 按鈕，每一筆的按鈕都在同樣三欄 */
+.行.錄{align-items:baseline;gap:4px 12px;padding-top:12px;padding-bottom:12px}.錄 .細項{flex-basis:100%;min-width:0}.錄 .判{margin-top:6px}.錄 .判 b{display:block;font-size:16px;line-height:1.4}.錄 .判 b.不明{color:inherit}.錄 .報{display:grid;grid-template-columns:repeat(3,1fr);margin-top:8px}.錄 .報 .看{grid-column:3}
 
 nav .選面 details{grid-column:1/-1;text-align:center;color:var(--灰);font-size:11px;margin:0;padding:0;border:0;background:none}nav .選面 summary{display:block;background:none;list-style:none;padding:4px;min-height:0;font-size:14px;font-weight:600;color:var(--黃)}nav .選面 summary::after{content:none}nav .選面 summary::-webkit-details-marker{display:none}
 /* 地圖版：車速、回到我跟「選單」排同一條底線（2027-01-02 用戶）。地圖頁的資訊區往下鋪到底，選單浮在上面，漸層改畫在資訊區的底 */
