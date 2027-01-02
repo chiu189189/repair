@@ -1,5 +1,5 @@
 import { 頻率表 } from './頻率表.js';
-import { 引擎, 寬, 預設, 解警報, 解狀態, 讀設定, 設定指令, 還原順序, 方向名稱, 靜音名稱, 距離, 方位角, 角差, 紀錄上限, 學會次, 學會天, 縮紀錄, 展紀錄, 合紀錄 } from './核心.js';
+import { 引擎, 寬, 預設, 解警報, 解狀態, 讀設定, 機設, 設定指令, 還原順序, 方向名稱, 靜音名稱, 距離, 方位角, 角差, 紀錄上限, 學會次, 學會天, 縮紀錄, 展紀錄, 合紀錄 } from './核心.js';
 import { 設定表 } from './設定表.js';
 import { 藍牙, 示範 } from './連線.js';
 import { 測速點, 測速點日期 } from './測速點.js';
@@ -14,7 +14,7 @@ import { 來路, 層 } from './來路.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
 import { 通行證, 找碼, 擋因 } from './通行.js';
-const 網頁版 = '1/2-65'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-66'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -298,20 +298,18 @@ const 齊 = t => { if (!t || /[<&]/.test(t)) return t ?? ''; const 段 = t.match
 const 勾 = (k, 名, 說 = '') => `<label class="行"><span>${名}${說 ? `<small>${齊(說)}</small>` : ''}</span><input type="checkbox" switch data-偏="${k}" ${E.偏好[k] ? 'checked' : ''}></label>`;
 const 數 = (k, 名, 開, 說 = '', min = 0, max = 200, step = 1) => `<div class="行"><span>${名}${說 ? `<small>${齊(說)}</small>` : ''}</span><input type="number" inputmode="decimal" aria-label="${名}" min="${min}" max="${max}" step="${step}" data-偏="${k}" value="${E.偏好[k]}">${開 ? `<input type="checkbox" switch aria-label="開啟${名}" data-偏="${開}" ${E.偏好[開] ? 'checked' : ''}>` : ''}</div>`;
 const 字 = (k, 名) => `<label class="行"><span>${名}</span><input type="text" maxlength="30" data-偏="${k}" value="${安(E.偏好[k])}"></label>`;
-const R4選項 = { 48: ['訊號最強優先', 'Ka 優先'] }; // R4 跟 R8 不一樣的選項
 function 值欄(d) {
-  if (是R4() && R4選項[d.w]) d = { ...d, o: R4選項[d.w] };
   const v = 讀設定(blob, d);
   if (d.act) return `<button class="鈕 險" data-清="${d.w}">執行</button>`;
   if (d.hz) return `<input type="number" inputmode="numeric" aria-label="${d.n}" min="${d.hz[0]}" max="${d.hz[1]}" value="${v}" data-設="${d.w}" style="width:104px">`;
   if (d.spd) return `<input type="number" inputmode="numeric" aria-label="${d.n}" min="0" max="200" value="${v}" data-設="${d.w}">`;
   if (d.o.length === 2 && d.o[0] === '關') return `<input type="checkbox" switch data-設="${d.w}" ${v ? 'checked' : ''}>`;
-  return `<select data-設="${d.w}" aria-label="${d.n}">${d.o.map((x, i) => `<option value="${i}" ${i === v ? 'selected' : ''}>${x}</option>`).join('')}${v >= d.o.length ? `<option selected disabled>未知（${v}）</option>` : ''}</select>`;
+  return `<select data-設="${d.w}" aria-label="${d.n}"${d.鎖 ? ' disabled' : ''}>${d.o.map((x, i) => `<option value="${i}" ${i === v ? 'selected' : ''}>${x}</option>`).join('')}${v >= d.o.length ? `<option selected disabled>未知（${v}）</option>` : ''}</select>`;
 }
 function 更新設定頁() {
   const 區 = $('#設區'); if (!區) return 畫();
   if (區.contains(document.activeElement) && document.activeElement.type === 'number') return;
-  const 有 = 設定表.filter(d => d.act || 讀設定(blob, d) != null), q = 搜.trim().toLowerCase();
+  const 有 = 設定表.filter(d => d.act || 讀設定(blob, d) != null).map(d => 機設(d, 是R4())), q = 搜.trim().toLowerCase();
   const 列 = d => `<label class="行"><span>${齊(d.n)}${(t => t ? `<small>${齊(t)}</small>` : '')([d.t, d.spd && d.off && '0＝關', d.hz ? 'MHz' : d.spd && blob[68] !== 1 && 'mph'].filter(Boolean).join('，'))}${q ? `<small class="英">${d.en}</small>` : ''}</span>${值欄(d)}</label>`;
   const 組 = Object.groupBy ? Object.groupBy(有, d => d.c) : 有.reduce((a, d) => ((a[d.c] ??= []).push(d), a), {});
   區.innerHTML = q ? `<div class="卡" style="margin-top:10px">${有.filter(d => (d.n + d.en + (d.t || '')).toLowerCase().includes(q)).map(列).join('') || '<div class="行">找不到，換個字試試</div>'}</div>`

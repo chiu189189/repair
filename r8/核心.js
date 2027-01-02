@@ -43,6 +43,10 @@ export function 解狀態(text) {
 }
 
 // ---- 設定 ----
+// R4／R4w 跟 R8 編號一樣、選項不一樣的設定（原廠 APP 對照表＋R4w 說明書）；R8 一律原封不動傳回去。
+// Ka 阻擋方式：R4 到底有沒有「-P」兩份資料講法相反，差一格就會寫錯，確認前只給看不給改
+const R4少 = { 103: 5, 180: 6, 67: 2, ...Object.fromEntries([141, 145, 149, 153, 157, 161, 165, 169].map(w => [w, 14])), ...Object.fromEntries([59, 60, 61, 62, 63].map(w => [w, 8])) };
+export const 機設 = (d, 是R4) => !是R4 ? d : R4少[d.w] ? { ...d, o: d.o.slice(0, R4少[d.w]) } : d.w === 208 || d.w === 212 ? { ...d, o: d.o.slice(0, 3), 鎖: true, t: 'R4 的選項還在確認，請直接在機器上改' } : d;
 export const 讀設定 = (blob, d) => d.hz ? (blob[d.r] === 255 ? null : blob[d.r] * 256 + blob[d.r + 1]) : (blob[d.r] === 255 || blob[d.r] === undefined ? null : blob[d.r]);
 export function 設定指令(d, v) {
   if (d.act) v = 1;
