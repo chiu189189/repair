@@ -270,3 +270,5 @@ main .圖警 .主區 .Ka .分,main .圖警 .主區 .一:has(.頻 small) .分{fon
 }
 @media (orientation:portrait) and (min-height:621px) and (max-height:760px){.警:not(.圖警):has(.主區 .箭){--箭高:52px;--母:56px;--數:30px;--列:38px;--留:6px}}
 @media (orientation:portrait) and (min-height:621px) and (max-height:700px){.警:not(.圖警):has(.主區 .箭){--箭高:40px;--母:46px;--數:28px;--留:2px}}
+/* 地圖版直拿：「疑似測速」這類跳到車子正前方、大字白邊，車在 66% 高（景.js 留白），從車頭往上算（2027-01-02 用戶圈的位置）；干擾類、已靜音、手機轉橫都留在卡片裡 */
+@media (orientation:portrait){main .圖警 .主區>div:not(.靜了) .一 .分.測速{position:fixed;left:50%;bottom:calc(34% + 48px);transform:translateX(-50%);z-index:5;font-size:34px;padding:12px 18px;border-radius:14px;border:3px solid #fff;box-shadow:0 4px 16px #0006;pointer-events:none}main .圖警 .主區>div:not(.靜了) .一 .分.測速.長{font-size:28px;padding:10px 18px}}
