@@ -155,8 +155,6 @@ main.閃.黃:not(.地圖版) .次>div{background:#000c}
 /* 換行要齊：訊息兩行時平均分，說明文字最後一行不要只剩一兩個字 */
 #訊息 span,small,.小,p,.橫,.尾,.卡 label span{text-wrap:balance}
 
-/* 圖例多一種後會排到三行，定位鈕移到圖例下面才不會蓋住（2027-01-02） */
-.圖框 .找我{top:calc(env(safe-area-inset-top) + 118px)}
 nav .選面 details{grid-column:1/-1;text-align:center;color:var(--灰);font-size:11px;margin:0;padding:0;border:0;background:none}nav .選面 summary{display:block;background:none;list-style:none;padding:4px;min-height:0;font-size:14px;font-weight:600;color:var(--黃)}nav .選面 summary::after{content:none}nav .選面 summary::-webkit-details-marker{display:none}
 /* 地圖版：車速、回到我跟「選單」排同一條底線（2027-01-02 用戶）。地圖頁的資訊區往下鋪到底，選單浮在上面，漸層改畫在資訊區的底 */
 body.有景 nav{position:absolute;left:0;right:0;bottom:0;pointer-events:none;background:none!important}body.有景 nav button,body.有景 nav .選面{pointer-events:auto}
@@ -215,7 +213,13 @@ body.有景{--漸:#f2f2f7e6}.內縮 body.有景{--漸:#ebebeb}
 @media (orientation:landscape) and (max-width:740px){.點 .名{font-size:16px}.點 .副{font-size:14px}.點 .遠 b{font-size:26px}.圖警 .橫.點{gap:8px;padding-left:12px;padding-right:12px}}
 /* 橫放時提示條的上緣跟左邊警報卡對齊（2027-01-02 用戶）；沒連線時上面有「連接 R8」那條，才往下讓 */
 @media (orientation:landscape) and (max-height:520px){.圖警 .橫們:not(:empty){top:6px}.圖警 .橫們>.橫:first-child{margin-top:0}.圖警:has(.頂:not(:empty)) .橫們:not(:empty){top:115px}}
-/* 大字版右下角的「地圖版」：大小、位置跟地圖版的「大字版」一樣 */
-.換圖{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));min-height:48px;border-radius:99px;box-shadow:0 2px 8px #0006;background:#0a0e18e6;color:#6db6ff}
-@media (orientation:landscape) and (max-height:520px){.換圖{bottom:calc(4px + env(safe-area-inset-bottom))}}
+/* 大字版右下角的「地圖版」：大小、位置跟地圖版的「大字版」一樣；綁在「選單」那排的底線，iPhone 底部安全區多高都不會差（2027-01-02 用戶截圖抓到） */
+.選排{position:relative}.換圖{position:absolute;right:calc(max(14px,env(safe-area-inset-right)) - 14px);bottom:0;min-height:48px;border-radius:99px;box-shadow:0 2px 8px #0006;background:#0a0e18e6;color:#6db6ff}
 @media (prefers-color-scheme:light){.換圖{background:#fffffff0;color:#0a5fc2;box-shadow:0 2px 8px #0003}}
+/* 地點頁的圖示說明：平常一顆按鈕，打開是一張三欄對齊的卡（2027-01-02 用戶選 C） */
+.圖框 .找我{top:calc(env(safe-area-inset-top) + 8px)}
+.往設.看例{right:auto;bottom:auto;left:max(10px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 9px)}.看例[aria-expanded=true] svg{transform:rotate(180deg)}
+.圖例{top:calc(env(safe-area-inset-top) + 62px);right:max(10px,env(safe-area-inset-right));max-width:420px;display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:10px 8px;padding:12px 14px;border-radius:16px;background:#1c1c1ef2;box-shadow:0 2px 12px #0006}.圖例[hidden]{display:none}
+.圖例 span{background:none;box-shadow:none;padding:0;gap:6px;font-size:14px;white-space:nowrap}.圖例 svg{width:20px;height:20px;flex:none}.圖例 i{width:12px;height:12px;margin:0 4px;flex:none}
+@media (max-width:385px){.圖例{gap:10px 4px;padding:12px 10px}.圖例 span{font-size:13px;gap:4px}}@media (max-width:350px){.圖例{grid-template-columns:repeat(2,auto)}}
+@media (prefers-color-scheme:light){.圖例{background:#fffffff5;box-shadow:0 2px 12px #0003}.圖例 span{background:none;box-shadow:none}}

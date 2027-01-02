@@ -13,7 +13,7 @@ import { 測速路 } from './測速路.js';
 import { 來路, 層 } from './來路.js';
 import { 語音隊 } from './語音隊.js';
 import { 雲備份, 找鑰 } from './雲備份.js';
-const 網頁版 = '1/2-40'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
+const 網頁版 = '1/2-41'; // 每次上線都要改，版本.json 也要一樣（測試.mjs 會檢查）
 
 const $ = s => document.querySelector(s), 頁 = $('#頁'), 框 = $('#框');
 const 安 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -340,7 +340,7 @@ const 頁面 = {
   },
   地點() {
     const 鎖 = E.鎖點.filter(k => k.鎖).length;
-    return `<div class="圖框"><h1>地點</h1><div id="圖"></div><div class="圖例">${[['固定', '測速'], ['區間', '區間測速'], ['移動', '移動測速'], ['紅燈', '闖紅燈'], ['科技', '科技執法、違停'], ['噪音', '噪音偵測']].map(([k, t]) => `<span>${圖標(k)}${t}</span>`).join('')}<span><i style="background:#ff3b30"></i>我加的</span><span><i style="background:#30b94a"></i>誤報</span>${E.偏好.畫紀錄 ? '<span><i style="background:#bf5af2"></i>抓到過的訊號</span>' : ''}${E.鎖點.some(k => !k.鎖 && !k.別學) ? '<span><i style="background:#8e8e93"></i>學習中</span>' : ''}</div><button class="找我" data-做="找我" aria-label="回到我的位置">${準星}</button><button class="往設" data-做="往設">提醒設定 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+    return `<div class="圖框"><h1>地點</h1><div id="圖"></div><button class="往設 看例" data-做="看例" aria-expanded="${例開}" aria-controls="圖例">圖示說明 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="圖例" id="圖例" ${例開 ? '' : 'hidden'}>${[['固定', '測速'], ['區間', '區間測速'], ['移動', '移動測速'], ['紅燈', '闖紅燈'], ['科技', '科技執法、違停'], ['噪音', '噪音偵測']].map(([k, t]) => `<span>${圖標(k)}${t}</span>`).join('')}<span><i style="background:#ff3b30"></i>我加的</span><span><i style="background:#30b94a"></i>誤報</span>${E.偏好.畫紀錄 ? '<span><i style="background:#bf5af2"></i>抓到過的訊號</span>' : ''}${E.鎖點.some(k => !k.鎖 && !k.別學) ? '<span><i style="background:#8e8e93"></i>學習中</span>' : ''}</div><button class="找我" data-做="找我" aria-label="回到我的位置">${準星}</button><button class="往設" data-做="往設">提醒設定 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
     <div class="卡">${勾('學習K', '判斷是自動門就自動靜音', '同一處響過 5 次、分散 3 天才靜音。測速點附近、6 格以上一定照叫；錯了會自己解開')}${勾('畫紀錄', '地圖標出抓到過的訊號', `同一處只畫一點，目前 ${E.紀錄.filter(r => r.lat != null).length} 筆`)}</div>
     <h2>測速、闖紅燈、科技執法</h2><div class="卡">${勾('固定', '固定測速、區間測速提醒', `全國 ${E.固定點.length} 個點，${測速點日期} 的資料；會講有沒有兼拍闖紅燈`)}${勾('移動', '常有移動測速提醒', `警察輪流去的 ${數類('移動')} 處、${數路('移動')} 條路`)}${勾('紅燈', '闖紅燈照相提醒', `${數類('紅燈')} 個路口，不測速`)}${勾('科技', '科技執法提醒', `${數類('科技')} 個點：不停讓行人、違規轉彎這些。關掉還是會畫在地圖上`)}${勾('違停', '違停執法提醒', `${數類('違停')} 個點。關掉還是會畫在地圖上`)}${勾('噪音', '噪音偵測提醒', `${噪縣} 縣市 ${數類('噪音')} 處、${數路('噪音')} 條路，不一定都在`)}${數('固定距', '幾公尺前提醒', '', '', 100, 1500, 50)}${勾('桿超', '超過那支桿子的速限 10 公里就警告', '快到固定測速桿才講，例如速限 50，開到 61 才講；沒有速限資料的桿子不會講')}${勾('桿倒', '快到時響兩聲、通過後說「已通過」', '大約 8 秒前響；已經在警告超速就不另外響')}</div>
     <h2>我的測速點（${E.地點.length}）</h2><div class="卡">${E.地點.map((g, i) => `<div class="行"><span>${安(g.名)}<small>${g.距離} 公尺前提醒${g.車速 ? `，車速 ${g.車速} 以上才提醒` : ''}</small></span><button class="鈕 險" data-刪地="${i}">刪除</button></div>`).join('') || '<div class="行 小">還沒有，點地圖新增</div>'}</div>
@@ -360,10 +360,10 @@ const 機圖 = '<img class="機" src="R8機.webp" alt="" width="473" height="341
 const 準星 = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.500"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.800" fill="currentColor"/></svg>';
 const 圖示 = { 警報: '<path d="M12 20v-6M5 13a7 7 0 0 1 14 0M2 13a10 10 0 0 1 20 0M9 20h6"/>', 設定: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>', 靜音: '<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>', 語音: '<path d="M4 9v6h4l5 4V5L8 9zM17 8a6 6 0 0 1 0 8M19.500 5a10 10 0 0 1 0 14"/>', 地點: '<path d="M12 21s7-6.500 7-12a7 7 0 0 0-14 0c0 5.500 7 12 7 12z"/><circle cx="12" cy="9" r="2.500"/>', 紀錄: '<path d="M5 6h14M5 12h14M5 18h9"/>' };
 // 下面的選單平常收成一顆鈕，點開才列出來
-let 選開 = false;
+let 選開 = false, 例開 = false; // 例開＝地點頁的圖示說明，平常收成一顆按鈕（2027-01-02 用戶選 C）
 function 畫列() {
   $('#列').innerHTML = `<div class="選面" id="選面" ${選開 ? '' : 'hidden'}>${Object.keys(圖示).map(k => `<button data-頁="${k}" ${k === 在 ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${圖示[k]}</svg>${k === '設定' ? 'R8 設定' : k}</button>`).join('')}<details><summary>網頁版本 ${網頁版}</summary><span>地圖 © OpenFreeMap © OpenMapTiles © OpenStreetMap</span></details></div>
-   <div class="選排">${在 === '警報' ? '' : '<button class="選鈕" data-頁="警報">回警報</button>'}<button class="選鈕" data-做="選單" aria-expanded="${選開}" aria-controls="選面"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${選開 ? 'M6 6l12 12M18 6 6 18' : 'M4 7h16M4 12h16M4 17h16'}"/></svg>${選開 ? '關閉' : '選單'}</button></div>${在 === '警報' && !E.偏好.地圖 && !選開 ? '<button class="態 換圖" data-做="換版">地圖版</button>' : ''}`; // 大字版右下角、跟地圖版的「大字版」同一個位置，按同一處來回切（2027-01-02 用戶）
+   <div class="選排">${在 === '警報' ? '' : '<button class="選鈕" data-頁="警報">回警報</button>'}<button class="選鈕" data-做="選單" aria-expanded="${選開}" aria-controls="選面"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${選開 ? 'M6 6l12 12M18 6 6 18' : 'M4 7h16M4 12h16M4 17h16'}"/></svg>${選開 ? '關閉' : '選單'}</button>${在 === '警報' && !E.偏好.地圖 && !選開 ? '<button class="態 換圖" data-做="換版">地圖版</button>' : ''}</div>`; // 大字版右下角、跟地圖版的「大字版」同一個位置，按同一處來回切（2027-01-02 用戶）
 }
 // 地圖版警報頁後面的地圖：第一次用到才載，切到別頁只是蓋住
 let 景 = null, 景況 = '';
@@ -441,7 +441,7 @@ async function 畫圖() {
   if (E.偏好.畫紀錄) 畫訊號(點); L.control.zoom({ position: 'bottomleft' }).addTo(圖);
   圖.on('dragstart', () => { 跟 = false; }); 標我();
   if (看) L.circleMarker([看.lat, 看.lng], { radius: 12, color: '#fff', weight: 3, fillColor: '#bf5af2', fillOpacity: 1 }).addTo(圖).bindPopup(`${安(看.band)}${看.mhz ? ' ' + (看.mhz / 1000).toFixed(3) : ''}<br>${日時(看.時)}<br>最強 ${+看.峰} 格${看.速 != null ? `　${速字(看.速)}${公() ? ' 公里/時' : ' mph'}` : ''}`, { autoPanPadding: [70, 60] }).openPopup();
-  圖.on('click', e => 新地點(e.latlng));
+  圖.on('click', e => { if (!例開) 新地點(e.latlng); }); // 說明開著時，點地圖只是收起說明
 }
 async function 新地點(p) {
   const 種 = ['測速照相', '流動測速', '闖紅燈照相', '區間測速', '學校路段', '自訂'];
@@ -491,6 +491,7 @@ const 做 = {
   只疑() { 只疑 = !只疑; 看幾筆 = 200; const y = 頁.scrollTop; 畫(); 頁.scrollTop = y; },
   多看() { const y = 頁.scrollTop; 看幾筆 += 200; 畫(); 頁.scrollTop = y; },
   async 清紀錄() { if (await 問('清除全部紀錄？', '<p>清掉就救不回來。</p>', [['取消', '', ''], ['清除', '險', '是']]) === '是') { E.紀錄 = []; 存.寫('紀錄', []); 畫(); } },
+  看例() { 例開 = !例開; $('#圖例').hidden = !例開; $('.看例').setAttribute('aria-expanded', 例開); },
   往設() { $('.圖框 + .卡').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
   找我() {
     跟 = true; 開GPS();
@@ -522,7 +523,8 @@ const 做 = {
   },
 };
 document.addEventListener('click', async e => {
-  const b = e.target.closest('button'); if (選開 && !e.target.closest('#選面 details') && b?.dataset.做 !== '選單') { 選開 = false; if (!b?.closest('#選面') && !b?.dataset.頁) 畫列(); }
+  const b = e.target.closest('button'); if (例開 && !b && e.target.closest('#圖')) 做.看例(); // 點一下地圖就收起說明
+  if (選開 && !e.target.closest('#選面 details') && b?.dataset.做 !== '選單') { 選開 = false; if (!b?.closest('#選面') && !b?.dataset.頁) 畫列(); }
   if (!b || b.closest('dialog')) return;
   const d = b.dataset;
   if (d.頁) { 看幾筆 = 200; 只疑 = false; 在 = d.頁; 頁.innerHTML = ''; 畫(); 頁.scrollTop = 0; }
