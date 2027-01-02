@@ -514,7 +514,7 @@ export class 引擎 {
     if (e.t === '變強') return `注意，${詞}變強`;
     const K數 = s.band === 'K' && o.說K數 && s.mhz; // 24.137 唸「二四點一三七」，跟車友頻率表同樣三位
     const p = [(o.說方向 && 方向名稱[s.dir] || '') + 詞 + (K數 ? ' ' + (s.mhz / 1000).toFixed(3).replace(/./g, c => c === '.' ? '點' : '零一二三四五六七八九'[c]) : '')];
-    const 判 = this.判斷(s), 分 = o.說分類 && this.分類(s); if (分?.桿) p.push('固定桿頻率符合'); else if (o.說分類 && ['像自動門', '像旁邊的車'].includes(判?.名)) p.push(判.名); else if (分?.類 === '干擾') p.push('疑似干擾'); // 疑似測速不唸：幾乎每個都是，唸了沒意義（2027-01-02 用戶）
+    const 判 = this.判斷(s), 分 = o.說分類 && this.分類(s); if (分?.桿) p.push('固定測速桿'); else if (o.說分類 && ['像自動門', '像旁邊的車'].includes(判?.名)) p.push(判.名); else if (分?.類 === '干擾') p.push('疑似干擾'); // 疑似測速不唸：幾乎每個都是，唸了沒意義（2027-01-02 用戶）
     if (o.說頻率 && s.mhz && !K數) p.push((s.mhz / 1000).toFixed(2));
     if (o.說強度 && !s.雷射) p.push(s.bars >= 6 ? '很強' : s.bars >= 3 ? '中等' : '微弱');
     const n = this.訊號.filter(x => !x.沒了).length;
