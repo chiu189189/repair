@@ -200,3 +200,6 @@ body.有景{--漸:#f2f2f7e6}.內縮 body.有景{--漸:#ebebeb}
 }
 /* 橫放：測速提示條跟左邊的訊號卡隔開 */
 @media (orientation:landscape) and (max-height:520px){.圖警 .橫.點{margin-left:10px}}
+/* 速限數字用紅色才看得清楚（2027-01-02 用戶） */
+.點 .限{color:#ff7a70;font-size:21px;font-weight:800;line-height:1}
+@media (prefers-color-scheme:light){.點 .限{color:#d70015}}

@@ -108,6 +108,7 @@ const 執法種 = { S: ['測速照相', '固定'], SR: ['測速兼闖紅燈照�
 const 執法級 = { 固定: 3, 移動: 2, 紅燈: 1, 科技: 0, 違停: 0, 噪音: 0 };
 
 // 引擎：餵進警報／位置，吐出事件；自己不播音、不送藍牙
+export const 寬 = 10; // 超過速限 10 公里以上才算超速提醒（2027-01-02 用戶）
 const 異層 = (a, b) => !!a.層 && !!b.層 && a.層 !== b.層; // 一支在高架、一支在平面：兩支都要講
 export class 引擎 {
   constructor({ 偏好 = {}, 鎖點 = [], 地點 = [], 紀錄 = [], 固定點 = [], 執法點 = [], 車友 = {}, 頻率 = [], 頻率表 = [], 區間表 = [], 不靜區 = [], 噪音點 = [], 噪音路 = [], 測速路 = [], 來路 = {}, 層 = {} } = {}) {
@@ -220,7 +221,7 @@ export class 引擎 {
       else if (z.走 > z.長 * 1.25 + 600 || 秒 > 3600 || 距離(p, z.入) > z.長 + 500 || (進 < -50 && z.走 < 600)) this.區 = null; // 中途轉走、回頭：不算了
       else if (秒 > 15) {
         z.均 = Math.round(z.走 / 秒 * 3.6);
-        if (z.速限 && z.均 > z.速限 && !z.喊) { z.喊 = true; ev.push({ t: '區超', z, 均: z.均 }); } else if (z.均 < z.速限 - 3) z.喊 = false;
+        if (z.速限 && z.均 > z.速限 + 寬 && !z.喊) { z.喊 = true; ev.push({ t: '區超', z, 均: z.均 }); } else if (z.均 < z.速限 + 寬 - 3) z.喊 = false;
       }
     }
     // 新舊兩條路並排（台9丁和中仁隧道）：剛進區間又經過另一段更貼近的入口，換成那一段
@@ -234,7 +235,7 @@ export class 引擎 {
     return ev;
   }
   // 超過這支桿子的速限了嗎（四捨五入後才比，不會唸出「速限 70，現在 70」）
-  桿超速(限) { return !!限 && this.speed != null && Math.round(this.speed) > 限; }
+  桿超速(限) { return !!限 && this.speed != null && Math.round(this.speed) > 限 + 寬; }
   // 已經提醒過的測速桿：一路追到開過去。同一支最多警告超速兩次（一次剛超過、一次快到時），降下來又衝上去才會再講
   跑桿(p, now) {
     if (!this.偏好.固定) { this.追 = []; return []; }
@@ -251,7 +252,7 @@ export class 引擎 {
       if (快到) t.到 = true;
       if (超 && (!t.超 || (快到 && now - t.喊 > 4000))) { t.超 = true; t.喊 = now; ev.push({ t: '桿超', g: t.g, 速限: t.速限, 追: t }); }
       else if (快到 && !超 && 桿倒) ev.push({ t: '桿近', g: t.g });
-      if (t.速限 && this.speed != null && this.speed < t.速限 - 5) t.超 = false;
+      if (t.速限 && this.speed != null && this.speed < t.速限 + 寬 - 5) t.超 = false;
       return true;
     });
     return ev;
